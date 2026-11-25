@@ -28,6 +28,8 @@ page lists what reviews keep asking for; following it gets a pull request merged
   by default, go only from a paired phone through the approval path to Claude Code's own hook (`Stop`,
   `PermissionRequest`), run under the session's permission mode, and are never logged or kept. A picked choice is not
   an exception: the agent accepts only one of the choices it put on the card.
+  A third exception is the Terminal widget (a shell as the user), which works only while both its switches are on:
+  Settings › General › Terminal and the widget's own option.
 - **Anything that controls the computer goes through a per-widget option** (like Docker's `control` or the processes
   widget's `allowKill`) that the agent checks with `Widgets(enabledPagesOnly: true)`, so removing or hiding the
   widget turns it off. New features that start programs, record or send data are off by default.
