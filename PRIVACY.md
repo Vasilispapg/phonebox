@@ -53,7 +53,8 @@ Last updated: 2026-11-26 (PhoneBox 0.9.30).
   grants it without a prompt), and for the microphone (`RECORD_AUDIO`) only when a Dictation widget's button is tapped for
   the first time. For the phone bridge's clipboard sharing (off until you turn it on in the app's Phone bridge screen)
   it also holds `FOREGROUND_SERVICE` and `FOREGROUND_SERVICE_SPECIAL_USE` (a service with a visible notification keeps
-  the connection to your computer), `POST_NOTIFICATIONS` (so that notification can show, asked when you turn the
+  the connection to your computer), `FOREGROUND_SERVICE_DATA_SYNC` (only while a file you chose is being sent to the
+  computer), `POST_NOTIFICATIONS` (so that notification can show, asked when you turn the
   switch on) and `RECEIVE_BOOT_COMPLETED` (to start that service again after a restart; the receiver is switched off,
   and the app does not start at boot, while the bridge is off). Notification forwarding uses Android's **Notification
   access**, which you grant in Settings. Android may also ask for **Contacts** so PhoneBox can resolve a caller's
@@ -226,6 +227,17 @@ Last updated: 2026-11-26 (PhoneBox 0.9.30).
   entries at least two minutes old. Notification contents stay out of the phone's log and storage. If you enable
   `PhoneBoxBridge` debug logging with adb, the phone can log app package names and call flags, including for skipped calls.
   Until you turn the switch on, the app does not even appear in Android's Notification access list.
+- **Files between the phone and the computer, the phone bridge** (macOS only, off by default; **Settings › Phone bridge ›
+  Receive files from the phone** and **Send files to the phone**, plus the phone app's own Phone bridge switches):
+  while receiving is on, a file you share from the phone with **Send file to Mac** (after you confirm it) goes only to
+  this computer over the same USB / paired link as other panel data and is saved in `~/Downloads/PhoneBox` (marked as
+  downloaded, never opened or run by PhoneBox). While sending is on, a file you choose with the Finder Quick Action
+  **Send to phone**, the app **Send to phone** or the drop zone on the settings page waits in a private folder on this
+  computer (`~/Library/Caches/PhoneBox/outbox`) for up to one hour, until your phone fetches it; it is then deleted, and
+  the folder is emptied when the agent starts and when the setting is turned off. The phone saves what it receives in
+  its Pictures, Movies or Downloads folder. A small key file in the PhoneBox settings folder (readable only by you)
+  lets the Quick Action talk to the agent, and exists only while sending is on. File names and contents are never
+  written to the agent's log (it records counts only).
 - **Sound levels for the Control Deck** (Linux): off by default; turned on with **Show sound levels on Linux**
   (Settings › General › Control Deck). While a phone shows a Control Deck widget with level meters, the
   agent reads what each output and each playing application plays with `parec` (8 kHz), keeps only the loudest sample

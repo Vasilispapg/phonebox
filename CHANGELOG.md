@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- Phone bridge (macOS, personal build): send files both ways, off by default. **Receive files from the phone** (Settings ›
+  Phone bridge) saves what the phone shares with **Share › Send file to Mac** in `~/Downloads/PhoneBox`; **Send files to the
+  phone** lets the Finder Quick Action **Send to phone**, the app of the same name and the settings page's drop zone queue a file
+  (kept up to one hour) for the phone to fetch into its gallery or Downloads. Each direction has its own switch on the phone's
+  Phone bridge screen too; a file is at most 2 GiB.
 - Home Assistant dashboard: an open dashboard no longer loads again every few minutes, nor when the phone turns upright
   or back. With a `.local` address the agent asked Windows for any address of the name, which often answered with its
   IPv6 addresses alone; the IPv4 address to try then came and went, and each change built the panel's pages again. The
