@@ -10,7 +10,7 @@ namespace PhoneBox.Agent;
 /// (unless Settings › Display › open on connect is off).
 /// </summary>
 public sealed class AdbReverse(ConfigStore cfg, ILogger<AdbReverse> log, AgentEndpoint? endpoint = null, UsbLink? usb = null,
-    IHostApplicationLifetime? lifetime = null) : BackgroundService
+    IHostApplicationLifetime? lifetime = null, BridgeStream? bridge = null) : BackgroundService
 {
     public const string PanelActivity = "net.oxog.phonebox.deskpanel/.MainActivity";
     private const string HomeAlias = "net.oxog.phonebox.deskpanel/.HomeAlias";
@@ -91,9 +91,16 @@ public sealed class AdbReverse(ConfigStore cfg, ILogger<AdbReverse> log, AgentEn
             if (SessionEnding) { await Task.Delay(TimeSpan.FromSeconds(4), ct); continue; }
             try { await _round.WaitAsync(ct); }
             catch (OperationCanceledException) { return; }
-            try { if (!_stopping) await Ensure(rounds.Token); }
-            catch (OperationCanceledException) { return; }
-            catch (Exception ex) { Report($"adb error: {ex.Message}"); }
+            try
+            {
+                try { if (!_stopping) await Ensure(rounds.Token); }
+                catch (OperationCanceledException) { return; }
+                catch (Exception ex) { Report($"adb error: {ex.Message}"); }
+                // a failure above (keep awake, one phone's reverse rule) must not keep the helper from starting on any phone
+                try { if (!_stopping) await EnsureHelperAsync(rounds.Token); }
+                catch (OperationCanceledException) { return; }
+                catch (Exception ex) { log.LogWarning("the clipboard helper round failed: {Error}", ex.GetType().Name); }
+            }
             finally { _round.Release(); }
             await Task.Delay(TimeSpan.FromSeconds(4), ct);
         }
@@ -689,6 +696,27 @@ public sealed class AdbReverse(ConfigStore cfg, ILogger<AdbReverse> log, AgentEn
         log.LogInformation("{Device}: stay_on_while_plugged_in restored", d);
     }
 
+    /// <summary>
+    /// The helper is wanted on macOS only, while Settings › Phone bridge › clipboard is on and at least one phone has its bridge
+    /// stream open (the phone opens it only while its own switch is on). Without the second condition the agent would start a
+    /// helper that nothing uses, which reads the clipboard for no one.
+    /// </summary>
+    internal static bool HelperWanted(bool isMac, AgentConfig config, int openStreams) => isMac && config.Bridge.Clipboard && openStreams > 0;
+
+    private async Task EnsureHelperAsync(CancellationToken ct)
+    {
+        // read again before every start, not once a round (see ClipHelperLauncher.EnsureAsync)
+        bool Wanted() => _adbPath is not null && HelperWanted(OperatingSystem.IsMacOS(), cfg.Get(), bridge?.Listeners ?? 0);
+        await Launcher.EnsureAsync([.. _devices.Where(d => !_missingApp.Contains(d) && !_unreachable.Contains(d))], Wanted, ct);
+    }
+
+    private volatile HashSet<string> _unreachable = [];
+    private string? _adbPath;
+    private ClipHelperLauncher? _launcher;
+    // a session that is ending is an IOException here, not the cancellation Adb throws: that one would end the whole adb loop
+    private ClipHelperLauncher Launcher => _launcher ??= new((args, ct) =>
+        SessionEnding ? throw new IOException("the session is ending") : Adb(_adbPath!, args, ct), () => Environment.TickCount64, log);
+
     private async Task Ensure(CancellationToken ct)
     {
         var adb = FindAdb(cfg.Get().AdbPath);
@@ -700,6 +728,7 @@ public sealed class AdbReverse(ConfigStore cfg, ILogger<AdbReverse> log, AgentEn
             return;
         }
 
+        _adbPath = adb;
         string listed;
         try { listed = await Adb(adb, ["devices"], ct); }
         catch (TimeoutException)
@@ -745,7 +774,7 @@ public sealed class AdbReverse(ConfigStore cfg, ILogger<AdbReverse> log, AgentEn
         }
         _missingApp = _missingApp.Where(devices.Contains).ToArray();
 
-        var unreachable = new HashSet<string>();
+        var unreachable = _unreachable = new HashSet<string>();
 
         // Restore every attached phone that is no longer in standby.
         // Use _all, not devices: devices has the selected-phone filter.
