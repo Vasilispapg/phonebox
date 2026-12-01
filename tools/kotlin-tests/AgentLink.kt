@@ -22,6 +22,27 @@ class AgentLink(
     val paths = CopyOnWriteArrayList<String>()
     val timeouts = CopyOnWriteArrayList<Int>()
     val headers = CopyOnWriteArrayList<Map<String, String>>()
+    /** What [upload] was asked: the path, content type and declared length of each upload. */
+    val uploads = CopyOnWriteArrayList<Triple<String, String, Long?>>()
+    var uploadReply: () -> Reply = { Reply(200, java.io.ByteArrayInputStream(ByteArray(0))) }
+    var requestReply: () -> Reply = { Reply(200, java.io.ByteArrayInputStream(ByteArray(0))) }
+    fun upload(pathAndQuery: String, contentType: String, length: Long?, open: () -> InputStream, onProgress: (Long) -> Unit,
+               cancelled: () -> Boolean): Reply {
+        uploads.add(Triple(pathAndQuery, contentType, length))
+        // the same loop as the production link's, written out so the stream check (which compiles no file rules) still builds
+        open().use { input ->
+            val buffer = ByteArray(64 * 1024)
+            var total = 0L
+            while (!cancelled()) {
+                val n = input.read(buffer)
+                if (n < 0) break
+                total += n
+                onProgress(total)
+            }
+        }
+        return uploadReply()
+    }
+    fun bridgeFileRequest(method: String, pathAndQuery: String, readTimeoutMs: Int = 4000, headers: Map<String, String> = emptyMap()): Reply = requestReply()
     fun stream(path: String, readTimeoutMs: Int = STREAM_READ_TIMEOUT, resumeFor: (String) -> String? = { null }): Stream? {
         paths.add(path)
         timeouts.add(readTimeoutMs)

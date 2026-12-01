@@ -433,6 +433,50 @@ class AgentLink(private val context: Context) {
         return Reply(503, "application/json", ByteArrayInputStream("{\"error\":\"offline\"}".toByteArray()))
     }
 
+    /** A body that is read while it is sent: [length] null means chunked. [cancelledSeen] says the caller cancelled (no other route is tried). */
+    internal class StreamBody(val contentType: String, val length: Long?, val open: () -> InputStream,
+                              val onProgress: (Long) -> Unit, val cancelled: () -> Boolean) {
+        @Volatile var cancelledSeen = false
+    }
+
+    /**
+     * A request to one of the bridge's file endpoints (/api/bridge/files/...), to the same computer a clipboard send reaches: the one
+     * the cable is plugged into, or the active paired one over Wi-Fi when the cable's computer refuses the request outright
+     * ([BridgeClip.canFallBackFromUsb]). [headers] (a Range) are sent as given. With [upload] the body is read from the file while it is
+     * sent (PUT, 64 KiB at a time): a cancel gives a 499 reply, and a body that was written whole is never sent again over another
+     * route, since the computer may already have the file; the answer is then 504 (as for a POST whose answer was lost).
+     */
+    internal fun bridgeFileRequest(method: String, pathAndQuery: String, readTimeoutMs: Int = REQUEST_READ_TIMEOUT,
+                                   headers: Map<String, String> = emptyMap(), upload: StreamBody? = null): Reply {
+        val usbPin = UsbKey.pin(context)
+        val paired = activePc()
+        fun cancelled() = Reply(499, "application/json", ByteArrayInputStream("""{"error":"cancelled"}""".toByteArray()))
+        val wired = usbPin?.let { usb(method, pathAndQuery, readTimeoutMs, null, null, headers, it, upload) }
+        if (upload?.cancelledSeen == true) { wired?.body?.close(); return cancelled() }
+        if (wired != null && (paired == null || paired.id == usbPin || !BridgeClip.canFallBackFromUsb(wired.code))) {
+            route = Route.USB
+            return wired
+        }
+        val wireless = paired?.let { wifi(method, pathAndQuery, readTimeoutMs, null, null, target = it, headers = headers, upload = upload) }
+        if (upload?.cancelledSeen == true) { wired?.body?.close(); wireless?.body?.close(); return cancelled() }
+        if (wireless != null) {
+            try { wired?.body?.close() } catch (_: Exception) {}
+            route = Route.WIFI
+            return wireless
+        }
+        if (wired != null) {
+            route = Route.USB
+            return wired
+        }
+        route = Route.NONE
+        return Reply(503, "application/json", ByteArrayInputStream("""{"error":"offline"}""".toByteArray()))
+    }
+
+    /** Streams a file to the computer with PUT; see [bridgeFileRequest]. [onProgress] gets the bytes so far, [cancelled] is asked before every chunk. */
+    fun upload(pathAndQuery: String, contentType: String, length: Long?, open: () -> InputStream, onProgress: (Long) -> Unit,
+               cancelled: () -> Boolean): Reply =
+        bridgeFileRequest("PUT", pathAndQuery, upload = StreamBody(contentType, length, open, onProgress, cancelled))
+
     val trackpadSocket = TrackpadSocket(this)
 
     private class TrackpadEvent(val type: String, var dx: Float, var dy: Float, var delta: Float)
@@ -499,13 +543,13 @@ class AgentLink(private val context: Context) {
         usb(method, pathAndQuery, readTimeout, null, null)
 
     private fun usb(method: String, pathAndQuery: String, readTimeout: Int, body: ByteArray?, contentType: String?,
-                    headers: Map<String, String> = emptyMap(), pin: String? = UsbKey.pin(context)): Reply? = try {
+                    headers: Map<String, String> = emptyMap(), pin: String? = UsbKey.pin(context), upload: StreamBody? = null): Reply? = try {
         if (pin == null || !usbWorthTrying(pin)) null
         else {
             val c = usbConnection(pathAndQuery, pin)
             c.connectTimeout = 400 // refused instantly when no adb reverse tunnel exists
             headers.forEach { (name, value) -> c.setRequestProperty(name, value) }
-            val r = send(c, method, readTimeout, body, contentType)
+            val r = send(c, method, readTimeout, body, contentType, upload)
             // a POST cut off on the way says nothing good about the tunnel: the next request checks it again
             if (r.transportUnknown) usbHealth.unsure() else usbHealth.ok()
             if (r.code == 401) {
@@ -553,7 +597,7 @@ class AgentLink(private val context: Context) {
 
     /** Over Wi-Fi to the active computer, or to [target] when a caller must reach one particular computer. */
     private fun wifi(method: String, pathAndQuery: String, readTimeout: Int, body: ByteArray?, contentType: String?, target: Pc? = null,
-                     headers: Map<String, String> = emptyMap()): Reply? {
+                     headers: Map<String, String> = emptyMap(), upload: StreamBody? = null): Reply? {
         val pc = target ?: activePc() ?: return null
         val hosts = addresses(pc)
         val token = pc.token
@@ -578,7 +622,7 @@ class AgentLink(private val context: Context) {
                 c.connectTimeout = 1500
                 c.setRequestProperty("Authorization", "Bearer $token")
                 headers.forEach { (name, value) -> c.setRequestProperty(name, value) }
-                val r = send(c, method, readTimeout, body, contentType)
+                val r = send(c, method, readTimeout, body, contentType, upload)
                 if (target == null) preferredHost = i
                 return r
             } catch (e: Exception) {
@@ -593,8 +637,9 @@ class AgentLink(private val context: Context) {
     private fun send(c: HttpURLConnection, method: String, readTimeout: Int = 4000): Reply =
         send(c, method, readTimeout, null, null)
 
-    private fun send(c: HttpURLConnection, method: String, readTimeout: Int, body: ByteArray?, contentType: String?): Reply = try {
-        exchange(c, method, readTimeout, body, contentType)
+    private fun send(c: HttpURLConnection, method: String, readTimeout: Int, body: ByteArray?, contentType: String?,
+                     upload: StreamBody? = null): Reply = try {
+        exchange(c, method, readTimeout, body, contentType, upload)
     } catch (e: Exception) {
         // A failed request frees its socket now instead of when the garbage collector gets to it: on Android 6 each
         // TLS socket also holds two pipe descriptors, and the system's TLS code aborts the app once 1024 are open (#389).
@@ -602,9 +647,11 @@ class AgentLink(private val context: Context) {
         throw e
     }
 
-    private fun exchange(c: HttpURLConnection, method: String, readTimeout: Int, body: ByteArray?, contentType: String?): Reply {
-        // every POST acts on the computer (a container restart, a Home Assistant switch, a macro): none may run twice
-        val controlPost = method == "POST"
+    private fun exchange(c: HttpURLConnection, method: String, readTimeout: Int, body: ByteArray?, contentType: String?,
+                         upload: StreamBody? = null): Reply {
+        // every POST acts on the computer (a container restart, a Home Assistant switch, a macro): none may run twice. A file
+        // upload is the same once its body was written: the computer may already have it, and sending it again makes a copy.
+        val controlPost = method == "POST" || upload != null
         c.instanceFollowRedirects = false
         c.requestMethod = method
         c.setRequestProperty("X-PhoneBox-App", appVersion) // lets the agent offer updates
@@ -621,6 +668,25 @@ class AgentLink(private val context: Context) {
             val output = c.outputStream
             try { output.use { if (body != null) it.write(body) } }
             catch (_: java.io.IOException) { return unknownPost(c) }
+        }
+        if (upload != null) {
+            c.doOutput = true
+            c.setRequestProperty("Content-Type", upload.contentType)
+            if (upload.length != null) c.setFixedLengthStreamingMode(upload.length) else c.setChunkedStreamingMode(64 * 1024)
+            try {
+                c.outputStream.use { out ->
+                    upload.open().use { input ->
+                        if (FileTransferRules.copy(input, out, upload.onProgress, upload.cancelled) == null) upload.cancelledSeen = true
+                    }
+                }
+            } catch (e: java.io.IOException) {
+                // closing a fixed-length body that was cut short throws; that is the cancel itself, not a failed route
+                if (!upload.cancelledSeen) throw e
+            }
+            if (upload.cancelledSeen) {
+                c.disconnect()
+                return Reply(499, "application/json", ByteArrayInputStream("""{"error":"cancelled"}""".toByteArray()))
+            }
         }
         val code = try { c.responseCode } catch (e: java.io.IOException) {
             if (!controlPost) throw e

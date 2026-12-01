@@ -51,7 +51,7 @@ class NotificationDelivery(
                         return false
                     }
                     SendResult.TOO_LARGE -> i++ // the agent will never take it; dropped
-                    SendResult.UNREACHABLE, SendResult.UNKNOWN, SendResult.PAIR_AGAIN -> {
+                    SendResult.UNREACHABLE, SendResult.UNKNOWN, SendResult.PAIR_AGAIN, SendResult.NO_SPACE, SendResult.BUSY -> {
                         onOutcome(NotificationOutcome.UNREACHABLE)
                         // Preserve the original times and put older events ahead of arrivals during the request.
                         return queue.restore(waiting.drop(i), mark)
