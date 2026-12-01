@@ -145,7 +145,7 @@ for f in dist/*; do
 done
 
 base="$(printf '%s' "$version" | cut -d. -f1-3)" # upstream's version: the first three components
-notes="Personal build of PhoneBox $version: the phone bridge (clipboard, notifications, calls, app icons), based on upstream PhoneBox $base.
+notes="Personal build of PhoneBox $version: upstream's phone bridge (clipboard, notifications, calls, app icons) plus the personal additions: the Terminal widget, file transfer between the phone and the Mac, and the adb clipboard helper (automatic phone-to-Mac copy). Based on upstream PhoneBox $base.
 
 Files:
 - $apk_name: the phone app
