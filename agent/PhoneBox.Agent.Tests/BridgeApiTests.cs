@@ -283,6 +283,19 @@ public sealed class BridgeApiTests : IDisposable
     }
 
     [Fact]
+    public async Task AnOpenStreamCountsAsAListenerUntilItEnds()
+    {
+        // the agent starts the phone's clipboard helper only while a phone has its stream open (AdbReverse.HelperWanted)
+        var body = new PhoneBody();
+        await using var run = StartStream(StreamContext(body, "phoneA"), () => true, CancellationToken.None);
+        await Until(() => body.Writes > 0);
+        Assert.Equal(1, _stream.Listeners);
+        SetSwitch(false);
+        await run.Completion.WaitAsync(TimeSpan.FromSeconds(5));
+        Assert.Equal(0, _stream.Listeners);
+    }
+
+    [Fact]
     public async Task TheStreamEndsWhenTheAgentBeginsToStop()
     {
         // otherwise a restart, an update or Quit waits for the server's shutdown timeout while a phone has the stream open

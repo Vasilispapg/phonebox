@@ -186,12 +186,28 @@ Last updated: 2026-11-26 (PhoneBox 0.9.30).
   settings card says so.
   On the phone the app puts the text you copied on the computer onto the phone's clipboard, and
   reads the phone's clipboard only when you ask it to (Send to Mac in the text-selection menu, the Share sheet, a
-  Quick Settings tile or a button on the service's notification); it never sends a clip Android marks as sensitive.
+  Quick Settings tile or a button on the service's notification), or through the automatic helper described next;
+  it never sends a clip Android marks as sensitive.
   Text that another app hands to Send to Mac (the selection menu, the Share sheet) is shown first and sent only when
   you tap **Send to Mac**. To pick up again after a dropped connection, the phone keeps the number of the last
   clipboard event in memory (not the text) and sends it when it reconnects. **On Android 9 and older, every app on the
   phone can read the clipboard at any time**, not only the app in front: there, text you copy on the Mac is readable
   by all apps installed on the phone. Android 10 and later let only the app in front (and the keyboard) read it.
+- **Automatic copy from the phone, the phone bridge's helper** (off by default; it needs the clipboard switch on the phone and
+  on the computer, and USB or wireless debugging on the phone): the computer's agent starts a small helper on the phone
+  through adb. It runs as adb's shell user, which is the only way Android lets a program read the clipboard in the background.
+  It looks at the phone's clipboard about four times a second and hands each new plain-text copy (up to 64 KiB; nothing Android
+  marks sensitive) to the PhoneBox app on the same phone with `content call`, a command that runs for about a second as the shell
+  user, with the copy as one argument (Android does not let the shell user open an app's socket, and a broadcast would keep the
+  text in the system's broadcast history, which a bug report contains). The app's provider answers only calls from the shell
+  user, whose identity an app cannot fake; nothing keeps the text on the way, and while the command runs only the shell user and
+  the system can see it. Any other app that writes to the phone's clipboard has the same effect as a copy by you: its text
+  reaches the Mac too, as with Phone Link on Windows. The app then sends it to your paired computer like any other send. It does
+  not store or log what it reads, and it does nothing with it except that. It reads the clipboard of the phone's main user only.
+  The app answers every call with whether it still wants copies, and the helper leaves at the first "no": when the phone's
+  clipboard switch is off or the computer says its switch is off (it also asks every 15 seconds, so it leaves within that time
+  when nothing is copied), and it leaves when the app is updated or removed and when the phone restarts; the computer starts it
+  only while a phone has the bridge stream open, which the phone does only while its own clipboard switch is on.
 - **The phone's own music in Now playing** (Android, off by default; **Phone bridge › Show the phone's music in Now
   playing**): while it is on, the app reads the title, artist, album, position and cover picture of the song another app
   is playing on the phone (Android's media sessions, which needs Notification access to PhoneBox) and shows it in the

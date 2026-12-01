@@ -49,6 +49,14 @@
             android:readPermission="android.permission.DUMP"
             android:writePermission="android.permission.DUMP" />
 
+        <!-- The phone bridge's clipboard helper (started over adb, running as adb's shell user) hands copies to the app here with
+             "content call". Exported because the shell user is another uid; the provider answers only the shell user's calls. -->
+        <provider
+            android:name=".ClipProvider"
+            android:authorities="net.oxog.phonebox.deskpanel.clip"
+            android:exported="true"
+            tools:ignore="ExportedContentProvider" />
+
         <activity
             android:name=".MainActivity"
             android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboard|keyboardHidden|navigation|uiMode|density"

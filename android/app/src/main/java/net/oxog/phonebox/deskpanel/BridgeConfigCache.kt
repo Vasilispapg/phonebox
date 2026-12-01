@@ -1,19 +1,25 @@
 package net.oxog.phonebox.deskpanel
 
 /**
- * Whether the computer's "Show phone notifications" switch is on, asked of the agent (/api/config) at most once a minute.
+ * Whether one of the computer's bridge switches ("Show phone notifications" by default; "clipboard" for the clipboard) is on,
+ * asked of the agent (/api/config) at most once a minute.
  * Not knowing counts as on: a notification is tried, the agent refuses it with 403 if the switch is off, and if the computer
  * cannot be reached the short delivery queue holds it. A known "off" stays off through an unreachable agent.
  */
-class BridgeConfigCache(private val clock: () -> Long) {
+class BridgeConfigCache private constructor(private val flag: String, private val clock: () -> Long) {
+    /** The cache of the notification switch. */
+    constructor(clock: () -> Long) : this("notifications", clock)
+
     private var known: Boolean? = null
     private var nextAsk = 0L
 
+    fun notificationsOn(fetch: () -> String?): Boolean = isOn(fetch)
+
     @Synchronized
-    fun notificationsOn(fetch: () -> String?): Boolean {
+    fun isOn(fetch: () -> String?): Boolean {
         val now = clock()
         if (now >= nextAsk) {
-            val answer = try { fetch()?.let { BridgeClip.notificationsOn(it) } } catch (_: Exception) { null }
+            val answer = try { fetch()?.let { BridgeClip.bridgeFlag(it, flag) } } catch (_: Exception) { null }
             if (answer != null) { known = answer; nextAsk = now + ASK_AGAIN_MS } else nextAsk = now + RETRY_MS
         }
         return known ?: true
@@ -27,8 +33,11 @@ class BridgeConfigCache(private val clock: () -> Long) {
     @Synchronized
     fun markOn() { known = true; nextAsk = clock() + ASK_AGAIN_MS }
 
-    private companion object {
-        const val ASK_AGAIN_MS = 60_000L
-        const val RETRY_MS = 10_000L
+    companion object {
+        /** The cache of the computer's clipboard switch. */
+        fun forClipboard(clock: () -> Long) = BridgeConfigCache("clipboard", clock)
+
+        private const val ASK_AGAIN_MS = 60_000L
+        private const val RETRY_MS = 10_000L
     }
 }

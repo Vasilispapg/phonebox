@@ -21,6 +21,7 @@ import java.util.concurrent.Executors
  * Holds the connection to the computer's bridge stream while Phone bridge › clipboard is on, and puts each text copied
  * on the computer on this phone's clipboard. A foreground service, because Android stops ordinary background work.
  * The text goes straight from the stream to the clipboard: it is not kept, logged or shown here.
+ * It also takes the copies the adb-started helper sees on this phone ([ClipRelay], [ClipHelper]) and sends them on to the computer.
  */
 class ClipboardService : Service() {
     private var stream: AgentStream? = null
@@ -37,6 +38,8 @@ class ClipboardService : Service() {
     private var activePc: String? = null
     /** Takes the files the Mac offers (Receive files from the Mac). */
     private lateinit var incoming: IncomingFiles
+    /** Whether the computer's clipboard switch is on, for the copies the helper hands in: reset with each stream, as it is the active computer's. */
+    @Volatile private var macSwitch = BridgeConfigCache.forClipboard(System::currentTimeMillis)
 
     /**
      * The stream's AgentLink read the paired computers once, when it was built. Choosing or forgetting a computer in the
@@ -70,6 +73,8 @@ class ClipboardService : Service() {
             return START_NOT_STICKY
         }
         BridgePrefs.lastError = null
+        ClipRelay.macOff = false
+        ClipRelay.sink = { text -> handleCopied(applicationContext, text) }
         // the panel calls this on every resume: a connected stream is kept (cutting it would lose what is copied meanwhile and cost
         // a new TLS handshake each time); one that is unreachable starts over at once instead of finishing a long back-off, but
         // a refusal that retries by itself once a minute is not poked on every resume (see BridgeClip.restartOnResume).
@@ -86,6 +91,7 @@ class ClipboardService : Service() {
     private fun restartStream() {
         stopStream()
         wanted = true
+        macSwitch = BridgeConfigCache.forClipboard(System::currentTimeMillis) // another computer's switch says nothing about this one
         val mine = ++generation
         BridgePrefs.clipboardState = ClipboardState.WAITING
         val app = applicationContext
@@ -118,18 +124,24 @@ class ClipboardService : Service() {
         stream = AgentStream(
             fresh, "/api/bridge/stream", readTimeoutMs = 40_000,
             retryMinMs = 2_000, retryMaxMs = 60_000, refusedRetryMs = 60_000,
-            onFailure = { code -> if (mine == generation) BridgePrefs.clipboardState = BridgeClip.stateAfterFailure(code) },
+            onFailure = { code ->
+                if (mine == generation) {
+                    BridgePrefs.clipboardState = BridgeClip.stateAfterFailure(code)
+                    if (code == 403) ClipRelay.macOff = true // the computer's switch is off: the helper is told to leave when it next asks
+                }
+            },
             rotateOnWifi = false,
             eventIds = eventIds,
         ) { event, data ->
             if (mine != generation) return@AgentStream
             when (event) {
-                "open" -> { BridgePrefs.clipboardState = ClipboardState.RUNNING; incoming.onStreamOpen() }
+                "open" -> { ClipRelay.macOff = false; macSwitch.markOn(); BridgePrefs.clipboardState = ClipboardState.RUNNING; incoming.onStreamOpen() }
                 "close" -> BridgePrefs.clipboardState = ClipboardState.WAITING
                 else -> {
                     val file = FileTransferRules.parseFileEvent(event, data)
                     if (file != null) incoming.onEvent(file)
                     else BridgeClip.parseEvent(event, data)?.let { text ->
+                        ClipRelay.wroteFromMac(text) // the helper will see this copy too: it must not go back to the computer
                         main.post { if (mine == generation && BridgePrefs.clipboardEnabled(this)) clipboard.setPrimaryClip(ClipData.newPlainText("PhoneBox", text)) }
                     }
                 }
@@ -181,9 +193,30 @@ class ClipboardService : Service() {
             .build()
     }
 
+    /**
+     * A copy the helper saw on the phone (it runs only when the computer's agent started it over adb): on to the computer like
+     * Send to Mac, without a toast. A copy the computer cannot take now is dropped, as an old copy is of no use later.
+     */
+    private fun handleCopied(app: Context, text: String) {
+        if (!BridgePrefs.clipboardEnabled(app)) return
+        val link = AgentLink(app)
+        try {
+            val target = link.notificationTarget()
+            val client = BridgeClient(link)
+            if (!macSwitch.isOn { client.fetchConfig(target) }) { ClipRelay.macOff = true; return }
+            if (!BridgePrefs.clipboardEnabled(app)) return // the owner may have turned sharing off while the computer's switch was being asked
+            when (client.sendClipboard(text)) {
+                SendResult.OK -> macSwitch.markOn()
+                SendResult.OFF -> { macSwitch.markOff(); ClipRelay.macOff = true }
+                else -> {}
+            }
+        } finally { link.close() }
+    }
+
     override fun onDestroy() {
         getSharedPreferences(AgentLink.PAIRING_PREFS, Context.MODE_PRIVATE).unregisterOnSharedPreferenceChangeListener(pairingChanged)
         generation++
+        ClipRelay.sink = null
         wanted = false
         stopStream()
         // a new start hears only new events: a replay could bring back what was copied on the Mac while the phone's switch was off
