@@ -7,7 +7,8 @@ import android.os.Build
 
 /**
  * "Send to Mac" appears in the text-selection menu, the Share sheet and the Quick Settings tile list, a long press on a
- * PhoneBox tile comes to the app, and the app starts at boot, only while the phone's clipboard switch is on; PhoneBox
+ * PhoneBox tile comes to the app, and the app starts at boot, only while the phone's clipboard switch is on (the boot start also
+ * while receiving files from the Mac is on, and "Send file to Mac" in the Share sheet only while sending files is on); PhoneBox
  * appears in the system's Notification access list only while the notification switch or the phone's-music switch is on. All of these are
  * android:enabled="false" in the manifest: for everyone else the phone behaves as before.
  */
@@ -18,6 +19,9 @@ object BridgeEntryPoints {
     /** Syncs both clipboard entry points and the notification listener to their switches. Safe to call often. */
     fun update(context: Context) {
         setEnabled(context, BridgePrefs.clipboardEnabled(context))
+        // "Send file to Mac" follows its own switch; the boot start also serves files coming from the Mac
+        setComponent(context.packageManager, ComponentName(context, SendFilesToMacActivity::class.java), BridgePrefs.filesFromPhoneEnabled(context))
+        setComponent(context.packageManager, ComponentName(context, BridgeBootReceiver::class.java), BridgePrefs.streamWanted(context))
         setComponent(context.packageManager, ComponentName(context, PhoneNotificationListener::class.java),
             BridgePrefs.notificationsEnabled(context) || BridgePrefs.phoneMediaEnabled(context))
     }
@@ -25,7 +29,7 @@ object BridgeEntryPoints {
     /** Safe to call on every resume: a component already in the wanted state is not touched (each change is written to disk). */
     fun setEnabled(context: Context, on: Boolean) {
         val pm = context.packageManager
-        val names = mutableListOf(SendToMacActivity::class.java.name, BridgeBootReceiver::class.java.name, TILE_PREFERENCES)
+        val names = mutableListOf(SendToMacActivity::class.java.name, TILE_PREFERENCES)
         // by name, and only from Android 7: the tile class extends TileService, which older systems do not have
         if (Build.VERSION.SDK_INT >= 24) names += "net.oxog.phonebox.deskpanel.SendClipboardTile"
         for (name in names) setComponent(pm, ComponentName(context.packageName, name), on)

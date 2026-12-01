@@ -15,6 +15,23 @@ object BridgePrefs {
         prefs(context).edit().putBoolean("clipboard", on).apply()
     }
 
+    /** "Send files to the Mac": whether the Share sheet entry and the upload are on. The Mac's own switch is enforced by the agent. */
+    fun filesFromPhoneEnabled(context: Context): Boolean = prefs(context).getBoolean("filesFromPhone", false)
+
+    fun setFilesFromPhoneEnabled(context: Context, on: Boolean) {
+        prefs(context).edit().putBoolean("filesFromPhone", on).apply()
+    }
+
+    /** "Receive files from the Mac": whether files the Mac offers are downloaded. The Mac's own switch is enforced by the agent. */
+    fun filesToPhoneEnabled(context: Context): Boolean = prefs(context).getBoolean("filesToPhone", false)
+
+    fun setFilesToPhoneEnabled(context: Context, on: Boolean) {
+        prefs(context).edit().putBoolean("filesToPhone", on).apply()
+    }
+
+    /** The connection to the Mac's bridge stream is wanted while the clipboard or the files-from-the-Mac switch is on. */
+    fun streamWanted(context: Context): Boolean = clipboardEnabled(context) || filesToPhoneEnabled(context)
+
     /** The bridge's pieces (Send to Mac entry points, boot start, notification listener) are switched on: set by a sync with a switch on, cleared by the clean-up. */
     fun live(context: Context): Boolean = prefs(context).getBoolean("live", false)
 
