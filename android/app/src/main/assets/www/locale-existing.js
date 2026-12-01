@@ -13205,6 +13205,8 @@ window.PhoneBoxLocaleData = Object.assign(window.PhoneBoxLocaleData || {}, {
       "s.idx.unset": "Не задано"
     },
     "catalog": {
+      "A shell on the computer in a full-screen terminal: type with the phone's keyboard, with Esc, Tab, Ctrl, arrows and Paste on a key row (macOS). Off until you allow it here and turn on terminals in the computer's settings.": "Оболочка на компьютере в полноэкранном терминале: печатайте на клавиатуре телефона, с Esc, Tab, Ctrl, стрелками и «Вставить» в ряду клавиш (macOS). Выключено, пока вы не разрешите это здесь и не включите терминалы в настройках компьютера.",
+      "Allow a shell on the computer (anyone with this phone can run commands as you)": "Разрешить оболочку на компьютере (любой, у кого есть этот телефон, может выполнять команды от вашего имени)",
       "MQTT": "MQTT",
       "The MQTT connection's state and the time of its last message, the values your subscriptions put into pushed values and, if you allow it, buttons, toggles and sliders for the actions set on the computer. The broker, the subscriptions and the actions are set in Settings › General › MQTT.": "Состояние подключения MQTT и время последнего сообщения, значения, которые ваши подписки записывают в присланные значения, и, если вы разрешите, кнопки, переключатели и ползунки для действий, настроенных на компьютере. Брокер, подписки и действия настраиваются в Настройки › Общие › MQTT.",
       "Actions to show, by their IDs, separated by commas (Settings › General › MQTT › Actions)": "Показываемые действия по их ID, через запятую (Настройки › Общие › MQTT › Действия)",

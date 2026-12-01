@@ -53,7 +53,20 @@ function loadVendor() {
   return vendor;
 }
 
-const wellFormed = (s) => (s.toWellFormed ? s.toWellFormed() : s.replace(/[\uD800-\uDBFF](?![\uDC00-\uDFFF])|(?<![\uD800-\uDBFF])[\uDC00-\uDFFF]/g, '�'));
+const wellFormed = (s) => {
+  if (s.toWellFormed) return s.toWellFormed();
+  // no regex lookbehind (older WebViews and iOS 15 reject it): replace each lone surrogate by hand
+  let out = '';
+  for (let k = 0; k < s.length; k++) {
+    const c = s.charCodeAt(k);
+    if (c >= 0xD800 && c <= 0xDBFF) {
+      const n = s.charCodeAt(k + 1);
+      if (n >= 0xDC00 && n <= 0xDFFF) { out += s[k] + s[k + 1]; k++; } else out += '\uFFFD';
+    } else if (c >= 0xDC00 && c <= 0xDFFF) out += '\uFFFD';
+    else out += s[k];
+  }
+  return out;
+};
 /** The longest head of `text` that fits one request, cut between characters: [head, rest]. */
 function cut(text) {
   let bytes = 0, escaped = 0, i = 0;

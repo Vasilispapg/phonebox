@@ -10,7 +10,7 @@ const path = require('path');
 
 const WWW = path.join(__dirname, '../../android/app/src/main/assets/www');
 const files = (dir) => fs.readdirSync(dir, { withFileTypes: true }).flatMap((e) =>
-  e.isDirectory() ? files(path.join(dir, e.name)) : e.name.endsWith('.js') ? [path.join(dir, e.name)] : []);
+  e.isDirectory() ? (e.name === 'xterm' ? [] /* personal build: the Terminal widget's xterm.js loads only on WebView 94+ */ : files(path.join(dir, e.name))) : e.name.endsWith('.js') ? [path.join(dir, e.name)] : []);
 
 // syntax and the first Chromium that parses it
 const NEWER = [
