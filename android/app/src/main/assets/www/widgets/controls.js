@@ -1,4 +1,4 @@
-import { API, PANEL_HEADERS, api, applyState, bridge, buzz, curPage, D, dimmed, evSeq, fmtTime, h, en, haptic, icon, idle, nightOn, pages, toast, store, t, tp, tpv } from '../main.js';
+import { API, PANEL_HEADERS, api, applyState, bridge, buzz, curPage, D, dimmed, eInk, evSeq, fmtTime, h, en, haptic, icon, idle, nightOn, pages, toast, store, scrollBehavior, t, tp, tpv } from '../main.js';
 import { W } from '../registry.js';
 
 let cached = null, at = 0, epoch = 0, pending = null, cachedLevels = false, pendingLevels = false;
@@ -131,7 +131,7 @@ function meter(value, vertical = false) {
 const meterViews = new Set();
 let levelsTimer = 0, levelsDelay = 100, levelsBusy = false; // one request on its way at a time
 // a meter in a Smart Stack card that is not the one shown sits in an inert card: it counts as hidden
-const meterShown = v => !idle() && !nightOn && !dimmed && v.page && pages[curPage]?.id === v.page.id && v.box.isConnected && !v.box.closest('[inert]');
+const meterShown = v => !eInk && !idle() && !nightOn && !dimmed && v.page && pages[curPage]?.id === v.page.id && v.box.isConnected && !v.box.closest('[inert]');
 export const levelsWanted = () => [...meterViews].some(meterShown);
 function kickLevels() { if (!levelsTimer && !levelsBusy && levelsWanted()) levelsTimer = setTimeout(pollLevels, levelsDelay); }
 async function pollLevels() {
@@ -248,12 +248,18 @@ function chooser(box, options, which) {
       if (signature !== 'unavailable:' + text) { signature = 'unavailable:' + text; empty(list, text); }
       return;
     }
-    const items = which === 'media' ? data.media || [] : which === 'plans' ? data.powerPlans || [] : (data.audio?.devices || []).filter(d => d.direction === which);
+    let items = which === 'media' ? data.media || [] : which === 'plans' ? data.powerPlans || [] : (data.audio?.devices || []).filter(d => d.direction === which);
+    // Devices to show: the picked endpoint ids narrow the device list; empty or absent shows every device of its
+    // direction. A picked device that is not connected now is skipped, and when none of them is, the widget says so.
+    const want = (which === 'input' || which === 'output') && Array.isArray(options.devices) ? options.devices.filter(id => typeof id === 'string' && id) : [];
     const role = options.role || 'all';
     const roleIndex = {console:0,media:1,communications:2}[role];
     const chosen = which === 'media' ? selectedPlayer(data, options)?.id : roleIndex != null && ['input','output'].includes(which)
       ? data.audio?.defaults?.[which+':'+roleIndex] : items.find(d => d.default || d.state === 'Active')?.id;
-    const key = JSON.stringify([items.map(i => [i.id, i.name]), chosen, layout, [...labels]]); if (key === signature) return; signature = key;
+    // filtered after the default is found, so a hidden default device is not replaced by a shown one
+    if (want.length) items = items.filter(d => want.includes(d.id));
+    const key = JSON.stringify([items.map(i => [i.id, i.name]), chosen, layout, [...labels], want]); if (key === signature) return; signature = key;
+    if (!items.length && want.length) { empty(list, tp('None of the picked devices is connected')); return; }
     if (!items.length) { empty(list, which === 'media' ? tp('Start a media player on the computer') : tp('No compatible devices found')); return; }
     list.replaceChildren(...items.map(item => {
       const b = button(labels.get(item.name) || item.name, async () => {
@@ -313,7 +319,49 @@ function hold(box, options, power = null) {
   };
 }
 
-function mediaView(box, options, mode) {
+function inlineMediaSources(heading, choose) {
+  const list = h('div', 'deck-inline-sources');
+  list.setAttribute('role', 'group');
+  list.setAttribute('aria-label', tp('Media sources'));
+  const header = h('div', 'deck-media-header', list);
+  const buttons = new Map();
+  return (media, current) => {
+    const players = new Map();
+    for (const player of media) if (!players.has(player.id)) players.set(player.id, player);
+    if (players.size < 2) {
+      if (header.parentNode) header.replaceWith(heading);
+      list.replaceChildren();
+      buttons.clear();
+      return;
+    }
+    if (!header.parentNode) {
+      heading.replaceWith(header);
+      header.prepend(heading);
+    }
+    for (const id of buttons.keys()) if (!players.has(id)) buttons.delete(id);
+    reconcile(list, [...players.values()].map(player => {
+      const name = player.name || player.id;
+      let entry = buttons.get(player.id);
+      if (!entry || entry.name !== name) {
+        const badge = Array.from(name)[0]?.toUpperCase() || '?';
+        const element = button(badge, () => choose(player.id), name);
+        element.title = name;
+        entry = { element, name };
+        buttons.set(player.id, entry);
+      }
+      entry.element.setAttribute('aria-pressed', String(player.id === current?.id));
+      return entry.element;
+    }));
+  };
+}
+
+function mediaView(box, options, mode, heading) {
+  let latest = null;
+  const renderSources = mode === 'remote' && options.showSources === true && !options.player
+    ? inlineMediaSources(heading, id => {
+      store.set('control-player', id);
+      render(latest);
+    }) : null;
   const title = h('div', 'deck-track'), source = h('div', 'deck-caption'); box.append(title, source);
   let current = null;
   const call = (op, value) => current ? deckCommand('media', { id: current.id, op, value }) : Promise.reject(new Error(t('w.noMediaSelected')));
@@ -325,14 +373,17 @@ function mediaView(box, options, mode) {
     repeat = button(tp('Repeat'), () => call('repeat', current.repeat === 'None' ? 1 : current.repeat === 'Track' ? 2 : 0));
     controls.append(shuffle, repeat);
   } else controls.append(button(icon('skip-back'), () => call('prev'), tp('Previous track')), button(icon('play'), () => call('playpause'), tp('Play or pause')), button(icon('skip-forward'), () => call('next'), tp('Next track')));
-  return data => {
+  const render = data => {
+    latest = data;
     current = selectedPlayer(data, options);
+    renderSources?.(data.media || [], current);
     title.textContent = current?.title || t('w.noMediaSelected'); source.textContent = current?.name || tp('Choose a source in Media sources');
     controls.querySelectorAll('button').forEach(b => b.disabled = !current);
     if (seek) { seek.input.max = Math.max(1, current?.duration || 1); seek.set(current?.position || 0); seek.number.textContent = `${Math.floor((current?.position || 0) / 1000)} / ${Math.floor((current?.duration || 0) / 1000)} s`; seek.input.disabled = !current?.canSeek; }
     if (shuffle) { shuffle.disabled = !current?.canShuffle; shuffle.setAttribute('aria-pressed', String(!!current?.shuffle)); }
     if (repeat) { repeat.disabled = !current?.canRepeat; repeat.textContent = tp('Repeat: ') + tp(current?.repeat || 'None'); }
   };
+  return render;
 }
 
 const groups = {
@@ -393,7 +444,7 @@ function radioView(box, options) {
     const stepScroll = (dir) => {
       haptic();
       const step = Math.max(130, Math.round(track.clientWidth * 0.72));
-      track.scrollBy({ left: dir * step, behavior: 'smooth' });
+      track.scrollBy({ left: dir * step, behavior: scrollBehavior() });
     };
     prevBtn = h('button', 'radio-nav radio-nav-prev', '‹');
     prevBtn.type = 'button';
@@ -504,7 +555,7 @@ function radioView(box, options) {
         lastScrolledPlayingId = activeId;
         requestAnimationFrame(() => {
           const target = Math.max(0, activeEntry.el.offsetLeft - (track.clientWidth - activeEntry.el.offsetWidth) / 2);
-          track.scrollTo({ left: target, behavior: firstMount ? 'auto' : 'smooth' });
+          track.scrollTo({ left: target, behavior: firstMount ? 'auto' : scrollBehavior() });
           syncNav();
         });
       }
@@ -564,7 +615,7 @@ function radioView(box, options) {
           syncCardsState(false);
           if (isCarousel && optimisticId) {
             const target = Math.max(0, el.offsetLeft - (track.clientWidth - el.offsetWidth) / 2);
-            track.scrollTo({ left: target, behavior: 'smooth' });
+            track.scrollTo({ left: target, behavior: scrollBehavior() });
           }
           commandBusy = true;
           entry.busy = true;
@@ -692,7 +743,9 @@ export function registerDeckWidget(type, title, mode = type) {
   W[type] = {
     needs: ['tick'],
     create(box, { o, page, w }) {
-      box.classList.add('control-deck'); box.append(h('div', 'w-title', o.title || en(title)));
+      box.classList.add('control-deck');
+      const heading = h('div', 'w-title', o.title || en(title));
+      box.append(heading);
       const meterView = METER_TYPES.has(type) ? { box, page } : null;
       if (meterView) meterViews.add(meterView);
       let render = null, component = null, alive = true, loading = false;
@@ -702,7 +755,7 @@ export function registerDeckWidget(type, title, mode = type) {
       else if (mode === 'sources' || mode === 'plans') render = chooser(box, o, mode === 'sources' ? 'media' : 'plans');
       else if (mode === 'ptt') component = hold(box, o);
       else if (mode === 'listen') component = listening(box, `${page.id}/${w.id}`);
-      else if (['remote', 'seek', 'modes'].includes(mode)) render = mediaView(box, o, mode);
+      else if (['remote', 'seek', 'modes'].includes(mode)) render = mediaView(box, o, mode, heading);
       else if (mode === 'panic' || mode === 'mics-camera-off') {
         box.append(mode === 'panic' ? button(tp('Mute audio + microphones'), () => deckCommand('panic'))
           : button(tp('Mute microphones + stop OBS camera'), micsCameraOff));
@@ -793,7 +846,9 @@ function integrationWidget(type, title, endpoint, create) {
     }, destroy() { alive = false; } };
   } };
 }
-integrationWidget('obs-mixer', 'OBS mixer', 'obs', (root, data, send) => {
+integrationWidget('obs-mixer', 'OBS mixer', 'obs', (root, data, send, o) => {
+  // the audio mixers' upright faders, side by side (#1174); horizontal stays the default
+  root.classList.toggle('deck-vertical', o.layout === 'vertical');
   if (!data.inputs?.length) { empty(root, 'No OBS inputs found'); return; }
   for (const input of data.inputs) {
     const s = slider(tpv('{name} volume', { name: input.name }), value => send('volume', {id:input.id,value}));

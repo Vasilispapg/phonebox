@@ -34,6 +34,10 @@ if (!firstInstance)
     return;
 }
 
+// #1030: started without a terminal (launchd, systemd, PhoneBox.app), the agent leads a process group no terminal
+// owns. A tree kill can leave a stopped child in it, and the kernel then sends SIGHUP to the whole group.
+using var hangupGuard = OperatingSystem.IsWindows() ? null : HangupGuard.Install(HangupGuard.HasTerminal());
+
 if (!args.Contains("--config")) AppPaths.EnsureConfig();
 // absolute from here on: a bare file name ("--config profile.json") has no folder, and the files kept next to the
 // config (the Spotify login, backups) need one
@@ -164,6 +168,7 @@ builder.Services.AddSingleton<PhotoFrame>();
 builder.Services.AddSingleton<CameraFeeds>();
 AddMonitor<GitHubMonitor>(builder.Services);
 AddMonitor<PingMonitor>(builder.Services);
+AddMonitor<ClipboardHistory>(builder.Services);
 AddMonitor<AdbReverse>(builder.Services);
 AddMonitor<SessionLockMonitor>(builder.Services);
 AddMonitor<UpdateService>(builder.Services);
@@ -175,6 +180,9 @@ AddMonitor<DiscordMonitor>(builder.Services);
 AddMonitor<SteamMonitor>(builder.Services);
 AddMonitor<SlackMonitor>(builder.Services);
 AddMonitor<MqttConnection>(builder.Services);
+AddMonitor<KlipperMonitor>(builder.Services);
+AddMonitor<GitHubStars>(builder.Services);
+AddMonitor<BambuMonitor>(builder.Services);
 builder.Services.AddSingleton<SteamLibrary>();
 // covers from the Steam store for the games found outside Steam: asked only while a widget's option is on (checked per request)
 builder.Services.AddSingleton(sp => new GameCovers(sp.GetRequiredService<ILogger<GameCovers>>(),
@@ -187,6 +195,9 @@ AddMonitor<ChargeGuard>(builder.Services);
 // the phone's microphone into a virtual cable (off by default)
 AddMonitor<PhoneMic>(builder.Services);
 builder.Services.AddHostedService<Tray>();
+// #1008: names a background service that failed and stopped the host, for the exit code below
+builder.Services.AddSingleton(sp => new HostFailure(() => sp.GetServices<IHostedService>(), sp.GetRequiredService<ILogger<HostFailure>>()));
+builder.Services.AddHostedService(sp => sp.GetRequiredService<HostFailure>());
 
 var app = builder.Build();
 // #710: a local port another program holds, or one Windows reserves, stopped the agent as it started, silently, and the
@@ -424,7 +435,15 @@ app.MapGet("/api/update", (UpdateService upd, ConfigStore cfg, HttpRequest req) 
 // Settings › General: install the phone app on a phone that does not have it yet (local only).
 app.MapPost("/api/phone/install", async (UpdateService upd) =>
     await upd.InstallAppAsync() is { } error ? Results.BadRequest(new { error }) : Results.Ok(new { ok = true }));
+// Settings › Phone connection › Wi-Fi ADB: pair with Wireless debugging and connect adb to it (local only, like the routes
+// around it: not on the phone's allow-lists)
+WifiAdb.Map(app);
 app.MapPost("/api/update/check", async (UpdateService upd) => { await upd.CheckAsync(); return Results.Json(upd.Status()); });
+// Settings › Updates › See changelog (local only, like the other update routes: not on the phone's allow-lists)
+app.MapGet("/api/update/changelog", async (UpdateService upd, HttpRequest req, CancellationToken ct) =>
+    await upd.ChangelogAsync(!RequestGate.IsIosApp(req.Headers), ct) is { } changelog
+        ? Results.Json(changelog)
+        : Results.Json(new { error = "Could not read the release notes from GitHub." }, statusCode: StatusCodes.Status502BadGateway));
 app.MapPost("/api/update/apply", (UpdateService upd) => { _ = Task.Run(() => upd.ApplyAsync()); return Results.Accepted(); });
 
 app.MapPost("/api/restart", (IHostApplicationLifetime life) =>
@@ -464,17 +483,13 @@ app.MapGet("/api/settings", (HttpRequest req, ConfigStore cfg, HttpResponse res)
 {
     var config = cfg.Get();
     var settings = JsonSerializer.SerializeToNode(config, ConfigStore.WriteOpts)!.AsObject();
-    // Only a same-origin browser fetch from the desktop settings page gets credentials. The phone's native USB proxy
-    // does not send Fetch Metadata headers; redact for every other request on the local port, including callers that
-    // omit the phone headers or try to supply them themselves.
-    var desktopSettingsFetch = req.HttpContext.Connection.LocalPort == Port
-        && req.Headers["Sec-Fetch-Site"] == "same-origin"
-        && req.Headers["Sec-Fetch-Mode"] == "cors"
-        && req.Headers["Sec-Fetch-Dest"] == "empty";
-    if (req.HttpContext.Connection.LocalPort == Port && !desktopSettingsFetch && settings["steam"] is JsonObject steam) steam.Remove("apiKey");
+    // Only a same-origin browser fetch from the desktop settings page gets the keys and tokens (see SettingsSecrets).
+    if (!SettingsSecrets.IsSettingsPage(req.HttpContext.Connection.LocalPort == Port, req.Headers)) SettingsSecrets.Redact(settings);
     // the MQTT password is write-only for everyone, the desktop settings page included: it gets "passwordSet" instead
     MqttConfig.Redact(settings);
     SlackConfig.Redact(settings); // the Slack token too: "tokenSet" instead
+    KlipperConfig.Redact(settings); // and each Klipper printer's API key: "apiKeySet" instead
+    BambuConfig.Redact(settings); // and each Bambu printer's access code: "accessCodeSet" instead
     res.Headers["X-Config-Version"] = cfg.Version.ToString();
     return Results.Text(settings.ToJsonString(ConfigStore.WriteOpts), "application/json; charset=utf-8");
 });
@@ -487,20 +502,19 @@ app.MapPut("/api/settings", async (HttpRequest req, ConfigStore cfg, ControlDeck
     var body = await r.ReadToEndAsync();
     if (LanPortCollidesWithLocal(body, Port))
         return Results.BadRequest(new { error = $"Wi-Fi port cannot be the same as the local port ({Port})" });
-    if (LanKeysShared(body))
-        return Results.BadRequest(new { error = "The Wi-Fi key and the webhook key must be different: make a new key for one of them" });
     AgentConfig? proposed = null;
     try { proposed = JsonSerializer.Deserialize<AgentConfig>(body, ConfigStore.ReadOpts); }
     catch (JsonException) { }
-    // /api/settings redacts Steam's key for callers that are not the same-origin desktop page.
-    // Keep the configured secret if that redacted (or older) client sends it back as missing/null.
-    if (ConfigStore.PreserveSteamApiKey(proposed, cfg.Get().Steam.ApiKey))
+    // /api/settings redacts the keys and tokens for callers that are not the same-origin desktop page.
+    // Keep the configured ones if that redacted (or older) client sends them back as missing/null.
+    if (SettingsSecrets.Keep(proposed, cfg.Get(), body))
         body = JsonSerializer.Serialize(proposed, ConfigStore.WriteOpts);
-    // the page never has the MQTT password: a save without one keeps it, an empty one removes it
-    if (MqttConfig.KeepPassword(proposed, cfg.Get().Mqtt))
-        body = JsonSerializer.Serialize(proposed, ConfigStore.WriteOpts);
-    // the same for the Slack token
-    if (SlackConfig.KeepToken(proposed, cfg.Get().Slack))
+    // after the stored keys are back in: a webhook key equal to a Wi-Fi key that was left out counts too
+    if (LanKeysShared(body))
+        return Results.BadRequest(new { error = "The Wi-Fi key and the webhook key must be different: make a new key for one of them" });
+    // the page never has the MQTT password, the Slack token or the printers' keys and codes: a save without one keeps it
+    // (a printer's only for the printer at the address it was saved for), an empty one removes it
+    if (ConfigStore.KeepWriteOnly(proposed, cfg.Get()))
         body = JsonSerializer.Serialize(proposed, ConfigStore.WriteOpts);
     if (proposed?.Steam is { } steam)
     {
@@ -589,8 +603,8 @@ app.MapGet("/api/info", (AdbReverse adb, ConfigStore cfg, SystemMonitor monitor)
     logPath = AppPaths.LogPath,
     adb = AdbReverse.FindAdb(cfg.Get().AdbPath),
     // USB (adb) or a live stream from the phone in the last few seconds, which covers Wi-Fi / Tailscale too
-    connected = adb.Connected || ApprovalStore.PhoneConnected,
-    via = adb.Connected ? "USB" : ApprovalStore.PhoneConnected ? "Wi-Fi" : null,
+    connected = ApprovalStore.LinkVia(adb.Connected) is not null,
+    via = ApprovalStore.LinkVia(adb.Connected),
     devices = adb.AllDevices,
     appMissing = adb.MissingApp,
     usbProblem = adb.UsbProblem,
@@ -651,7 +665,7 @@ app.MapGet("/api/catalog", () => Results.Text($"{{\"cols\":{Catalog.Cols},\"rows
 // ---------------------------------------------------------------- webhook API: push data and events into the panel
 // POST /api/push/{key}       body: JSON or plain text (or ?value=); optional ?ttl=seconds. Shown by "push" widgets.
 // DELETE /api/push/{key}     removes a value; GET /api/push lists them.
-// POST /api/notify           {"title","text","level":"info|ok|warn|error","vibrate":true,"page":"<page id>","seconds":5} or plain text
+// POST /api/notify           {"title","text","level":"info|ok|warn|error","vibrate":true,"sound":true,"page":"<page id>","seconds":5} or plain text
 // POST /api/goto/{page}      switches the phone to a page (id, or 1-based number)
 // POST /api/goto/next|prev   switches the phone to the next or previous page; the phone resolves it (#616)
 // POST /api/refresh          refreshes quotas/GitHub now and makes the phone reload its settings and data; ?reload=1 reloads the whole panel
@@ -744,6 +758,13 @@ app.MapGet("/api/photos/{id}", async (string id, PhotoFrame photos, HttpResponse
     res.Headers.CacheControl = "private, max-age=86400";
     return Results.File(bytes, type!);
 });
+// The caption of one photo for the asking widget ("widget=pageId/widgetId"): its file name without folder or extension,
+// only while that widget is on an enabled page this phone shows with "Show the file name" on (off by default); null otherwise.
+app.MapGet("/api/photos/{id}/name", (string id, string? widget, HttpRequest req, HttpResponse res, PhotoFrame photos) =>
+{
+    res.Headers.CacheControl = "no-store";
+    return Results.Json(new { name = photos.NameOf(id, req.Headers["X-PhoneBox-Device"].ToString(), widget) });
+});
 // Camera widget: the latest picture of the camera a widget shows, as a JPEG. Pulling a camera starts with these requests
 // and stops a few seconds after the last one; without a fresh picture the answer is a state, never an older picture.
 // "fresh" is read as text, not bound as a bool: a value the bool binder can't parse ("1") would answer 400 instead
@@ -789,6 +810,25 @@ app.MapPost("/api/mqtt/action/{id}", async (string id, string? widget, string? v
     await MqttActions.RunAsync(cfg.Get(), req.Headers["X-PhoneBox-Device"].ToString(), widget, id, value, push, mqtt.PublishAsync, ValueRateGate.Shared, ct) is { } refused
         ? Results.Json(new { error = refused.Error, code = refused.Code }, statusCode: refused.Status)
         : Results.Json(new { ok = true }));
+// Klipper printers: each printer's name, the connection's state and its last state, for the Klipper printer widget (never
+// the address or the API key). The test, which asks the address typed in Settings, stays local.
+app.MapGet("/api/klipper", (KlipperMonitor klipper, ConfigStore cfg) =>
+{
+    var k = cfg.Get().Klipper; // one read: the switch and the printers come from the same save
+    return Results.Json(new { enabled = k.Enabled, printers = klipper.Snapshot(k) });
+});
+// GitHub stars widget: each listed repository's star count and its changes, read from api.github.com only while a widget
+// on an enabled page lists it
+app.MapGet("/api/github-stars", (GitHubStars stars, ConfigStore cfg) =>
+    Results.Json(new { repos = stars.Snapshot(cfg.Get()), at = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds() }));
+app.MapPost("/api/klipper/test", async (KlipperPrinter body, ConfigStore cfg, CancellationToken ct) =>
+    Results.Json(await KlipperMonitor.TestTypedAsync(body, cfg.Get().Klipper, ct)));
+// Bambu Lab printers: each printer's name, the connection's state and its last report, for the Bambu printer widget (never
+// the address, the serial number or the access code). The test, which reads the printer's certificate to pin it, stays local.
+app.MapGet("/api/bambu", (BambuMonitor bambu, ConfigStore cfg) =>
+    Results.Json(new { enabled = cfg.Get().Bambu.Enabled, printers = bambu.Snapshot() }));
+app.MapPost("/api/bambu/test", async (BambuPrinter body, ConfigStore cfg, CancellationToken ct) =>
+    Results.Json(await BambuMonitor.TestAsync(BambuConfig.ForTest(body, cfg.Get().Bambu), ct)));
 app.MapPost("/api/mqtt/test", async (MqttConfig body, ConfigStore cfg, CancellationToken ct) =>
     Results.Json(await MqttConnection.TestAsync(MqttConfig.ForTest(body, cfg.Get().Mqtt), ct)));
 
@@ -848,7 +888,9 @@ app.MapGet("/api/discord", (DiscordMonitor dc, ConfigStore cfg) => Results.Json(
     shareState = DiscordMonitor.ShareStateWanted(cfg.Get()),
     joinControl = DiscordMonitor.ControlAllowed(cfg.Get(), "join"),
     widgetControl = DiscordMonitor.WidgetControl(cfg.Get()),
+    chatControl = DiscordMonitor.ChatOpenControl(cfg.Get()),
     chat = DiscordMonitor.ChatWanted(cfg.Get()),
+    chatTab = DiscordMonitor.ChatTabWanted(cfg.Get()),
     chatUnread = dc.ChatUnread(),
 }));
 // Screen share (its own switch, off by default): the state, and the running apps (names only) while
@@ -859,8 +901,8 @@ app.MapPost("/api/discord/share/{action}", async (string action, int? pid, Disco
 // Chat (read-only, Settings › General › Discord › chat, off by default): the chosen channel's last messages, the servers
 // or, for the phone's channel picker (?picker=true), no messages but the text channels of ?guild=. Only while the setting
 // is on and a Discord widget is on an enabled page; message text comes from memory only.
-app.MapGet("/api/discord/chat", async (string? guild, bool? picker, DiscordMonitor dc, CancellationToken ct) =>
-    Results.Json(await dc.ChatAsync(guild, picker == true, ct)));
+app.MapGet("/api/discord/chat", async (string? guild, bool? picker, bool? peek, DiscordMonitor dc, CancellationToken ct) =>
+    Results.Json(await dc.ChatAsync(guild, picker == true, ct, peek == true)));
 app.MapPost("/api/discord/chat/choose", (string? channel, DiscordMonitor dc) =>
     dc.ChatChoose(channel) is { } error ? Results.BadRequest(new { error }) : Results.Ok(new { ok = true }));
 app.MapPost("/api/discord/chat/open", async (DiscordMonitor dc) =>
@@ -903,6 +945,13 @@ app.MapGet("/api/slack/scopes", (SlackMonitor slack, HttpResponse res) =>
 {
     res.Headers.CacheControl = "no-store";
     return Results.Json(new { extraScopes = slack.ExtraScopes() });
+});
+// The widget's refresh button: see SlackMonitor.Refresh.
+app.MapPost("/api/slack/refresh", (SlackMonitor slack, HttpResponse res) =>
+{
+    res.Headers.CacheControl = "no-store";
+    var (accepted, retryIn, @checked) = slack.Refresh();
+    return Results.Json(new { accepted, retryIn, @checked });
 });
 
 // Steam library from Steam's own files on this computer (no API key, no account): installed games, covers, the game
@@ -958,6 +1007,33 @@ app.MapGet("/api/lyrics", async (string? widget, HttpRequest req, MediaMonitor m
 
 // Battery levels of wireless devices (headphones, mice, keyboards…), for the Device batteries widget.
 app.MapGet("/api/batteries", (BatteryMonitor b) => Results.Json(new { devices = b.Snapshot() }));
+
+// Clipboard history widget: the texts copied while a widget allows recording (memory only); the phone picks one by id
+// (only to a phone whose own pages show a recording Clipboard history widget)
+app.MapGet("/api/clipboard", (HttpRequest req, ConfigStore cfg, ClipboardHistory c) =>
+{
+    var shows = c.Recording && ClipboardHistory.Shows(cfg.Get(), req.Headers["X-PhoneBox-Device"].ToString());
+    return Results.Json(new { recording = shows, windows = OperatingSystem.IsWindows(), items = shows ? c.Snapshot() : [] });
+});
+// only a phone that shows a recording Clipboard history widget may clear it, as only such a phone sees the list
+app.MapPost("/api/clipboard/clear", (HttpRequest req, ConfigStore cfg, ClipboardHistory c) =>
+{
+    if (!ClipboardHistory.Shows(cfg.Get(), req.Headers["X-PhoneBox-Device"].ToString()))
+        return Results.Json(new { error = "This phone shows no Clipboard history widget" }, statusCode: 403);
+    c.Clear();
+    return Results.Json(new { ok = true });
+});
+// the tapped widget ("pageId/widgetId") decides: only its own options allow putting a copy back and pasting it
+app.MapPost("/api/clipboard/{id:int}", (int id, string? widget, HttpRequest req, ConfigStore cfg, ClipboardHistory c) =>
+    ClipboardHistory.Tapped(cfg.Get(), req.Headers["X-PhoneBox-Device"].ToString(), widget) is null
+        ? Results.Json(new { error = "This widget doesn't remember copies" }, statusCode: 403)
+        : c.Use(id, () => ClipboardHistory.Tapped(cfg.Get(), req.Headers["X-PhoneBox-Device"].ToString(), widget)) switch
+        {
+            ClipboardHistory.UseResult.Done => Results.Json(new { ok = true }),
+            ClipboardHistory.UseResult.Refused => Results.Json(new { error = "This widget doesn't remember copies" }, statusCode: 403),
+            ClipboardHistory.UseResult.Busy => Results.Json(new { error = "The clipboard is busy, try again" }, statusCode: 503),
+            _ => Results.Json(new { error = "That copy is gone" }, statusCode: 404),
+        });
 
 // Settings › Rules › Test: runs a rule's action once (the rule may be unsaved).
 app.MapPost("/api/rules/test", (RuleConfig rule, RuleEngine rules) =>
@@ -1187,6 +1263,12 @@ app.MapPost(WorkBuddyHook.Endpoint, async (HttpRequest req, ConfigStore cfg, App
 app.MapGet("/api/workbuddy/hook", () => Results.Json(new { installed = WorkBuddyHook.Installed(), path = WorkBuddyHook.SettingsPath }));
 app.MapPost("/api/workbuddy/hook", (ConfigStore cfg) => WorkBuddyHook.Configure(true, Port, cfg.Get().WorkBuddy.TimeoutSec) is { } err ? Results.BadRequest(new { error = err }) : Results.Ok());
 app.MapDelete("/api/workbuddy/hook", (ConfigStore cfg) => WorkBuddyHook.Configure(false, Port, cfg.Get().WorkBuddy.TimeoutSec) is { } err ? Results.BadRequest(new { error = err }) : Results.Ok());
+// What WorkBuddy's Allow always remembered, for the settings page's list, and Forget / Forget all. Settings page only:
+// not in Lan.AllowedOverLan or UsbLink's list, so the phone can neither read the workspace paths nor clear them.
+app.MapGet("/api/workbuddy/always", () => WorkBuddyAlways.ForSettings() is { } list
+    ? Results.Json(list) : Results.StatusCode(StatusCodes.Status500InternalServerError));
+app.MapDelete("/api/workbuddy/always", (string? key) => WorkBuddyAlways.ForgetFromSettings(key)
+    ? Results.Ok() : Results.StatusCode(StatusCodes.Status500InternalServerError));
 
 // Pi and Gentle Shell approve through a Pi extension PhoneBox writes into the agent's extensions folder: a tool call
 // that changes something waits for the phone, and only a Deny blocks it (no phone, no answer or PhoneBox closed leaves
@@ -1464,17 +1546,29 @@ if (lanPortProblem is not null)
         OperatingSystem.IsWindows() && lanPortProblem == "reserved"
             ? "; `netsh interface ipv4 show excludedportrange protocol=tcp` lists the ports Windows reserves" : ""));
 
+// #1008: a background service that failed stopped the host and the agent exited with 0, so launchd and systemd left it
+// down. HostFailure notes the failed services (and names them in the log) as the host begins stopping; the exit code
+// below says it. Resolved now: Run disposes the services.
+var hostFailure = app.Services.GetRequiredService<HostFailure>();
+
 // macOS, running as PhoneBox.app: the main thread belongs to the menu bar icon and the host runs beside it (MenuBarHost)
-if (!MenuBarHost.TryRun(app, args, endpoint, configDir)) app.Run();
+try
+{
+    if (!MenuBarHost.TryRun(app, args, endpoint, configDir)) app.Run();
+}
+// should the host ever pass the failure it stopped for on (it is logged above), the exit code below still says it
+catch (Exception) when (hostFailure.Failures.Count > 0) { }
 
 // Restart requested from the settings page (e.g. Wi-Fi turned on): hand over to a fresh instance.
 single.ReleaseMutex();
 single.Dispose();
+var restartUnderServiceManager = false;
 if (AppRestart.Requested && (AppRestart.Executable ?? Environment.ProcessPath) is { } exe)
 {
-    if (AppRestart.ServiceManaged(Environment.GetEnvironmentVariable, Environment.ProcessId, AppRestart.ParentName)) Environment.ExitCode = AppRestart.ServiceRestartCode;
+    if (AppRestart.ServiceManaged(Environment.GetEnvironmentVariable, Environment.ProcessId, AppRestart.ParentName)) restartUnderServiceManager = true;
     else System.Diagnostics.Process.Start(AppRestart.StartInfo(exe, args));
 }
+Environment.ExitCode = HostFailure.ExitCodeFor(restartUnderServiceManager, hostFailure.Failures.Count > 0);
 
 static void AddMonitor<T>(IServiceCollection s) where T : class, IHostedService
 {

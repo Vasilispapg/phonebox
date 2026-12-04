@@ -262,7 +262,7 @@ already off, turn *Stay awake* back on in the phone's Developer options, or run
 | CPU, RAM, network, disks, ping | ✓ | ✓ | ✓ |
 | CPU temperature | LibreHardwareMonitor | ✓ (hwmon) | — |
 | CPU power | LibreHardwareMonitor | RAPL, where the agent may read it (most distributions allow only root) | — |
-| GPU load, VRAM, temperature | Any vendor (Windows GPU counters); NVIDIA adds power, fan and clocks (`nvidia-smi`), AMD / Intel add them with LibreHardwareMonitor | NVIDIA (`nvidia-smi`), AMD (`amdgpu` sysfs), Intel (`i915` / `xe`: load and clock) | Apple silicon (`ioreg`) |
+| GPU load, VRAM, temperature | Any vendor (Windows GPU counters); NVIDIA adds power, fan and clocks (`nvidia-smi`), AMD / Intel add them with LibreHardwareMonitor | NVIDIA (`nvidia-smi`), AMD (`amdgpu` sysfs), Intel (`i915` / `xe`: load and clock) | Apple silicon (`ioreg`); a discrete AMD GPU or eGPU in an Intel Mac adds its memory, temperature and power |
 | Now playing + controls | ✓ (apps in Windows' media controls) | ✓ (MPRIS via `playerctl`) | System media, including browser video, with `nowplaying-cli`; Spotify and Music fallback |
 | Volume | ✓ | ✓ (`wpctl` / `pactl`) | ✓ |
 | Control Deck: audio devices, microphone, per-app volume | ✓ | ✓ (`pactl`) | — (system output only) |
@@ -272,10 +272,12 @@ already off, turn *Stay awake* back on in the phone's Developer options, or run
 | Shortcuts, lock, screen off | ✓ | ✓ (`loginctl`; screen off: `xset` on X11, `kscreen-doctor` on KDE Plasma Wayland, Mutter over D-Bus on GNOME Wayland) | ✓ (`open`, `pmset`) |
 | Command widgets | PowerShell | bash | zsh |
 | Claude / Codex quotas & sessions, GitHub, webhooks | ✓ | ✓ | ✓ (Claude token from the Keychain) |
-| Tray icon | ✓ | — (settings in the browser) | — |
-| Start at login | Startup folder | systemd user service | launchd agent |
+| Tray icon | ✓ | — (settings in the browser) | Menu bar icon when run as `PhoneBox.app`; none for the agent `setup.sh` starts |
+| Start at login | Startup folder | systemd user service | launchd agent (`setup.sh`, or PhoneBox.app's *Start at Login*) |
 
 On Windows, Now playing shows the apps that appear in Windows' own media controls (the panel above the volume in Quick Settings): Spotify, browsers, Media Player and most streaming apps. A player that does not report itself there, such as VLC 3, stays blank on the phone. While no other app is in those controls, play / pause sends the keyboard's media key, which such a player may act on (VLC does when its media keys are global hotkeys or it is in front), but the phone cannot tell whether it plays.
+Some players report the track without a playback timeline, so the progress bar stays at zero. NetEase Cloud Music 3.1.41 reports the duration and position after you install the optional [InfLink-rs](https://github.com/apoint123/inflink-rs) plugin and restart the player.
+To check what your player reports, open `/api/media` at the settings page address (`http://127.0.0.1:8765/` by default) while a track is playing. Check `media.durMs` for the duration and refresh to see whether `media.posMs` advances.
 
 On macOS, `nowplaying-cli` supplies system media metadata and cover art. The agent labels matching Safari or Chrome tabs as YouTube or YouTube Music. The progress bar advances from the last position supplied by macOS; Safari may report an outdated starting position. Volume follows the selected system output. When macOS does not expose its volume, an optional `m1ddc` installation can read it from a compatible display; display volume is read only in PhoneBox. Unsupported outputs show `n/a`. Apple silicon GPU usage comes from IORegistry when macOS exposes it; temperature, power and VRAM figures may remain unavailable.
 
@@ -348,15 +350,41 @@ them over Wi-Fi.
 ## Updates
 
 The agent checks the latest GitHub release every 6 hours (or **Settings › General › Updates › Check now**) and, with
-automatic updates on, installs the new APK on the phone with `adb install -r` while it is plugged in (no prompt on the
-phone; over Wi-Fi the panel shows "plug in USB to update") and replaces its own files, then restarts. Android only
+automatic updates on, installs the new APK on the phone with `adb install -r` while it is plugged in or connected over
+[Wi-Fi ADB](#updating-the-app-over-wi-fi-adb-android-11-or-later) (no prompt on the phone; over PhoneBox's own Wi-Fi
+link the panel shows "plug in USB to update") and replaces its own files, then restarts. Android only
 accepts an update signed with the same key as the installed app; the agent never uninstalls to force one.
+**See changelog**, next to Check now, shows the release notes between the installed version (the older of the agent
+and the phone app) and the latest release, newest first; it asks GitHub for them only when you open it.
 When GitHub turns away anonymous requests (it answers 503 / 504 now and then), the agent asks again with the
 [GitHub CLI](https://cli.github.com)'s token if `gh` is signed in; the token only goes to `api.github.com`.
 A Mac agent running from `PhoneBox.app` (the `.dmg` of a release) updates the same way, by replacing the whole app: it
 downloads the release's `PhoneBox-<version>-<rid>.dmg`, checks it against the release checksums and the new app's signature, swaps it
 in and restarts. The app must sit in a folder you can write to, such as `~/Applications`.
 See the [changelog](../CHANGELOG.md).
+
+### Updating the app over Wi-Fi ADB (Android 11 or later)
+
+A phone with Android 11 or later can take app updates without the cable through Android's own *Wireless debugging*.
+This is adb over Wi-Fi, separate from PhoneBox's own Wi-Fi pairing above (which needs no developer options):
+
+1. Put the phone on the same network as the computer and turn on *Developer options › Wireless debugging*.
+2. Tap *Pair device with pairing code*. In **Settings › Phone connection › Wi-Fi ADB**, enter the IP address and port
+   the phone shows under the code (for example `192.168.1.20:37000`) and the six-digit code, and click **Pair**.
+3. Enter the IP address and port shown on the *Wireless debugging* screen itself (the same IP, another port) and
+   click **Connect**. Pairing often connects by itself (by mDNS); then the phone is listed already.
+
+Then choose the phone under **Phone to use**: a phone that adb reaches over the network is set up and updated only
+when **Phone to use** names exactly its adb serial, never with **Phone to use** empty, and never because its USB
+serial is listed or ignored. USB phones work as before. Once chosen, the agent sets up the panel on it and **Updates**
+installs the app over Wi-Fi. adb lists the phone by its address (`192.168.1.20:41000`) or, when it found it by mDNS,
+by a name like `adb-<serial>-<id>._adb-tls-connect._tcp`, and may list it both ways; only the serial you chose is
+used. Addresses must be IP addresses on your network (or Tailscale), not host names. The phone picks a new port each
+time Wireless debugging is turned on: if you chose it by address, connect again and choose the new serial (until then
+the agent uses no phone over Wi-Fi). The pairing code is used once and never saved; adb keeps the pairing, and while
+mDNS discovery is on in adb (the default in current Platform Tools) it can reconnect to the phone by itself without
+**Pair** or **Connect**. To end that, remove this computer on the phone under *Paired devices*, or turn Wireless
+debugging off.
 
 ## FAQ & troubleshooting
 

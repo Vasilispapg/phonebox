@@ -54,6 +54,10 @@ preview data and catalog entries do not replace those checks.
 4. Add a template or individual widgets under **Pages**, enable needed control permissions, then Save. Template
    creation does not install external applications or create executable bindings automatically.
 
+Turn on **Show media sources** in the Media remote widget options to put a source picker in its header.
+It shares the standalone **Media sources** selection. Tapping a badge selects a player. Playback continues in its current state. The picker hides for a pinned player or when fewer than two players are available.
+The Control Deck lists only one current player on Linux and macOS, so the picker currently appears only on Windows.
+
 Audio profiles capture endpoint volumes/mutes, per-application volumes/mutes and all Windows default-device roles.
 Application levels match active application names rather than temporary session IDs; closed applications are skipped.
 Applications with several sessions receive the captured application level. Explicit input/output overrides apply after
@@ -87,7 +91,7 @@ manifests on Windows, not playlist webpages.
 
 | Integration | Computer setup | Feedback and limits |
 |---|---|---|
-| Spotify | Create an app in the Spotify Developer dashboard, save Client ID, click Connect, register the exact loopback redirect address, then follow the sign-in link | PKCE; credentials stored next to config in a private token file. No automatic browser login during polling. Playback depends on Spotify account/API permissions and an active player. No account has been connected during development. |
+| Spotify | Create an app in the Spotify Developer dashboard, save Client ID, click Connect, register the exact loopback redirect address, then follow the sign-in link | PKCE; credentials stored next to config in a private token file. No automatic browser login during polling. Playback depends on Spotify account/API permissions and an active player. Since February 2026 Spotify runs a new app in Development Mode, in which the app's owner needs Spotify Premium and every account that connects must be listed under User Management in the app's dashboard (at most five); otherwise every request answers HTTP 403, and the card shows Spotify's reason. No account has been connected during development. |
 | OBS | Enable obs-websocket, configure its URL/password in existing OBS settings and enable control on an OBS widget | Inputs, sources and transitions are discovered; unsupported features remain disabled. OBS control permission applies across OBS widgets. |
 | Application routing | Windows: install [SoundVolumeView](https://www.nirsoft.net/utils/sound_volume_view.html), set its executable path and configure process/output ID bindings. Linux: nothing to install beyond `pactl`; the target is the application's name or process name (`firefox`, `discord`; a `.exe` suffix is ignored, so a control set up on Windows works) and the output is a sink name from the Output selection list | Windows: successful helper exit is shown as **Routing requested**; it is not independent proof that a running application migrated its stream. The helper is not bundled. Linux: the application's streams playing now are moved with `pactl move-sink-input` and the result is checked per stream; an application that plays nothing reports **Not playing**. Only streams playing now move; the application's next streams use that output when the sound server restores stream targets (WirePlumber's `stream.restore-target`, PulseAudio's `module-stream-restore`), which both do by default. |
 | Virtual mixer | Install/start Voicemeeter and set the path to its matching 64-bit Remote DLL | Measured Strip/Bus gain and toggle values; missing engine/DLL displays unavailable. Third-party binaries are not bundled. |
@@ -151,6 +155,16 @@ unavailable. On Linux/macOS soundboard/radio
 actions use installed `ffplay`, `mpv`, `cvlc`/`vlc` (plus macOS `afplay` for local soundboard files) when found on
 `PATH`. Configured executable tasks, OSC and account integrations are portable when their corresponding programs and
 APIs are available. Do not interpret cross-platform compilation as native feature parity.
+
+**Devices to show** on the Microphone selection and Output selection widgets saves the ids of the ticked devices; none
+ticked shows every device. On Windows the id is the Core Audio endpoint id, which stays the same across restarts and
+when a USB device is unplugged and plugged in again, but changes when its driver is upgraded or the device is
+reinstalled. On Linux it is the `pactl` sink or source name, which the sound server builds from the card (its bus path,
+or a USB or Bluetooth device's serial or address) and its profile (`alsa_output.pci-0000_00_1f.3.analog-stereo`), so
+it survives restarts but changes when the card is switched to another profile (analog to HDMI, or a Bluetooth headset
+from music to headset mode). A ticked device that is not connected is skipped, and the widget editor keeps it
+ticked and marked unavailable; when none of the ticked devices is connected the widget says so. Tick the device again
+after a driver update.
 
 Listening is an explicit desktop opt-in and a user-started phone action. It streams default-output loopback PCM to the
 phone (on Linux the default output's monitor through `parec`, on PipeWire only, as 16-bit stereo; silence is not sent), stops when its widget leaves view, and allows at most two listeners. The agent streams only to a phone that shows a Listen to PC audio widget on an enabled page, and a slow phone gets the newest audio (old packets are dropped) rather than a growing delay. On Linux the opt-in is its own switch (`controls.linuxListening`, off by default), and KDE Plasma's tray shows the capture as microphone use. Enabling it does not reroute other apps.

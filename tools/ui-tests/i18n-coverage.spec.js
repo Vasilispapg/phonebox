@@ -104,7 +104,7 @@ test('the settings page shows no English left in Vietnamese, with every section 
 
   // Product names and platform names that are not translated on purpose, and demo/sample data the config carries.
   const leftoversKept = englishLeftovers(texts, [
-    'Control Deck', 'PhoneBox', 'Spotify', 'Claude', 'Codex', 'GitHub', 'OBS Studio', 'Home Assistant',
+    'Control Deck', 'PhoneBox', 'Spotify', 'Claude', 'Claude Code', 'Codex', 'GitHub', 'OBS Studio', 'Home Assistant',
     'Discord', 'Antigravity', 'Tailscale', 'Windows', 'macOS', 'Linux', 'Android', 'WebView',
     'Windows Terminal', 'File Explorer (args: folder)', 'Task Manager', 'AppID', 'PowerShell',
     'JSON', 'HTTPS', 'USB', 'Wi-Fi', 'MIDI', 'OSC', 'SPA', 'CodexBar', 'radio-browser.info',
@@ -200,7 +200,7 @@ test('settings.html keeps no English literal in a position that reaches the scre
   // the key. Everything else must go through t().
   const LOOKED_UP_BY_TEXT = new Set([
     'an AI session needs me', 'an AI session is working', 'music or video plays', 'an app is running',
-    'an app is in front', 'the microphone is in use', 'the camera is in use', 'a calendar event is on',
+    'an app is in front', 'the microphone is in use', 'the camera is in use', 'a calendar event is on', 'a calendar event starts in',
     'OBS is recording or streaming', 'the CPU is busy', 'the CPU temperature is above',
     'the phone battery temperature is above', 'I am away from the PC', 'it is between',
     'a pushed value', 'an AI quota is above', 'a GitHub review is requested', 'CI fails on my pull request',

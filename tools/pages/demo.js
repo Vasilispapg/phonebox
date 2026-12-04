@@ -27,7 +27,7 @@
     ['screenoff', 'Screen Off', '🌙', '#8b5cf6'], ['lock', 'Lock', '🔒', '#ef4444'], ['settings', 'Settings', '⚙️', '#94a3b8'],
   ].map(([id, label, icon, color]) => ({ id, label, icon, color, cmd: id === 'mute' ? 'builtin:mute' : 'demo', args: null, toggle: false }));
   const PAGES = ['home', 'dashboard', 'ai', 'work', 'system', 'procs', 'deck', 'music', 'status', 'ambient', 'world', 'daily', 'markets', 'feeds', 'focus', 'calm', 'clock', 'automation', 'planner', 'nightstand', 'weekend', 'focuswork',
-    'codexbar', 'devops', 'audio-deck', 'stream-deck', 'meeting-deck', 'development-deck', 'music-deck', 'system-deck'];
+    'codexbar', 'devops', 'audio-deck', 'stream-deck', 'meeting-deck', 'development-deck', 'music-deck', 'system-deck', 'desktop'];
 
   let catalog = null;
   async function loadCatalog() {
@@ -68,7 +68,7 @@
       deviceSerial: null, adbPath: null,
       weather: { city: 'Tallinn', lat: 59.437, lon: 24.745, unit: 'celsius', model: '' },
       night: { enabled: false, start: '00:30', end: '07:30', brightness: 0.02 },
-      display: { appearance: null, showSeconds: true, hour12: false, idleReturnSec: 0, vibrate: true, volumeKeys: true, orientation: 'landscape', theme: 'default', accent: '#2dd4bf',
+      display: { appearance: null, showSeconds: true, hour12: false, idleReturnSec: 0, vibrate: true, volumeKeys: true, orientation: 'landscape', theme: 'default', eInk: false, accent: '#2dd4bf',
         pixelShift: false, idleDimMin: 0,
         artTint: true, autoBrightness: false, nightWhenDark: false, nightWhenUnreachable: false, unreachableNightDelayMin: 5, proximityWake: true, pin: false, homeScreen: false, keepAwake: true, openOnConnect: true, followComputerLock: false,
         homePage: null, switchCountdownSec: 3, touchGraceSec: 20, minDwellSec: 15, holdMaxMin: 30 },
@@ -97,6 +97,7 @@
       phones: [], calendars: [],
       homeAssistant: { url: null, token: null },
       obs: { enabled: true, url: 'ws://127.0.0.1:4455', password: null },
+      klipper: { enabled: true, printers: [{ name: 'Snapmaker U1', host: '192.168.1.50', port: 7125 }, { name: 'Voron', host: '192.168.1.51', port: 7125 }] },
     };
     c = JSON.parse(JSON.stringify(c, (_, v) => v === null ? undefined : v)); // the agent leaves unset (null) settings out
     store.set('pb-demo-config', c);
@@ -121,11 +122,15 @@
   const dcOn = (c) => c.discord?.enabled !== false;
   const dcControl = (c) => shownWidgets(c).some((w) => w.type === 'discord' && w.options?.control === true); // DiscordMonitor.WidgetControl
   const dcBar = (c) => shownWidgets(c).some((w) => w.type === 'discord-bar' && w.options?.control === true); // DiscordMonitor.BarControl
+  const dcChatOpen = (c) => dcControl(c) || shownWidgets(c).some((w) => w.type === 'discord-chat' && w.options?.control === true); // DiscordMonitor.ChatOpenControl
+  const dcNotes = (c) => shownWidgets(c).some((w) => (w.type === 'discord' && w.options?.notifications !== false) || w.type === 'discord-pings'); // DiscordMonitor.NotificationsWanted
+  const dcNoteText = (c) => shownWidgets(c).some((w) => (w.type === 'discord' && w.options?.notifications !== false) || (w.type === 'discord-pings' && w.options?.text === true)); // DiscordMonitor.NotificationTextWanted
   // DiscordMonitor.ControlAllowed: the bar's own option allows only the actions it shows
   const dcVoice = (c, a) => c.discord?.allowControl === true || dcControl(c) || ((a == null || ['mute', 'deafen', 'leave'].includes(a)) && dcBar(c));
   const dcShare = (c) => dcOn(c) && c.discord?.screenShare === true && dcControl(c); // DiscordMonitor.ShareWanted
   const dcShareState = (c) => dcOn(c) && c.discord?.screenShare === true && (dcControl(c) || dcBar(c)); // DiscordMonitor.ShareStateWanted
-  const dcChat = (c) => dcOn(c) && c.discord?.chat === true && shownWidgets(c).some((w) => w.type === 'discord'); // DiscordMonitor.ChatWanted
+  const dcChat = (c) => dcOn(c) && c.discord?.chat === true && shownWidgets(c).some((w) => w.type === 'discord' || w.type === 'discord-chat'); // DiscordMonitor.ChatWanted
+  const dcChatTab = (c) => dcChat(c) && shownWidgets(c).some((w) => w.type === 'discord'); // DiscordMonitor.ChatTabWanted
   const feedsCanOpen = (c) => shownWidgets(c).some((w) => w.type === 'feeds' && w.options?.open === true);
 
   // What the agent sends to a phone (AgentConfig.ToPublic): no commands, keys, tokens or what a rule matches on.
@@ -169,13 +174,19 @@
       // (see button-cover.spec.js); without one the key keeps its emoji.
       shortcuts: (c.shortcuts || []).map(({ id, label, icon, color, toggle, cmd, longPress, cycle, iconRev, iconUpload, iconSize }) => ({ id, label, icon, color, iconSize: typeof iconSize === 'string' && ['m', 'l', 'max'].includes(iconSize.trim().toLowerCase()) ? iconSize.trim().toLowerCase() : undefined, toggle: !!toggle || cmd === 'builtin:mute', cycle: cmd === 'builtin:cycle' && (cycle || []).length > 0, hold: !!longPress && longPress !== id && (c.shortcuts || []).some((x) => x.id === longPress), iconRev: iconRev ?? null, iconUpload: iconUpload === true })),
       rules: (c.rules || []).map(({ id, name, enabled, when }) => ({ id, name, enabled: enabled !== false, when })),
-      charge: { enabled: !!c.charge?.enabled, min: c.charge?.min ?? 50, max: c.charge?.max ?? 80 },
+      charge: { enabled: !!c.charge?.enabled, min: c.charge?.min ?? 50, max: c.charge?.max ?? 80,
+        reminders: c.charge?.reminders === true, reminderAutoDismiss: c.charge?.reminderAutoDismiss === true },
       // like MqttActions.ForPhone: the actions an MQTT widget on an enabled page lists with its control option on, without
       // their topics, payloads, QoS or retain flags
       mqttActions: mqttActionsFor(c),
       // bridge: the agent says whether this computer has a phone bridge (macOS) and whether its switch is on; the demo has
       // none, so only a config that sets it carries it (see bridge-overview.spec.js)
       ...(c.bridge ? { bridge: { clipboard: !!c.bridge.clipboard, supported: c.bridge.supported === true } } : {}),
+      // like AgentConfig.ToPublic: the WorkBuddy switches as booleans, so the phone can follow them (the paths and
+      // timeouts stay with the agent). showProgress is the switch the sessions widget's light sits behind.
+      ...(c.workBuddy ? { workBuddy: { phoneApprovals: !!c.workBuddy.phoneApprovals, sessions: !!c.workBuddy.sessions,
+        onlyWhenAway: !!c.workBuddy.onlyWhenAway, showProgress: !!c.workBuddy.showProgress,
+        alwaysCountdownSec: c.workBuddy.alwaysCountdownSec ?? 10 } } : {}),
       // like the agent: the Home Assistant address (never the token), only while a page has a Home Assistant dashboard widget
       homeAssistant: (c.pages || []).some((p) => (p.widgets || []).some((w) => w.type === 'hadash' || (w.type === 'stack' && (w.options?.widgets || []).some((x) => x.type === 'hadash')))) ? // like the agent: also a Smart Stack card
         { url: c.homeAssistant?.url ?? null, alternatives: c.homeAssistant?.alternatives ?? [] } : null, // alternatives: what the agent finds for a .local name
@@ -209,15 +220,25 @@
   // the phone reports its battery through /api/phone/battery; /api/charge serves the last report
   let phoneBattery = { level: 72, plugged: true, temp: 29, at: now() - 20e3, source: 'usb', usb: 'configured' };
   let approvals = [];
+  let demoClipboard = null; // the Clipboard history mock: filled on first use, emptied by Clear
   const SAMPLE_PROMPTS = [
     { tool: 'Run a command', detail: 'git push origin main --force-with-lease', description: 'Push the rebased branch', project: 'api-gateway', cwd: '/Users/me/work/api-gateway' },
     { tool: 'Edit a file', detail: 'src/routes/billing.ts\n\n  export const limit = rateLimit({ windowMs: 60_000, max: 120 })', description: '', project: 'docs-site' },
     { tool: 'Fetch a web page', detail: 'https://docs.github.com/en/rest/pulls', description: '', project: 'blog-engine' },
     { tool: 'Write a file', detail: 'src/config/quota.json\n\n{ "weeklyCap": 10_000 }', description: 'Rewrite the quota config', project: 'docs-site', highRisk: true },
     { tool: 'Use context7 › resolve-library-id', detail: 'library: react-router', description: 'Look up the library id', project: 'blog-engine', highRisk: true },
+    // WorkBuddy's card for a read-only tool: Always allow (remembered for the workspace + tool on the agent) only while
+    // Settings › General › WorkBuddy › Allow always is on, see wbAlways below
+    { tool: 'Read a file', detail: 'src/config/quota.json', description: '', project: 'phonebox-dev', cwd: '/Users/me/work/phonebox-dev', source: 'WorkBuddy', always: true },
   ];
+  // like ClaudeHook.DecideAsync: a WorkBuddy card offers Always allow only with the switch on, and never for a question
+  // or a high-risk request; every other source keeps what the sample says (OpenCode's own cards)
+  const wbAlways = (s) => /workbuddy/i.test(s.source || '')
+    ? { always: s.always === true && store.get('pb-demo-config', null)?.workBuddy?.alwaysAllow === true && !s.highRisk && s.kind !== 'question' }
+    : {};
   function ask(sample, broadcast = true) {
-    const s = sample || SAMPLE_PROMPTS[Math.floor(Math.random() * SAMPLE_PROMPTS.length)];
+    const pick = sample || SAMPLE_PROMPTS[Math.floor(Math.random() * SAMPLE_PROMPTS.length)];
+    const s = { ...pick, ...wbAlways(pick) };
     const a = { id: Math.random().toString(16).slice(2, 10), source: 'Claude Code', session: 'demo', createdAt: now(), expiresAt: now() + 90e3, ...s };
     approvals.push(a);
     if (broadcast) bc.postMessage({ type: 'ask', sample: s, id: a.id });
@@ -269,7 +290,7 @@
       events: since == null ? [] : events.filter((e) => e.seq > since),
       pc: {
         cpu: Math.max(1, wave(37, 8, 46, 0, 6)), cpuName: 'AMD Ryzen 9 7950X 16-Core Processor', cpuTemp: wave(60, 52, 68), cpuPower: wave(41, 38, 96, 2, 4),
-        ramUsedGb: wave(120, 21, 24), ramTotalGb: 64, netDownBps: Math.max(0, wave(23, 0.2e6, 9e6, 0, 1e6)), netUpBps: Math.max(0, wave(17, 40e3, 600e3, 1, 50e3)),
+        ramUsedGb: wave(120, 21, 24), ramTotalGb: 64, swapUsedGb: wave(90, 1.2, 2.4), swapTotalGb: 8, netDownBps: Math.max(0, wave(23, 0.2e6, 9e6, 0, 1e6)), netUpBps: Math.max(0, wave(17, 40e3, 600e3, 1, 50e3)),
         uptimeSec: 3 * 86400 + 5 * 3600 + Math.floor((now() - START) / 1000), seq: Math.floor(now() / 1000),
         disks: [{ name: 'C:', usedGb: 612, totalGb: 1000 }, { name: 'D:', usedGb: 1450, totalGb: 2000 }, { name: 'E:', usedGb: 310, totalGb: 4000 }],
         ...(() => {
@@ -441,9 +462,21 @@
         reviewRequests: [pr('acme/api', 412, 'Rate limiter for public endpoints', null, null, false, 'hubot'), pr('acme/web', 1288, 'Dark mode for the dashboard', null, null, false, 'monalisa'),
           pr('acme/infra', 77, 'Move staging to a new region', null, null, false, 'hubot')],
         myPrs: [pr('acme/api', 409, 'Cache user sessions in Redis', 'SUCCESS', 'APPROVED'), pr('acme/web', 1281, 'Faster image uploads', 'PENDING'),
-          pr('acme/cli', 53, 'New "deploy" command', 'FAILURE', 'CHANGES_REQUESTED'), pr('acme/docs', 210, 'Getting started rewrite', null, null, true)] },
-      // the same hook state and approval switch the settings page's demo shows (/api/workbuddy/hook, the defaults)
-      workbuddy: { installed: false, approvals: false, sessions: true },
+          pr('acme/cli', 53, 'New "deploy" command', 'FAILURE', 'CHANGES_REQUESTED'), pr('acme/docs', 210, 'Getting started rewrite', null, null, true)],
+        // the newest unread notifications (GitHubMonitor.ParseNotifications); the bell counts all of them
+        notificationItems: [
+          { repo: 'acme/web', title: 'Dark mode for the dashboard', type: 'PullRequest', reason: 'review_requested', number: 1288, updated: n - 4 * 60e3 },
+          { repo: 'acme/api', title: 'Deploy failed on main', type: 'CheckSuite', reason: 'ci_activity', number: 0, updated: n - 20 * 60e3 },
+          { repo: 'acme/cli', title: 'Crash when the config file is empty', type: 'Issue', reason: 'mention', number: 61, updated: n - 3 * 3600e3 }] },
+      // the same hook state and approval switch the settings page's demo shows (/api/workbuddy/hook, the defaults),
+      // plus the usage aggregates the details panel draws (showUsage on: today, this month, the busiest models)
+      workbuddy: { installed: false, approvals: false, sessions: true, usage: {
+        today: { calls: 876, tokens: 100371128, credit: 2.5 },
+        month: { calls: 12854, tokens: 1204823119, credit: 28.4 },
+        models: [
+          { name: 'glm-5.3-flash', calls: 22793, tokens: 3555574468, credit: 1.67 },
+          { name: 'claude-sonnet-4-5', calls: 6102, tokens: 402118773, credit: 12.4 },
+          { name: 'gpt-5.2-codex', calls: 3811, tokens: 187330412, credit: 9.9 }] } },
     };
   }
 
@@ -471,7 +504,8 @@
     Array.from({ length: 13 }, (_, i) => `<line x1="150" y1="170" x2="${-300 + i * 75}" y2="300"/>`).join('') + '</g></svg>');
 
   // ---- router
-  const DEMO_PHOTOS = [['ph1', '#f97316', '#7c3aed'], ['ph2', '#0ea5e9', '#22c55e'], ['ph3', '#ec4899', '#facc15'], ['ph4', '#14b8a6', '#1e3a8a']];
+  // id, two colours, and the file name the caption shows (like the agent: no folder, no extension)
+  const DEMO_PHOTOS = [['ph1', '#f97316', '#7c3aed', 'IMG_2041'], ['ph2', '#0ea5e9', '#22c55e', 'Harbour walk 2024-06-14'], ['ph3', '#ec4899', '#facc15', 'DSC_0187'], ['ph4', '#14b8a6', '#1e3a8a', 'Lake at dusk']];
   // headlines as the agent sends them: no links, the phone opens one by its id
   const DEMO_FEEDS = () => [
     ['f1', 'A tiny e-ink weather station that runs for a year on one charge', 'Hackaday', 18],
@@ -994,15 +1028,15 @@
       // who is in Lounge: only when a widget that shows channels wants it, as the agent does (DiscordFavorites.WantedRooms)
       const lounge = shownWidgets(c).some((w) => w.type === 'discord' && w.options?.channels !== false
         && ((w.options?.favChannels || []).includes('c3') || ((w.options?.favGuilds || []).includes('g1') && !(w.options?.favChannels || []).includes('c1'))));
-      if (!dcOn(c)) return json({ enabled: false, share: false, shareState: false, chat: false, chatUnread: false, control: false, joinControl: false, widgetControl: false, snapshot: null });
-      return json({ enabled: true, share: dcShare(c), shareState: dcShareState(c), chat: dcChat(c), chatUnread: dcChat(c) && !dc.chatSeen, control: dcVoice(c), joinControl: dcVoice(c, 'join'), widgetControl: dcControl(c), snapshot: {
+      if (!dcOn(c)) return json({ enabled: false, share: false, shareState: false, chat: false, chatTab: false, chatUnread: false, control: false, joinControl: false, widgetControl: false, chatControl: false, snapshot: null });
+      return json({ enabled: true, share: dcShare(c), shareState: dcShareState(c), chat: dcChat(c), chatTab: dcChatTab(c), chatUnread: dcChat(c) && !dc.chatSeen, control: dcVoice(c), joinControl: dcVoice(c, 'join'), widgetControl: dcControl(c), chatControl: dcChatOpen(c), snapshot: {
         connected: true, error: null, user: 'demo', muted: dc.muted, deafened: dc.deaf, channelId: dc.in, channelName: dc.in ? 'Game night' : null, channelKind: dc.in ? 'voice' : null,
         inputMode: dc.ptt ? 'PUSH_TO_TALK' : 'VOICE_ACTIVITY', pttKey: true,
         members: dc.in ? [{ id: '1', name: 'demo', muted: dc.muted, deafened: dc.deaf }, { id: '2', name: 'Ada', muted: false, deafened: false, speaking: Math.floor(now() / 1500) % 2 === 0 }, { id: '3', name: 'Linus', muted: true, deafened: false }] : [],
         channels: [{ id: 'c1', name: 'Game night', guild: 'Friends', guildId: 'g1' }, { id: 'c3', name: 'Lounge', guild: 'Friends', guildId: 'g1',
           people: lounge ? [{ id: '4', name: 'Grace', muted: false, deafened: false }, { id: '5', name: 'Alan', muted: true, deafened: false }] : null },
           { id: 'c2', name: 'Stand-up', guild: 'Work', guildId: 'g2' }],
-        notifications: [{ ts: dc.noteAt, title: 'Ada', body: 'are you joining?' }] } });
+        notifications: dcNotes(c) ? [{ ts: dc.noteAt, title: 'Ada', body: dcNoteText(c) ? 'are you joining?' : '' }, { ts: dc.noteAt - 45e3, title: 'Linus (#general, Friends)', body: dcNoteText(c) ? '@demo ready for the review?' : '' }] : [] } });
     }
     if (path === '/api/steam') return json({ enabled: true, snapshot: {
       connected: true, error: null, totalFriends: 2, onlineCount: 1, updated: now(),
@@ -1013,12 +1047,14 @@
       activity: [{ id: '76561198000000001', name: 'Ada', hasAvatar: true, kind: 'playing', game: 'Hades II', at: now() - 180000 }],
     } });
     // Slack: the agent's last list of unread mentions and direct messages (made up; the agent never sends ids or links),
-    // with the text only while a Slack widget on an enabled page has "Show message text" on, like the agent
+    // with the text only while a Slack widget on an enabled page has "Show message text" on, like the agent.
+    // ↻ is always accepted, and every read is newer than its baseline
+    if (path === '/api/slack/refresh' && method === 'POST') return json({ accepted: true, retryIn: 0, checked: 0 });
     if (path === '/api/slack') {
       const text = shownWidgets(await config()).some((w) => w.type === 'slack' && w.options?.text === true);
       const item = (kind, sender, conversation, ago, said) => ({ kind, sender, conversation, at: now() - ago, text: text ? said : null });
       return json({ enabled: true, snapshot: {
-        connected: true, error: null, updated: now() - 20000, count: 4, capped: false,
+        connected: true, error: null, updated: now() - 20000, checked: now(), count: 4, capped: false,
         items: [
           item('dm', 'Ada', 'Ada', 120000, 'Can you look at the <build> logs before the 3 pm sync?'),
           item('mention', 'Linus', '#releases', 900000, '@demo the release notes are ready for review'),
@@ -1026,6 +1062,60 @@
           item('mention', 'Alan', '#design', 7200000, '@demo which icon did we pick for the panel?'),
         ],
       } });
+    }
+    // GitHub stars: the counts the agent would read for the repositories the GitHub stars widgets list, made up from
+    // each name (never a request). A name with "missing" is not found, one with "new" has no earlier count yet.
+    if (path === '/api/github-stars') {
+      const seen = new Set(), repos = [];
+      // like GitHubStars.Wanted: widgets on enabled pages and in Smart Stacks, an array of names only, '.' and '..' refused
+      for (const w of shownWidgets(await config())) {
+        if (w.type !== 'github-stars' || !Array.isArray(w.options?.repos)) continue;
+        for (const raw of w.options.repos) {
+          const name = String(raw).trim().replace(/^(https?:\/\/)?github\.com\//i, '').replace(/\/+$/, '').replace(/\.git$/i, '');
+          if (!/^[A-Za-z0-9](?:[A-Za-z0-9]|-(?=[A-Za-z0-9])){0,38}\/[A-Za-z0-9._-]{1,100}$/.test(name)) continue;
+          if (/\/\.\.?$/.test(name) || seen.has(name.toLowerCase())) continue;
+          seen.add(name.toLowerCase());
+          repos.push(name);
+        }
+      }
+      const hash = (text) => [...text].reduce((a, c) => (a * 31 + c.charCodeAt(0)) >>> 0, 7);
+      return json({ at: now(), repos: repos.map((repo, i) => {
+        if (i >= 8) return { repo, stars: null, today: null, week: null, weekDays: null, error: 'tooMany', updated: null };
+        if (/missing/i.test(repo)) return { repo, stars: null, today: null, week: null, weekDays: null, error: 'notFound', updated: now() - 60000 };
+        const h = hash(repo.toLowerCase()), fresh = /new/i.test(repo);
+        const stars = repo.toLowerCase() === 'ersinkoc/phonebox' ? 10234 : 50 + h % 40000;
+        return { repo, stars, today: fresh ? null : 3 + h % 60, week: fresh ? null : 20 + h % 400, weekDays: fresh ? null : 7, error: null, updated: now() - 120000 };
+      }) });
+    }
+    // Settings › Klipper printers › Test: Moonraker's answer as a printer that is ready would give it (the demo asks nothing)
+    if (path === '/api/klipper/test' && method === 'POST') return json({ ok: true, errorKind: null, klippyState: 'ready', version: 'v0.9.3' });
+    // Klipper printers: the agent's last read of each printer in Settings › General › Klipper printers, made up (never an
+    // address or a key). The first printer is printing on four heads, the second has finished, any others are idle. A
+    // layout saved without the section (an older demo, the UI tests) gets the two printers of the defaults.
+    if (path === '/api/klipper') {
+      const k = (await config()).klipper || { enabled: true, printers: [{ name: 'Snapmaker U1' }, { name: 'Voron' }] };
+      const tool = (index, temp, target, color, material, active = false) => ({ index, temp, target, color, material, active });
+      const jobs = [
+        { status: 'printing', percent: 37, remainingSec: 9840, remainingAt: now() - 3000, elapsedSec: 5520, layer: 77, layers: 208,
+          file: 'Christmas Tree Keychain', message: null, bed: 35, bedTarget: 35, chamber: 33,
+          tools: [tool(0, 33, 0, '#39FF14', 'PLA'), tool(1, 221, 220, '#6F4C2F', 'PLA', true), tool(2, 150, 170, '#E72F1D', 'PLA'), tool(3, 33, 0, '#FFFFFF', 'PLA')] },
+        { status: 'complete', percent: 100, remainingSec: null, remainingAt: null, elapsedSec: 7260, layer: 140, layers: 140,
+          file: 'Cable clips', message: null, bed: 41, bedTarget: 0, chamber: null, tools: [tool(0, 48, 0, null, null, true)] },
+      ];
+      const idle = { status: 'standby', percent: null, remainingSec: null, remainingAt: null, elapsedSec: null, layer: null, layers: null,
+        file: null, message: null, bed: 24, bedTarget: 0, chamber: null, tools: [tool(0, 25, 0, null, null, true)] };
+      return json({ enabled: k.enabled === true, printers: (k.printers || []).slice(0, 4).map((p, i) => ({
+        name: String(p.name || '').trim() || 'Printer', state: k.enabled === true ? 'connected' : 'off', errorKind: null,
+        updated: k.enabled === true ? now() - 2000 - i * 2000 : null, job: k.enabled === true ? jobs[i] || idle : null })) });
+    }
+    // Bambu Lab printers: the agent's last report of each printer (made up; never an address, a serial number or a code)
+    if (path === '/api/bambu') {
+      const job = (status, percent, remainingMin, layer, layers, file, temps) => ({ status, percent, remainingMin, remainingAt: now() - 30000, layer, layers, file,
+        nozzle: temps[0], nozzleTarget: temps[1], bed: temps[2], bedTarget: temps[3], chamber: temps[4] ?? null, errorCode: null });
+      return json({ enabled: true, printers: [
+        { name: 'X2D', state: 'connected', errorKind: null, updated: now() - 2000, job: job('RUNNING', 42, 97, 118, 284, 'Planetary gearbox v3', [219.5, 220, 59.8, 60, 38]) },
+        { name: 'A1', state: 'connected', errorKind: null, updated: now() - 5000, job: job('FINISH', 100, 0, 96, 96, 'Cable clips', [32, 0, 30, 0]) },
+      ] });
     }
     // the Steam library as the agent reads it from Steam's files: made-up games, covers drawn below
     if (path === '/api/steam/library') {
@@ -1103,13 +1193,15 @@
     if (path === '/api/discord/chat') {
       // read-only chat (off unless discord.chat is on): one server with two text channels, a few messages
       if (!dcChat(await config())) return json({ enabled: false });
-      // the agent reads it as a bool: anything but true or false is refused, as ASP.NET does
+      // the agent reads them as bools: anything but true or false is refused, as ASP.NET does
       if (q.has('picker') && !/^(true|false)$/i.test(q.get('picker'))) return json({}, 400);
+      if (q.has('peek') && !/^(true|false)$/i.test(q.get('peek'))) return json({}, 400);
       const picker = /^true$/i.test(q.get('picker') || '');
-      if (!picker) dc.chatSeen = true;
+      const peek = /^true$/i.test(q.get('peek') || '');
+      if (!picker && !peek) dc.chatSeen = true;
       const text = { t1: ['general', [['Ada', 'are you joining?'], ['Linus', 'in 5 min']]], t2: ['memes', [['Ada', 'look at this']]] };
       const id = dc.chatIn ?? (dc.in ? 'c1' : null);
-      const msgs = id === null || picker ? [] : (text[id]?.[1] ?? [['Ada', 'hi from the call']]).map(([author, body], i) => ({ id: id + i, author, authorId: author, avatar: null, color: null, bot: false, text: body, ts: now() - (5 - i) * 60e3, attachments: 0, embed: null }));
+      const msgs = id === null || picker ? [] : (text[id]?.[1] ?? [['Ada', 'hi from the call']]).map(([author, body], i) => ({ id: id + i, author, authorId: author, avatar: null, color: null, bot: false, text: body, ts: START - (5 - i) * 60e3, attachments: 0, embed: null, self: author === 'demo', mention: /\B@demo\b/i.test(body) }));
       return json({ enabled: true, ready: true, picker, voice: !dc.chatIn, callName: dc.in ? 'Game night' : null,
         channel: id === null ? null : { id, name: text[id]?.[0] ?? 'Game night', guild: 'Friends', voice: !dc.chatIn }, messages: msgs,
         servers: [{ id: 'g1', name: 'Friends', icon: null, unread: !dc.chatSeen }],
@@ -1118,7 +1210,7 @@
     if (path === '/api/discord/chat/choose' && method === 'POST') { const ch = q.get('channel'); dc.chatIn = ch === 'voice' ? null : ch; return json({ ok: true }); }
     if (path === '/api/discord/chat/open' && method === 'POST') {
       const c = await config();
-      if (!dcControl(c)) return json({ error: "controlling Discord is turned off in the widget's settings" }, 400);
+      if (!dcChatOpen(c)) return json({ error: "controlling Discord is turned off in the widget's settings" }, 400);
       return dcChat(c) ? json({ ok: true }) : json({ error: 'the chat is turned off' }, 400);
     }
     if (path.startsWith('/api/discord/') && method === 'POST') {
@@ -1134,6 +1226,23 @@
     ]);
     if (path === '/api/network/adapters') return json([{ name: 'Ethernet', description: 'Intel(R) Ethernet Controller I225-V', auto: true },
       { name: 'Wi-Fi', description: 'Intel(R) Wi-Fi 6E AX211 160MHz', auto: true }, { name: 'WireGuard', description: 'WireGuard Tunnel', auto: false }]);
+    // ClipboardHistory: the demo plays a widget whose "Remember" option is on, with a few copies
+    // (kept between calls, so Clear empties it until the page is loaded again)
+    if (path === '/api/clipboard' && method === 'GET') {
+      if (!demoClipboard) {
+        const n = Date.now();
+        demoClipboard = [
+          { id: 3, text: 'git push origin feature/login', chars: 29, at: n - 40e3 },
+          { id: 2, text: 'https://example.com/docs/getting-started', chars: 40, at: n - 6 * 60e3 },
+          { id: 1, text: 'Meeting moved to 15:30, same room.', chars: 34, at: n - 52 * 60e3 }];
+      }
+      return json({ recording: true, windows: true, items: demoClipboard });
+    }
+    if (path === '/api/clipboard/clear' && method === 'POST') { demoClipboard = []; return json({ ok: true }); }
+    if (path.startsWith('/api/clipboard/') && method === 'POST') {
+      const id = +path.slice('/api/clipboard/'.length);
+      return (demoClipboard || []).some((it) => it.id === id) ? json({ ok: true }) : json({ error: 'That copy is gone' }, 404);
+    }
     if (path === '/api/batteries') return json({ devices: [
       { name: 'WH-1000XM5', level: 64, kind: 'headphones', charging: null },
       { name: 'MX Master 3S', level: 85, kind: 'mouse', charging: null },
@@ -1142,6 +1251,12 @@
     ] });
     // photo frame: like the agent, ids from an enabled page's widget, then one image by id (generated pictures here)
     if (path === '/api/photos') { const c = await config(); return json(photosOn(c) ? { ids: DEMO_PHOTOS.map((p) => p[0]), error: null, scanning: false } : { ids: [], error: 'Add a Photo frame widget to a page to show photos', scanning: false }); }
+    // a photo's caption: like PhotoFrame.NameOf, only for the asking widget with "Show the file name" on
+    if (path.startsWith('/api/photos/') && path.endsWith('/name')) {
+      const c = await config();
+      const p = DEMO_PHOTOS.find((x) => x[0] === decodeURIComponent(path.slice(12, -5)));
+      return json({ name: p && panelWidget(c, q.get('widget'), 'photos')?.options?.filename === true ? p[3] : null });
+    }
     if (path.startsWith('/api/photos/')) {
       const p = DEMO_PHOTOS.find((x) => x[0] === decodeURIComponent(path.slice(12)));
       if (!p || !photosOn(await config())) return json({ error: 'Unknown photo' }, 404);
@@ -1255,7 +1370,7 @@
       // runs the rule's action once, like the agent's Test button
       const r = parse(body) || {};
       if (r.then === 'goto' && r.page) emit('goto', { page: r.page, rule: r.id || 'test', name: r.name || null, priority: r.priority ?? 5, countdown: r.countdownSec ?? null, hold: false });
-      else if (r.then === 'notify') emit('notify', { title: r.name || 'PhoneBox', text: (r.text || 'test').replace('{detail}', 'test'), level: r.level || 'info' });
+      else if (r.then === 'notify') emit('notify', { title: r.name || 'PhoneBox', text: (r.text || 'test').replace('{detail}', 'test'), level: r.level || 'info', sound: r.sound === true ? true : null });
       else if (r.then === 'push' && r.key) {
         const value = r.pushValue ?? true;
         setPush(r.key, value);
@@ -1320,6 +1435,12 @@
     if (path === '/api/lan') return json({ configured: true, active: true, port: 8766, restartNeeded: false, hosts: ['192.168.1.20', '100.101.102.103'], fingerprint: 'demo' });
     if (path === '/api/update') return json({ status: { agentVersion: VERSION, appVersion: VERSION, latest: VERSION, releaseUrl: 'https://github.com/ersinkoc/phonebox/releases/latest', agentUpdate: false, appUpdate: false,
       lastCheck: now() - 3600e3, state: 'idle', error: null }, auto: (await config()).updates?.auto !== false, installed: true });
+    if (path === '/api/update/changelog') return json({ from: '0.10.6', latest: '0.10.8', releases: [
+      { version: '0.10.8', date: '2026-06-02', url: 'https://github.com/ersinkoc/phonebox/releases/tag/v0.10.8',
+        notes: '- Calendar widget: **‹ and ›** next to the month show the previous and next months.\n- Docker widget: Podman containers show again when `docker ps` finds none (report by [a user](https://github.com/ersinkoc/phonebox/issues)).' },
+      { version: '0.10.7', date: '2026-05-20', url: 'https://github.com/ersinkoc/phonebox/releases/tag/v0.10.7',
+        notes: '- Night screen: a *flashlight* option lights the phone\'s flash\n  or a white screen for a few minutes.' },
+    ] });
     if (path === '/api/stocks') return json({ quotes: [
       { code: 'sh000001', name: 'Shanghai Composite', price: 3375.21, change: 17.12, changePct: 0.51 },
       { code: 'hk00700', name: '腾讯控股', englishName: 'TENCENT', price: 410.8, change: -1.2, changePct: -0.29 },
@@ -1336,6 +1457,19 @@
       return json({ error: 'code not in watchlist' }, 404);
     }
     if (path === '/api/workbuddy/hook') return json({ installed: false, path: '~/.workbuddy/settings.json' });
+    // what WorkBuddy's Allow always remembered (WorkBuddyAlways.ForSettings), with Forget (?key=) and Forget all
+    if (path === '/api/workbuddy/always') {
+      let list = store.get('pb-demo-wb-always', null) ?? [
+        { key: '/users/me/work/phonebox-dev|Read', name: 'phonebox-dev', path: '/Users/me/work/phonebox-dev', tool: 'Read', allowedAt: now() - 3600e3 },
+        { key: '/users/me/work/blog-engine|Grep', name: 'blog-engine', path: '/Users/me/work/blog-engine', tool: 'Grep', allowedAt: now() - 86400e3 },
+      ];
+      if (method === 'DELETE') {
+        list = q.has('key') ? list.filter((e) => e.key !== q.get('key')) : [];
+        store.set('pb-demo-wb-always', list);
+        return json({});
+      }
+      return json({ entries: list });
+    }
     if (path === '/api/guba') return json({
       posts: [{ id: 'demo-1', title: 'Morning market notes', author: 'Demo user', time: '2026-01-01 09:20', reads: 36, comments: 2 }],
       updated: now(),
@@ -1396,7 +1530,11 @@
   if (!window.Android && document.currentScript.dataset.panel !== undefined)
     window.Android = { battery: () => JSON.stringify({ level: 82, plugged: true, temp: 29.5 }), transport: () => 'usb', version: () => VERSION,
       is24Hour: () => !new Intl.DateTimeFormat(undefined, { hour: 'numeric' }).resolvedOptions().hour12,
-      haptic() {}, buzz() {}, setBrightness() {}, setVolumeKeys() {} };
+      haptic() {}, buzz() {}, setBrightness() {}, setVolumeKeys() {},
+      // the Apps (this device) widget: made-up apps without icons (the widget shows their first letters); opening does nothing
+      phoneApps: () => JSON.stringify(['Browser', 'Calculator', 'Calendar', 'Camera', 'Clock', 'Contacts', 'Files', 'Gallery', 'Maps',
+        'Messages', 'Music', 'Notes', 'Phone', 'Recorder', 'Settings', 'Weather'].map((name) => ({ id: 'com.example.' + name.toLowerCase(), name }))),
+      launchApp: () => true };
 
   // Served by tools/demo-server.py: webhooks sent to that server with curl arrive here. Each tab applies them itself.
   if (document.currentScript.dataset.relay !== undefined && window.EventSource) {

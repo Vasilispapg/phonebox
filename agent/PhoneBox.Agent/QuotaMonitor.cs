@@ -89,17 +89,36 @@ public sealed partial class QuotaMonitor(ConfigStore config, ILogger<QuotaMonito
     }
 
     /// <summary>
-    /// Reads Claude Code's macOS Keychain item; null uses the `security` tool, and only for the default credentials path
-    /// on macOS. Tests give a reader of their own so nothing here touches the real Keychain.
+    /// Reads Claude Code's macOS Keychain item; null uses the `security` tool on macOS, for the default credentials path or
+    /// a folder with its own <see cref="KeychainService"/>. Tests give a reader of their own so nothing here touches the
+    /// real Keychain.
     /// </summary>
     internal Func<string?>? ReadKeychain { get; init; }
+
+    /// <summary>
+    /// The Keychain item of another Claude Code folder (an extra account, #1189); null means the default folder's
+    /// "Claude Code-credentials", read only for the default credentials path.
+    /// </summary>
+    internal string? KeychainService { get; init; }
+
+    /// <summary>
+    /// The Keychain item Claude Code uses on macOS for a CLAUDE_CONFIG_DIR other than ~/.claude: "Claude Code-credentials-"
+    /// and the first 8 hex digits of the SHA-256 of the folder's full path, without a trailing slash (#1189).
+    /// </summary>
+    internal static string KeychainServiceFor(string configDir)
+    {
+        var dir = configDir.Length > 1 ? configDir.TrimEnd('/') : configDir;
+        var hash = Convert.ToHexStringLower(System.Security.Cryptography.SHA256.HashData(System.Text.Encoding.UTF8.GetBytes(dir)));
+        return "Claude Code-credentials-" + hash[..8];
+    }
 
     private Func<string?>? KeychainReader()
     {
         if (ReadKeychain is not null) return ReadKeychain;
 #if !WINDOWS
-        if (OperatingSystem.IsMacOS() && CredentialsPath == DefaultCredentialsPath)
-            return () => Sh.Run("security", "find-generic-password", "-s", "Claude Code-credentials", "-w")?.Trim();
+        var service = KeychainService ?? (CredentialsPath == DefaultCredentialsPath ? "Claude Code-credentials" : null);
+        if (OperatingSystem.IsMacOS() && service is not null)
+            return () => Sh.Run("security", "find-generic-password", "-s", service, "-w")?.Trim();
 #endif
         return null;
     }
@@ -729,12 +748,18 @@ public sealed partial class QuotaMonitor(ConfigStore config, ILogger<QuotaMonito
             // one reader, schedule and cache per folder however it is spelled, so an equivalent edit keeps a Retry-After
             var key = d.Key();
             keep.Add(key);
-            if (!_extraClaude.TryGetValue(key, out var m))
+            var dir = Path.GetFullPath(d.FullPath());
+            // on macOS Claude Code keeps this folder's sign-in in its own Keychain item, not in the file (#1189); the
+            // item is named by the path as spelled, so a spelling the key folds together still needs its own reader
+            var service = OperatingSystem.IsMacOS() ? KeychainServiceFor(dir) : null;
+            if (!_extraClaude.TryGetValue(key, out var m) || m.KeychainService != service)
             {
                 // the cache file is named by a hash so the folder path itself is never written next to the readings
                 _extraClaude[key] = m = new QuotaMonitor(log)
                 {
-                    CredentialsPath = Path.Combine(Path.GetFullPath(d.FullPath()), ".credentials.json"),
+                    CredentialsPath = Path.Combine(dir, ".credentials.json"),
+                    KeychainService = service,
+                    ReadKeychain = ReadKeychain is null ? null : () => null, // a test's monitor never reaches the real Keychain
                     ClaudeCachePath = Path.Combine(Path.GetDirectoryName(ClaudeCachePath)!, $"claude-quota-{Fingerprint(key)}.json"),
                     HttpHandler = HttpHandler,
                 };
@@ -844,6 +869,11 @@ public sealed partial class QuotaMonitor(ConfigStore config, ILogger<QuotaMonito
         if (shared.NextAt <= nowMs) return false;
         _claudeNextAt = Math.Max(_claudeNextAt, shared.NextAt);
         if (shared.Error is { Length: > 0 } error) _claude = Keep(plan, error);
+        // No reading to show (the cache is missing or unusable) while the wait runs: keep the card with a short status
+        // instead of dropping it until the next check (#1012). No request goes out before that time. A later deadline
+        // (another agent pushed the schedule on) refreshes the time the status names.
+        else if (_claude is null || _claude is { Limits.Count: 0 } pending && pending.Error?.StartsWith(CheckingPrefix, StringComparison.Ordinal) == true)
+            _claude = Keep(plan, $"{CheckingPrefix}{DateTimeOffset.FromUnixTimeMilliseconds(_claudeNextAt).ToLocalTime():HH:mm}");
         return false;
     }
 
@@ -901,6 +931,9 @@ public sealed partial class QuotaMonitor(ConfigStore config, ILogger<QuotaMonito
         header?.Delta is { } delta ? delta
         : header?.Date is { } date ? (date - DateTimeOffset.UtcNow is var left && left > TimeSpan.Zero ? left : TimeSpan.Zero)
         : null;
+
+    /// <summary>The status of a Claude card that waits for its first reading (#1012), before the time of the next check.</summary>
+    internal const string CheckingPrefix = "Checking Claude usage; next check at ";
 
     /// <summary>On errors, keeps the last good values and attaches the error.</summary>
     private QuotaProvider Keep(string plan, string error) =>

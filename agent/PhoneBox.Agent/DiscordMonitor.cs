@@ -54,7 +54,14 @@ public sealed partial class DiscordMonitor(ConfigStore config, ILogger<DiscordMo
     internal bool NotificationsOn { get => _notesWanted; set => _notesWanted = value; }
 
     internal static bool NotificationsWanted(AgentConfig cfg) =>
-        cfg.Widgets(enabledPagesOnly: true).Any(w => w.Type == "discord" && w.Bool("notifications") != false);
+        cfg.Widgets(enabledPagesOnly: true).Any(w =>
+            (w.Type == "discord" && w.Bool("notifications") != false) || w.Type == "discord-pings");
+
+    /// <summary>Whether notification message text may leave the computer: off for Discord ping ticker unless its Show message text option is on.</summary>
+    internal static bool NotificationTextWanted(AgentConfig cfg) =>
+        cfg.Widgets(enabledPagesOnly: true).Any(w =>
+            (w.Type == "discord" && w.Bool("notifications") != false) ||
+            (w.Type == "discord-pings" && w.Bool("text") == true));
 
     /// <summary>
     /// The subscription follows the settings once per pass; this also checks the settings right now, so turning
@@ -64,13 +71,18 @@ public sealed partial class DiscordMonitor(ConfigStore config, ILogger<DiscordMo
 
     public DiscordSnapshot Snapshot()
     {
-        var wanted = NotesNow();
+        var cfg = config.Get();
+        var wanted = _notesWanted && cfg.Discord.Enabled && NotificationsWanted(cfg);
+        var withText = wanted && NotificationTextWanted(cfg);
         lock (_lock)
         {
             var s = _snap;
             var members = _speaking.Count == 0 || s.ChannelId != _speakingChannel ? s.Members
                 : [.. s.Members.Select(m => _speaking.Contains(m.Id) ? m with { Speaking = true } : m)];
-            return s with { Members = members, Notifications = wanted ? [.. _notes] : [] };
+            IReadOnlyList<DiscordNotification> notes = !wanted ? []
+                : withText ? [.. _notes]
+                : [.. _notes.Select(n => n with { Body = "" })];
+            return s with { Members = members, Notifications = notes };
         }
     }
 
@@ -211,8 +223,10 @@ public sealed partial class DiscordMonitor(ConfigStore config, ILogger<DiscordMo
             _shareSubscribed = false;
             _shareRefused = false;
             _guildChannels.Clear();
+            _guildReadAt.Clear();
+            _guildAskedAt.Clear();
             var channelsAt = DateTime.MinValue;
-            var channelsEvery = TimeSpan.FromSeconds(60);
+            var channelsEvery = TimeSpan.Zero;
             var rooms = new Dictionary<string, IReadOnlyList<DiscordMember>>(); // favourite voice channels: who is in them
             long roomsAt = 0; // when the last read was started
             string? speakingFor = null;
@@ -230,9 +244,9 @@ public sealed partial class DiscordMonitor(ConfigStore config, ILogger<DiscordMo
                 }
                 await FollowShare(ct);
                 if (!ChatOn) await StopChat(ct); // the chat went off: forget its messages and tell Discord to stop sending them
-                if (DateTime.UtcNow - channelsAt > channelsEvery)
+                if (DateTime.UtcNow - channelsAt >= channelsEvery)
                 {
-                    channelsEvery = await RefreshVoiceChannels(ct) ? TimeSpan.FromSeconds(60) : TimeSpan.FromSeconds(10);
+                    channelsEvery = await RefreshVoiceChannels(ct);
                     channelsAt = DateTime.UtcNow;
                 }
                 var known = _guildChannels.Values.SelectMany(v => v).ToList();
@@ -448,6 +462,9 @@ public sealed partial class DiscordMonitor(ConfigStore config, ILogger<DiscordMo
     // Voice channels per server, kept between refreshes: a server Discord does not answer for right now keeps its last list.
     private readonly Dictionary<string, List<DiscordChannel>> _guildChannels = [];
     private readonly Dictionary<string, string?> _guildIcons = [];
+    private readonly Dictionary<string, long> _guildReadAt = [];  // server id -> when its channels were last read (Environment.TickCount64)
+    private readonly Dictionary<string, long> _guildAskedAt = []; // server id -> when its channels were last asked for, answered or not
+    internal IReadOnlyCollection<string> LoadedGuilds => _guildChannels.Keys; // internal for tests
 
     [System.Text.RegularExpressions.GeneratedRegex(@"/icons/\d+/([A-Za-z0-9_]{1,64})\.")]
     private static partial System.Text.RegularExpressions.Regex IconUrl();
@@ -501,20 +518,48 @@ public sealed partial class DiscordMonitor(ConfigStore config, ILogger<DiscordMo
         catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException) { return null; }
     }
 
-    /// <summary>Refreshes the voice channel list; returns false when some server did not answer, so the caller retries soon.</summary>
-    private async Task<bool> RefreshVoiceChannels(CancellationToken ct)
+    /// <summary>How many servers have their channels asked for per pass (a GET_CHANNELS each, and a GET_GUILD the first time).</summary>
+    internal const int GuildBatch = 20;
+    /// <summary>The wait between passes once every reported server has been asked once.</summary>
+    internal static readonly TimeSpan GuildBatchEvery = TimeSpan.FromSeconds(10);
+    /// <summary>How old a server's channel list gets before it is read again: as before batching, about once a minute.</summary>
+    internal static readonly TimeSpan GuildReadEvery = TimeSpan.FromSeconds(60);
+
+    /// <summary>
+    /// The servers to read next, out of those not read in the last <see cref="GuildReadEvery"/> (or never): the ones never
+    /// asked first, in the order Discord listed them, then the ones asked longest ago. Picked by time rather than by
+    /// position, because Discord may report only some servers, or in another order; ordered by when a server was last
+    /// asked, answered or not, so servers that keep failing take turns with the rest instead of filling every batch.
+    /// </summary>
+    internal static List<string> NextGuildBatch(IEnumerable<string> reported, IReadOnlyDictionary<string, long> askedAt,
+        IReadOnlyDictionary<string, long> readAt, long now, int size) =>
+        [.. reported.Distinct().Select((id, i) => (id, i))
+            .Where(x => !readAt.TryGetValue(x.id, out var at) || now - at >= (long)GuildReadEvery.TotalMilliseconds)
+            .OrderBy(x => askedAt.TryGetValue(x.id, out var at) ? at : long.MinValue).ThenBy(x => x.i)
+            .Take(size).Select(x => x.id)];
+
+    /// <summary>
+    /// Reads the channels of the next <see cref="GuildBatch"/> servers, so a long server list never holds up the
+    /// connection's loop for long. Returns when to run again: right away while some reported server was never asked
+    /// (the first pass after connecting), otherwise <see cref="GuildBatchEvery"/>. A server that does not answer is
+    /// asked again on a later pass, without holding the first pass open.
+    /// </summary>
+    internal async Task<TimeSpan> RefreshVoiceChannels(CancellationToken ct) // internal for tests
     {
-        var complete = true;
         try
         {
             var guilds = (await Request("GET_GUILDS", null, null, ct))?["guilds"]?.AsArray() ?? [];
-            var seen = new HashSet<string>();
-            log.LogDebug("discord: {N} servers reported", guilds.Count);
-            foreach (var g in guilds.Take(60))
+            var names = new Dictionary<string, string?>();
+            foreach (var g in guilds)
+                if (g?["id"]?.GetValue<string>() is { } id) names.TryAdd(id, g["name"]?.GetValue<string>());
+            // Discord sometimes reports only the servers it has loaded; keep what we saw (cleared on reconnect) instead of dropping them.
+            if (names.Count == 0) return GuildBatchEvery;
+            var batch = NextGuildBatch(names.Keys, _guildAskedAt, _guildReadAt, Environment.TickCount64, GuildBatch);
+            log.LogDebug("discord: {N} servers reported, reading {B}", names.Count, batch.Count);
+            foreach (var gid in batch)
             {
-                var gid = g?["id"]?.GetValue<string>(); var gname = g?["name"]?.GetValue<string>();
-                if (gid is null) continue;
-                seen.Add(gid);
+                var gname = names[gid];
+                _guildAskedAt[gid] = Environment.TickCount64;
                 try
                 {
                     if (!_guildIcons.ContainsKey(gid))
@@ -532,14 +577,14 @@ public sealed partial class DiscordMonitor(ConfigStore config, ILogger<DiscordMo
                     KeepTextChannels(gid, chans
                         .Where(c => c?["type"]?.GetValue<int>() is 0 or 5 && c["id"] is not null)
                         .Select(c => new DiscordChannel(c!["id"]!.GetValue<string>(), c["name"]?.GetValue<string>() ?? c["id"]!.GetValue<string>(), gname, gid, icon)));
+                    _guildReadAt[gid] = Environment.TickCount64;
                 }
-                catch (Exception ex) when (ex is not OperationCanceledException) { complete = false; log.LogDebug("discord: channels of {Guild} failed: {Msg}", gname, ex.Message); }
+                catch (Exception ex) when (ex is not OperationCanceledException) { log.LogDebug("discord: channels of {Guild} failed: {Msg}", gname, ex.Message); }
             }
-            // Discord sometimes reports only the servers it has loaded; keep what we saw (cleared on reconnect) instead of dropping them.
-            if (seen.Count == 0) complete = false;
+            return names.Keys.Any(id => !_guildAskedAt.ContainsKey(id)) ? TimeSpan.Zero : GuildBatchEvery;
         }
-        catch (Exception ex) when (ex is not OperationCanceledException) { complete = false; log.LogDebug("discord: listing servers failed: {Msg}", ex.Message); }
-        return complete;
+        catch (Exception ex) when (ex is not OperationCanceledException) { log.LogDebug("discord: listing servers failed: {Msg}", ex.Message); }
+        return GuildBatchEvery;
     }
 
     private static string? JsonStr(JsonNode? node) => node is JsonValue v && v.TryGetValue<string>(out var s) ? s : null;
@@ -780,6 +825,13 @@ public sealed partial class DiscordMonitor(ConfigStore config, ILogger<DiscordMo
     /// <summary>A Discord widget with the control option on, on a page that is enabled: the global switch does not count.</summary>
     public static bool WidgetControl(AgentConfig cfg) =>
         cfg.Widgets(enabledPagesOnly: true).Any(w => w.Type == "discord" && w.Bool("control") == true);
+
+    /// <summary>
+    /// Opening the active chat in Discord: allowed by a Discord widget's Control (<see cref="WidgetControl"/>) or a
+    /// Discord Quick View widget's own Control option on an enabled page. Does not allow voice actions or screen shares.
+    /// </summary>
+    public static bool ChatOpenControl(AgentConfig cfg) =>
+        WidgetControl(cfg) || cfg.Widgets(enabledPagesOnly: true).Any(w => w.Type == "discord-chat" && w.Bool("control") == true);
 
     // Discord answers a settings change with the new settings; take the state from that, not from the next poll.
     internal void ApplyVoice(JsonNode? vs)

@@ -1,4 +1,4 @@
-import { $, I18n, LOCALE, PREVIEW, alarmWake, buzz, cfg, chime, fmtTime, h, en, haptic, icon, labelled, pad, r1, rich, store, t, tick, toast, tp } from '../main.js';
+import { $, I18n, LOCALE, PREVIEW, alarmWake, bridge, buzz, cfg, chime, clockPeriod, eInk, fmtClock, fmtDur, fmtTime, h, en, haptic, icon, idle, labelled, pad, r1, rich, store, t, tick, toast, tp } from '../main.js';
 import { W } from '../registry.js';
 import { dialEl, lines } from './helpers.js';
 const tr = (...args) => t(...args); // some widgets below name a local `t` (a timer element), which hides the translator
@@ -87,13 +87,30 @@ W.stopwatch = {
     const a = labelled(h('button', 'pb main', icon('play')), tr('w.a.start')), b = labelled(h('button', 'pb', icon('rotate-ccw')), tr('w.a.restart'));
     box.append(h('div', 'timer-layout', h('div', 'w-title', en('Stopwatch')), t, h('div', 'pomo-btns', b, a), laps));
     const elapsed = () => st.acc + (st.start ? Date.now() - st.start : 0);
-    const fmtSw = (ms) => { const s = Math.floor(ms / 1000); const hh = Math.floor(s / 3600); return (hh ? hh + ':' + pad(Math.floor((s % 3600) / 60)) : Math.floor(s / 60)) + ':' + pad(s % 60) + '.' + Math.floor((ms % 1000) / 100); };
+    const fmtSw = (ms) => { const s = Math.floor(ms / 1000); const hh = Math.floor(s / 3600); return (hh ? hh + ':' + pad(Math.floor((s % 3600) / 60)) : Math.floor(s / 60)) + ':' + pad(s % 60) + '.' + (eInk ? Math.floor((ms % 1000) / 100) : pad(Math.floor((ms % 1000) / 10))); }; // e-ink redraws every few seconds: tenths there
     const renderLaps = () => laps.replaceChildren(...st.laps.slice(-6).reverse().map((l, i, arr) => h('div', 'sw-lap', h('span', null, '#' + (st.laps.length - i)), h('span', null, fmtSw(l)))));
     const paint = () => { a.replaceChildren(icon(st.start ? 'pause' : 'play')); b.replaceChildren(icon(st.start ? 'flag' : 'rotate-ccw')); labelled(a, tr(st.start ? 'w.a.pause' : 'w.a.start')); labelled(b, tr(st.start ? 'w.a.lap' : 'w.a.restart')); box.classList.toggle('run', !!st.start); };
-    a.addEventListener('click', () => { haptic(); if (st.start) { st.acc = elapsed(); st.start = null; } else st.start = Date.now(); save(); paint(); });
-    b.addEventListener('click', () => { haptic(); if (st.start) st.laps.push(elapsed()); else st = { start: null, acc: 0, laps: [] }; save(); paint(); renderLaps(); });
+    const draw = () => { t.textContent = fmtSw(elapsed()); };
+    a.addEventListener('click', () => { haptic(); if (st.start) { st.acc = elapsed(); st.start = null; } else st.start = Date.now(); save(); paint(); draw(); });
+    b.addEventListener('click', () => { haptic(); if (st.start) st.laps.push(elapsed()); else st = { start: null, acc: 0, laps: [] }; save(); paint(); renderLaps(); draw(); });
     paint(); renderLaps();
-    return { update() { t.textContent = fmtSw(elapsed()); } };
+    // the panel's fast tick comes every 250 ms, which shows the hundredths jumping; while running, each animation frame
+    // redraws them too. The frames stop shortly after the ticks do (night screen, idle panel, another page shown) and
+    // never run on e-ink, which redraws every few seconds on purpose.
+    let until = 0, frame = 0;
+    const run = () => {
+      frame = 0;
+      if (!st.start || eInk || !box.isConnected || performance.now() > until) return;
+      draw();
+      frame = requestAnimationFrame(run);
+    };
+    return {
+      update() {
+        draw();
+        until = performance.now() + 400;
+        if (st.start && !eInk && !frame) frame = requestAnimationFrame(run);
+      },
+    };
   },
 };
 
@@ -108,7 +125,7 @@ W.timer = {
     const save = () => store.set(key, st);
     const dial = dialEl(), btns = h('div', 'tm-btns');
     box.append(h('div', 'timer-layout', h('div', 'w-title', o.label || en('Timer')), dial, btns));
-    box.style.setProperty('--q', o.color || '#38bdf8');
+    box.style.setProperty('--q', o.color || 'var(--ping)');
     const remaining = () => (st.endsAt ? Math.max(0, st.endsAt - Date.now()) : st.left);
     const renderBtns = () => {
       btns.classList.toggle('presets', !st.total);
@@ -148,6 +165,61 @@ W.timer = {
   },
 };
 
+// The phone's next alarm clock, read from Android (Bridge.nextAlarm). The alarm stays the Clock app's own, so it
+// rings even when the panel is closed or the computer is off; this widget only shows it and opens the Clock app.
+W.alarm = {
+  needs: ['tick'],
+  create(box, { o }) {
+    const native = !!(bridge && bridge.nextAlarm && bridge.openAlarms);
+    const time = h('div', 'al-time'), day = h('div', 'al-day'), left = h('div', 'al-left');
+    const add = labelled(h('button', 'pb al-add', icon('plus')), tp('New alarm'));
+    add.hidden = !native;
+    // a native button (named by the alarm it shows) so the alarm list opens from the keyboard too; its click reaches
+    // the box, where a tap anywhere on the widget opens the list
+    const show = h('button', 'al-show', time, day, left);
+    show.type = 'button';
+    show.disabled = !native;
+    box.append(h('div', 'al-head', h('div', 'w-title', o.title || en('Next alarm')), add), show);
+    const open = (create) => { if (!native) return; haptic(); try { bridge.openAlarms(create); } catch (_) {} };
+    box.addEventListener('click', () => open(false));
+    add.addEventListener('click', (e) => { e.stopPropagation(); open(true); });
+    let at = null, readAt = 0, shown = '';
+    // Android has no change callback the panel can hear, so it is read again every 15 s and whenever the panel comes
+    // back (after an alarm was changed in the Clock app)
+    const read = () => {
+      readAt = Date.now();
+      try { const v = JSON.parse(bridge.nextAlarm() || 'null'); at = v && Number.isFinite(v.at) ? v.at : null; } catch (_) { at = null; }
+    };
+    const onVisible = () => { if (!document.hidden) readAt = 0; };
+    document.addEventListener('visibilitychange', onVisible);
+    // AM/PM in the panel's language (like the Clock widget), not always the English one
+    const fmtAt = (d) => fmtClock(d.getHours(), d.getMinutes(), clockPeriod(d));
+    return {
+      update() {
+        const now = Date.now();
+        // nobody sees a paused panel: no reads then, and the first tick back reads at once
+        if (native && idle()) readAt = 0;
+        // now < readAt: the phone's clock was set back, which must not hold the next read off for that long
+        else if (native && (now - readAt > 15000 || now < readAt)) read();
+        const k = JSON.stringify([native, at, Math.floor(now / 30000), fmtAt(new Date(0)), LOCALE]);
+        if (k === shown) return;
+        shown = k;
+        box.classList.toggle('none', !native || !at);
+        if (!native) { time.textContent = '—'; day.textContent = tp('Only in the phone app'); left.textContent = ''; return; }
+        if (!at) { time.textContent = '—'; day.textContent = tp('No alarm set'); left.textContent = tp('Tap to open the Clock app'); return; }
+        const d = new Date(at), today = new Date();
+        const tomorrow = new Date(today.getFullYear(), today.getMonth(), today.getDate() + 1);
+        time.textContent = fmtAt(d);
+        day.textContent = d.toDateString() === today.toDateString() ? t('time.today')
+          : d.toDateString() === tomorrow.toDateString() ? t('time.tomorrow')
+            : d.toLocaleDateString(LOCALE, { weekday: 'long', day: 'numeric', month: 'short' });
+        left.textContent = o.countdown === false ? '' : t('time.inDur', { dur: fmtDur(at - now) });
+      },
+      destroy() { document.removeEventListener('visibilitychange', onVisible); },
+    };
+  },
+};
+
 W.counter = {
   needs: ['tick'],
   create(box, { o, page, w }) {
@@ -155,7 +227,7 @@ W.counter = {
     let st = store.get(key, null) || { n: 0, day: new Date().toDateString() };
     const step = Number(o.step) || 1;
     const num = h('div', 'ct-n'), minus = h('button', 'pb', '−'), plus = h('button', 'pb main', '+'), reset = h('button', 'mini-btn', tp('Reset'));
-    box.style.setProperty('--q', o.color || '#a78bfa');
+    box.style.setProperty('--q', o.color || 'var(--gpuclock)');
     box.append(h('div', 'timer-layout', h('div', 'w-title', o.label || en('Counter'), reset), num, h('div', 'pomo-btns', minus, plus)));
     // "Start from zero every day" also when the panel stays open over midnight (it is never rebuilt then)
     const fresh = () => { const today = new Date().toDateString(); if (o.daily !== false && st.day !== today) { st = { n: 0, day: today }; num.textContent = st.n; } };
@@ -313,7 +385,9 @@ W.quote = {
     const list = custom.length ? custom : QUOTES;
     const mins = Math.max(1, Number(o.minutes) || 30);
     const q = h('div', 'qt-q'), a = h('div', 'qt-a');
-    box.append(h('div', 'qt-mark', '“'), q, a);
+    const mark = h('div', 'qt-mark', '“');
+    mark.setAttribute('aria-hidden', 'true');
+    box.append(mark, q, a);
     let offset = 0, shown = -1;
     const pick = () => {
       const idx = (Math.floor(Date.now() / (mins * 60000)) + offset) % list.length;

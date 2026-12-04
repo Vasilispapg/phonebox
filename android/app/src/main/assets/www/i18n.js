@@ -348,7 +348,7 @@
       's.discord.screenShare': 'Start and stop Discord screen shares from the phone',
       's.discord.screenShareHint': 'Asks Discord for permission to start screen shares, so Discord asks you to approve PhoneBox once more. While the share view is open on the phone, PhoneBox lists the apps with a window on this computer (names only). Discord decides what it can share directly; for anything else use its picker on the computer. Also needs a Discord widget with Control on.',
       's.discord.chat': 'Show Discord chat and new-message dots on the phone (read-only)',
-      's.discord.chatHint': 'Sends the text of the channels you open in the widget to the phone. Asks Discord for permission to read messages, so Discord asks you to approve PhoneBox once more. The text stays in memory only (never in a file or the log) and is gone when Discord disconnects or this is turned off. If you decline, only the chat stays off.',
+      's.discord.chatHint': 'Sends the text of the channels you open in the Discord widget — and, while a Discord quick view widget is on screen, the chosen chat or your active voice channel or call — to the phone. Asks Discord for permission to read messages, so Discord asks you to approve PhoneBox once more. The text stays in memory only (never in a file or the log) and is gone when Discord disconnects or this is turned off. If you decline, only the chat stays off.',
       'w.steam.turnOn': 'Connect Steam in Settings › General',
       'w.steam.stale': 'Steam refresh failed; showing older data',
       'w.steam.onlineCount': '{online} online · {total} friends',
@@ -624,6 +624,8 @@
       's.display.theme.midnight': 'Midnight blue',
       's.display.theme.warm': 'Warm',
       's.display.theme.graphite': 'Graphite',
+      's.display.theme.white': 'White',
+      's.display.eInk': 'E-ink screen',
       's.display.accent': 'Accent colour',
       's.display.artTint': 'Tint the background with the album art',
       's.display.orientation': 'Orientation',
@@ -638,6 +640,11 @@
       's.display.finishToast': 'Show a message when a session finishes',
       's.display.finishSound': 'Sound when a session finishes',
       's.display.approvalSound': 'Sound when a permission prompt appears',
+      's.display.notifySound': 'Sound when a notification arrives',
+      's.display.finishToastSec': 'How long the finished message stays (seconds)',
+      's.display.finishToastSec.tap': 'Until tapped',
+      's.r.sound': 'Sound',
+      's.r.soundHint': 'Plays the chime even when the sound for notifications is off in the display settings',
       's.display.finishSoundVolume': 'Sound volume (% of the phone\'s media volume)',
       's.display.volumeKeys': 'The phone\'s volume keys switch pages',
       's.display.autoBrightness': 'Brightness follows the room (light sensor)',
@@ -646,6 +653,9 @@
       's.display.unreachableNightDelay': 'Minutes before the night screen comes on',
       's.display.proximityWake': 'A hand near the phone wakes the night screen',
       's.display.controlsTop': 'Page dots and the Allow / Deny buttons at the top of the screen',
+      's.display.controlsSide': 'Page dots and the Allow / Deny buttons on a side of the screen',
+      's.display.controlsSide.none': 'No',
+      's.display.controlsSideHint': 'Left or Right wins over the top option above. A page bar set to Bottom goes to the same side.',
       's.display.pageBar': 'Page navigation',
       's.display.pageBar.dots': 'Dots',
       's.display.pageBar.auto': 'Page bar when you touch the dots',
@@ -684,6 +694,12 @@
       's.pageSwitch.minDwell': 'At least (seconds between two automatic switches)',
       's.pageSwitch.holdMax': 'A rule keeps its page at most (minutes, 0 = while it lasts)',
       's.pageSwitch.holdMaxHint': 'After that the panel goes home when nobody touches it.',
+      's.pageSwitch.rotation': 'Rotate through the pages automatically',
+      's.pageSwitch.rotationHint': 'Steps through the enabled pages every few seconds. A rule holding its page still wins while it lasts, and the phone still waits until you stop touching it. While it rotates, the panel stays on its pages instead of going home.',
+      's.pageSwitch.rotationSec': 'Rotate every (seconds, minimum 5)',
+      's.pageSwitch.rotationSecHint': 'Below “At least (seconds between two automatic switches)” the phone paces the steps itself.',
+      's.pageSwitch.rotationPages': 'Pages in the rotation',
+      's.pageSwitch.rotationPagesHint': 'Only these pages cycle on their own; the rest stay one swipe away. Check them all to rotate through every enabled page.',
       's.kiosk.title': 'Kiosk',
       's.kiosk.lead': 'Keep the phone on the panel. Neither needs root.',
       's.battery.title': 'Battery care',
@@ -847,6 +863,7 @@
       'w.pressToResume': 'Press ▶ to resume',
       'w.startOnPc': 'Start something on the PC',
       's.js.keepOnePage': 'At least one page must stay enabled',
+      's.js.keepTwoRotation': 'Keep at least two pages in the rotation',
       's.js.saveFirstForId': 'Save first so the page gets an id',
       's.js.noFreeSpace': 'No free space on this page — make room first',
       's.js.doesNotFit': 'That does not fit there',
@@ -1523,7 +1540,7 @@
       's.discord.screenShare': 'Discord ekran paylaşımını telefondan başlat ve durdur',
       's.discord.screenShareHint': 'Discord\'dan ekran paylaşımı başlatma izni ister, bu yüzden Discord PhoneBox\'ı bir kez daha onaylamanızı ister. Paylaşım görünümü telefonda açıkken PhoneBox bu bilgisayarda penceresi olan uygulamaları listeler (yalnızca adları). Neyi doğrudan paylaşabileceğine Discord karar verir; diğerleri için bilgisayardaki seçicisini kullanın. Kontrol\'ü açık bir Discord bileşeni de gerekir.',
       's.discord.chat': 'Discord sohbetini ve yeni mesaj noktalarını telefonda göster (salt okunur)',
-      's.discord.chatHint': 'Bileşende açtığınız kanalların metnini telefona gönderir. Discord\'dan mesajları okuma izni ister, bu yüzden Discord PhoneBox\'ı bir kez daha onaylamanızı ister. Metin yalnızca bellekte kalır (asla dosyada ya da günlükte değil) ve Discord bağlantısı kesildiğinde ya da bu kapatıldığında silinir. Reddederseniz yalnızca sohbet kapalı kalır.',
+      's.discord.chatHint': 'Discord bileşeninde açtığınız kanalların — ve ekranda Discord hızlı görünüm bileşeni varken seçili sohbetin ya da aktif ses kanalı veya aramanızın — metnini telefona gönderir. Discord\'dan mesajları okuma izni ister, bu yüzden Discord PhoneBox\'ı bir kez daha onaylamanızı ister. Metin yalnızca bellekte kalır (asla dosyada ya da günlükte değil) ve Discord bağlantısı kesildiğinde ya da bu kapatıldığında silinir. Reddederseniz yalnızca sohbet kapalı kalır.',
       'w.steam.turnOn': 'Steam\'i Ayarlar › Genel bölümünden bağlayın',
       'w.steam.stale': 'Steam yenilenemedi; eski veriler gösteriliyor',
       'w.steam.onlineCount': '{online} çevrimiçi · {total} arkadaş',
@@ -1737,6 +1754,8 @@
       's.display.theme.midnight': 'Gece mavisi',
       's.display.theme.warm': 'Sıcak',
       's.display.theme.graphite': 'Grafit',
+      's.display.theme.white': 'Beyaz',
+      's.display.eInk': 'E-mürekkep ekran',
       's.display.accent': 'Vurgu rengi',
       's.display.artTint': 'Arka planı albüm kapağıyla renklendir',
       's.display.orientation': 'Yönlendirme',
@@ -1751,6 +1770,11 @@
       's.display.finishToast': 'Bir oturum bittiğinde mesaj göster',
       's.display.finishSound': 'Bir oturum bittiğinde ses çal',
       's.display.approvalSound': 'Bir izin istemi geldiğinde ses çal',
+      's.display.notifySound': 'Bir bildirim geldiğinde ses çal',
+      's.display.finishToastSec': 'Bitti mesajı ne kadar kalsın (saniye)',
+      's.display.finishToastSec.tap': 'Dokunulana kadar',
+      's.r.sound': 'Ses',
+      's.r.soundHint': 'Görünüm ayarlarında bildirim sesi kapalı olsa bile ses çalar',
       's.display.finishSoundVolume': 'Ses seviyesi (telefonun medya ses seviyesinin %\'si)',
       's.display.volumeKeys': 'Telefonun ses tuşları sayfa değiştirsin',
       's.display.autoBrightness': 'Parlaklık ortamı izlesin (ışık sensörü)',
@@ -1759,6 +1783,9 @@
       's.display.unreachableNightDelay': 'Gece ekranının açılmasından önceki dakika',
       's.display.proximityWake': 'Telefonun yakınına el yaklaştırıldığında gece ekranını uyandır',
       's.display.controlsTop': 'Sayfa noktaları ve İzin ver / Reddet düğmeleri ekranın üstünde',
+      's.display.controlsSide': 'Sayfa noktaları ve İzin ver / Reddet düğmeleri ekranın yanında',
+      's.display.controlsSide.none': 'Hayır',
+      's.display.controlsSideHint': 'Sol veya Sağ, yukarıdaki üst seçeneğinin yerine geçer. Altta olan sayfa çubuğu da aynı kenara gider.',
       's.display.pageBar': 'Sayfa gezinme',
       's.display.pageBar.dots': 'Noktalar',
       's.display.pageBar.auto': 'Noktalara dokununca sayfa çubuğu',
@@ -2181,7 +2208,7 @@
       's.discord.screenShare': 'Discord-Bildschirmübertragungen vom Telefon starten und beenden',
       's.discord.screenShareHint': 'Fragt Discord nach der Erlaubnis, Bildschirmübertragungen zu starten, daher bittet Discord dich noch einmal, PhoneBox zu bestätigen. Solange die Teilen-Ansicht auf dem Telefon offen ist, listet PhoneBox die Apps mit einem Fenster auf diesem Computer (nur Namen). Discord entscheidet, was es direkt teilen kann; für alles andere nutze seine Auswahl am Computer. Braucht auch ein Discord-Widget mit eingeschalteter Steuerung.',
       's.discord.chat': 'Discord-Chat und Punkte für neue Nachrichten auf dem Telefon zeigen (nur lesen)',
-      's.discord.chatHint': 'Sendet den Text der Kanäle, die du im Widget öffnest, an das Telefon. Fragt Discord nach der Erlaubnis, Nachrichten zu lesen, daher bittet Discord dich noch einmal, PhoneBox zu bestätigen. Der Text bleibt nur im Speicher (nie in einer Datei oder im Protokoll) und ist weg, wenn Discord die Verbindung trennt oder dies ausgeschaltet wird. Lehnst du ab, bleibt nur der Chat aus.',
+      's.discord.chatHint': 'Sendet den Text der Kanäle, die du im Discord-Widget öffnest — und solange eine Discord-Schnellansicht auf dem Bildschirm ist, den gewählten Chat oder deinen aktiven Sprachkanal bzw. Anruf — an das Telefon. Fragt Discord nach der Erlaubnis, Nachrichten zu lesen, daher bittet Discord dich noch einmal, PhoneBox zu bestätigen. Der Text bleibt nur im Speicher (nie in einer Datei oder im Protokoll) und ist weg, wenn Discord die Verbindung trennt oder dies ausgeschaltet wird. Lehnst du ab, bleibt nur der Chat aus.',
       'w.steam.turnOn': 'Steam unter Einstellungen › Allgemein verbinden',
       'w.steam.stale': 'Steam-Aktualisierung fehlgeschlagen; ältere Daten werden angezeigt',
       'w.steam.onlineCount': '{online} online · {total} Freunde',
@@ -2395,6 +2422,8 @@
       's.display.theme.midnight': 'Mitternachtsblau',
       's.display.theme.warm': 'Warm',
       's.display.theme.graphite': 'Graphit',
+      's.display.theme.white': 'Weiß',
+      's.display.eInk': 'E-Ink-Display',
       's.display.accent': 'Akzentfarbe',
       's.display.artTint': 'Hintergrund mit Albumcover einfärben',
       's.display.orientation': 'Ausrichtung',
@@ -2409,6 +2438,11 @@
       's.display.finishToast': 'Eine Meldung zeigen, wenn eine Sitzung endet',
       's.display.finishSound': 'Ton, wenn eine Sitzung endet',
       's.display.approvalSound': 'Ton, wenn eine Berechtigungsanfrage erscheint',
+      's.display.notifySound': 'Ton, wenn eine Benachrichtigung eintrifft',
+      's.display.finishToastSec': 'Wie lange die Fertig-Meldung bleibt (Sekunden)',
+      's.display.finishToastSec.tap': 'Bis zum Antippen',
+      's.r.sound': 'Ton',
+      's.r.soundHint': 'Spielt den Ton auch, wenn der Ton für Benachrichtigungen in den Anzeigeeinstellungen aus ist',
       's.display.finishSoundVolume': 'Lautstärke (% der Medienlautstärke des Telefons)',
       's.display.volumeKeys': 'Lautstärketasten wechseln Seiten',
       's.display.autoBrightness': 'Helligkeit an Umgebung anpassen (Lichtsensor)',
@@ -2417,6 +2451,9 @@
       's.display.unreachableNightDelay': 'Minuten bis der Nachtschirm erscheint',
       's.display.proximityWake': 'Hand in Nähe weckt den Nachtbildschirm',
       's.display.controlsTop': 'Seitenpunkte und die Schaltflächen Erlauben / Ablehnen oben auf dem Bildschirm',
+      's.display.controlsSide': 'Seitenpunkte und die Schaltflächen Erlauben / Ablehnen an einer Seite des Bildschirms',
+      's.display.controlsSide.none': 'Nein',
+      's.display.controlsSideHint': 'Links oder Rechts hat Vorrang vor der Option „oben“. Eine Seitenleiste mit Position „Unten“ wandert auf dieselbe Seite.',
       's.display.pageBar': 'Seitennavigation',
       's.display.pageBar.dots': 'Punkte',
       's.display.pageBar.auto': 'Seitenleiste beim Berühren der Punkte',
@@ -2830,7 +2867,7 @@
       's.discord.screenShare': 'Démarrer et arrêter les partages d\'écran Discord depuis le téléphone',
       's.discord.screenShareHint': 'Demande à Discord l\'autorisation de démarrer des partages d\'écran : Discord vous demande donc d\'autoriser PhoneBox une fois de plus. Tant que la vue de partage est ouverte sur le téléphone, PhoneBox liste les applis qui ont une fenêtre sur cet ordinateur (noms seulement). Discord décide de ce qu\'il peut partager directement ; pour le reste, utilisez son sélecteur sur l\'ordinateur. Nécessite aussi un widget Discord dont le contrôle est activé.',
       's.discord.chat': 'Afficher la discussion Discord et les points de nouveaux messages sur le téléphone (lecture seule)',
-      's.discord.chatHint': 'Envoie au téléphone le texte des salons ouverts dans le widget. Demande à Discord l\'autorisation de lire les messages : Discord vous demande donc d\'autoriser PhoneBox une fois de plus. Le texte reste en mémoire uniquement (jamais dans un fichier ni le journal) et disparaît quand Discord se déconnecte ou quand ceci est désactivé. Si vous refusez, seule la discussion reste désactivée.',
+      's.discord.chatHint': 'Envoie au téléphone le texte des salons ouverts dans le widget Discord — ainsi que, lorsqu\'un widget Vue rapide Discord est affiché, le salon choisi ou votre salon vocal ou appel actif. Demande à Discord l\'autorisation de lire les messages : Discord vous demande donc d\'autoriser PhoneBox une fois de plus. Le texte reste en mémoire uniquement (jamais dans un fichier ni le journal) et disparaît quand Discord se déconnecte ou quand ceci est désactivé. Si vous refusez, seule la discussion reste désactivée.',
       'w.steam.turnOn': 'Connectez Steam dans Paramètres › Général',
       'w.steam.stale': 'Échec de l’actualisation Steam ; anciennes données affichées',
       'w.steam.onlineCount': '{online} en ligne · {total} amis',
@@ -3044,6 +3081,8 @@
       's.display.theme.midnight': 'Bleu nuit',
       's.display.theme.warm': 'Chaud',
       's.display.theme.graphite': 'Graphite',
+      's.display.theme.white': 'Blanc',
+      's.display.eInk': 'Écran E-ink',
       's.display.accent': 'Couleur d\'accent',
       's.display.artTint': 'Teinter l\'arrière-plan avec la pochette d\'album',
       's.display.orientation': 'Orientation',
@@ -3058,6 +3097,11 @@
       's.display.finishToast': 'Afficher un message lorsqu\'une session se termine',
       's.display.finishSound': 'Son lorsqu\'une session se termine',
       's.display.approvalSound': 'Son lorsqu\'une demande d\'autorisation apparaît',
+      's.display.notifySound': 'Son lorsqu\'une notification arrive',
+      's.display.finishToastSec': 'Durée d\'affichage du message de fin (secondes)',
+      's.display.finishToastSec.tap': 'Jusqu\'à un appui',
+      's.r.sound': 'Son',
+      's.r.soundHint': 'Joue le son même si le son des notifications est désactivé dans les réglages d\'affichage',
       's.display.finishSoundVolume': 'Volume sonore (% du volume média du téléphone)',
       's.display.volumeKeys': 'Les touches de volume changent de page',
       's.display.autoBrightness': 'Luminosité automatique (capteur de lumière)',
@@ -3066,6 +3110,9 @@
       's.display.unreachableNightDelay': 'Minutes avant l’apparition de l’écran de nuit',
       's.display.proximityWake': 'Une main près du téléphone réveille l\'écran de nuit',
       's.display.controlsTop': 'Points de page et boutons Autoriser / Refuser en haut de l’écran',
+      's.display.controlsSide': 'Points de page et boutons Autoriser / Refuser sur un côté de l’écran',
+      's.display.controlsSide.none': 'Non',
+      's.display.controlsSideHint': 'Gauche ou droite l’emporte sur l’option « en haut ». Une barre de pages placée en bas passe du même côté.',
       's.display.pageBar': 'Navigation entre les pages',
       's.display.pageBar.dots': 'Points',
       's.display.pageBar.auto': 'Barre de pages quand vous touchez les points',
@@ -3479,7 +3526,7 @@
       's.discord.screenShare': 'Iniciar y detener desde el teléfono las transmisiones de pantalla de Discord',
       's.discord.screenShareHint': 'Pide a Discord permiso para iniciar transmisiones de pantalla, así que Discord te pide aprobar PhoneBox una vez más. Mientras la vista de compartir está abierta en el teléfono, PhoneBox lista las apps con una ventana en este equipo (solo nombres). Discord decide qué puede compartir directamente; para lo demás usa su selector en el equipo. También requiere un widget de Discord con el control activado.',
       's.discord.chat': 'Mostrar el chat de Discord y los puntos de mensajes nuevos en el teléfono (solo lectura)',
-      's.discord.chatHint': 'Envía al teléfono el texto de los canales que abres en el widget. Pide a Discord permiso para leer mensajes, así que Discord te pide aprobar PhoneBox una vez más. El texto solo queda en memoria (nunca en un archivo ni en el registro) y desaparece cuando Discord se desconecta o se desactiva esto. Si no lo apruebas, solo el chat queda desactivado.',
+      's.discord.chatHint': 'Envía al teléfono el texto de los canales que abres en el widget de Discord — y, mientras una vista rápida de Discord esté en pantalla, el chat elegido o tu canal de voz o llamada activos. Pide a Discord permiso para leer mensajes, así que Discord te pide aprobar PhoneBox una vez más. El texto solo queda en memoria (nunca en un archivo ni en el registro) y desaparece cuando Discord se desconecta o se desactiva esto. Si no lo apruebas, solo el chat queda desactivado.',
       'w.steam.turnOn': 'Conecta Steam en Ajustes › General',
       'w.steam.stale': 'Falló la actualización de Steam; se muestran datos anteriores',
       'w.steam.onlineCount': '{online} en línea · {total} amigos',
@@ -3693,6 +3740,8 @@
       's.display.theme.midnight': 'Azul medianoche',
       's.display.theme.warm': 'Cálido',
       's.display.theme.graphite': 'Grafito',
+      's.display.theme.white': 'Blanco',
+      's.display.eInk': 'Pantalla de tinta electrónica',
       's.display.accent': 'Color de acento',
       's.display.artTint': 'Teñir el fondo con la carátula del álbum',
       's.display.orientation': 'Orientación',
@@ -3707,6 +3756,11 @@
       's.display.finishToast': 'Mostrar un mensaje cuando una sesión termina',
       's.display.finishSound': 'Sonido cuando una sesión termina',
       's.display.approvalSound': 'Sonido cuando aparece una solicitud de permiso',
+      's.display.notifySound': 'Sonido cuando llega una notificación',
+      's.display.finishToastSec': 'Cuánto tiempo se queda el mensaje de fin (segundos)',
+      's.display.finishToastSec.tap': 'Hasta tocarlo',
+      's.r.sound': 'Sonido',
+      's.r.soundHint': 'Suena aunque el sonido de las notificaciones esté desactivado en los ajustes de pantalla',
       's.display.finishSoundVolume': 'Volumen de sonido (% del volumen multimedia del teléfono)',
       's.display.volumeKeys': 'Las teclas de volumen cambian de página',
       's.display.autoBrightness': 'Brillo automático (sensor de luz)',
@@ -3715,6 +3769,9 @@
       's.display.unreachableNightDelay': 'Minutos antes de que aparezca la pantalla nocturna',
       's.display.proximityWake': 'Acercar la mano despierta la pantalla nocturna',
       's.display.controlsTop': 'Puntos de página y botones Permitir / Denegar en la parte superior de la pantalla',
+      's.display.controlsSide': 'Puntos de página y botones Permitir / Denegar a un lado de la pantalla',
+      's.display.controlsSide.none': 'No',
+      's.display.controlsSideHint': 'Izquierda o Derecha tiene prioridad sobre la opción de arriba de la pantalla. Una barra de páginas en Abajo pasa al mismo lado.',
       's.display.pageBar': 'Navegación entre páginas',
       's.display.pageBar.dots': 'Puntos',
       's.display.pageBar.auto': 'Barra de páginas al tocar los puntos',
@@ -4128,7 +4185,7 @@
       's.discord.screenShare': 'Avvia e interrompi dal telefono le condivisioni schermo di Discord',
       's.discord.screenShareHint': 'Chiede a Discord il permesso di avviare condivisioni schermo, quindi Discord ti chiede di approvare PhoneBox ancora una volta. Mentre la vista di condivisione è aperta sul telefono, PhoneBox elenca le app con una finestra su questo computer (solo i nomi). Discord decide cosa può condividere direttamente; per il resto usa il suo selettore sul computer. Richiede anche un widget Discord con il controllo attivo.',
       's.discord.chat': 'Mostra la chat di Discord e i punti dei nuovi messaggi sul telefono (sola lettura)',
-      's.discord.chatHint': 'Invia al telefono il testo dei canali aperti nel widget. Chiede a Discord il permesso di leggere i messaggi, quindi Discord ti chiede di approvare PhoneBox ancora una volta. Il testo resta solo in memoria (mai in un file o nel registro) e sparisce quando Discord si disconnette o quando questo è disattivato. Se rifiuti, resta disattivata solo la chat.',
+      's.discord.chatHint': 'Invia al telefono il testo dei canali aperti nel widget Discord — e, mentre una vista rapida di Discord è sullo schermo, la chat scelta o il canale vocale o chiamata attivi. Chiede a Discord il permesso di leggere i messaggi, quindi Discord ti chiede di approvare PhoneBox ancora una volta. Il testo resta solo in memoria (mai in un file o nel registro) e sparisce quando Discord si disconnette o quando questo è disattivato. Se rifiuti, resta disattivata solo la chat.',
       'w.steam.turnOn': 'Collega Steam in Impostazioni › Generali',
       'w.steam.stale': 'Aggiornamento Steam non riuscito; mostro i dati precedenti',
       'w.steam.onlineCount': '{online} online · {total} amici',
@@ -4342,6 +4399,8 @@
       's.display.theme.midnight': 'Blu notte',
       's.display.theme.warm': 'Caldo',
       's.display.theme.graphite': 'Grafite',
+      's.display.theme.white': 'Bianco',
+      's.display.eInk': 'Schermo a inchiostro elettronico',
       's.display.accent': 'Colore accento',
       's.display.artTint': 'Colora lo sfondo con la copertina dell\'album',
       's.display.orientation': 'Orientamento',
@@ -4356,6 +4415,11 @@
       's.display.finishToast': 'Mostra un messaggio al termine di una sessione',
       's.display.finishSound': 'Suono al termine di una sessione',
       's.display.approvalSound': 'Suono quando compare una richiesta di autorizzazione',
+      's.display.notifySound': 'Suono all\'arrivo di una notifica',
+      's.display.finishToastSec': 'Per quanto resta il messaggio di fine (secondi)',
+      's.display.finishToastSec.tap': 'Finché non viene toccato',
+      's.r.sound': 'Suono',
+      's.r.soundHint': 'Suona anche se il suono delle notifiche è disattivato nelle impostazioni dello schermo',
       's.display.finishSoundVolume': 'Volume audio (% del volume multimediale del telefono)',
       's.display.volumeKeys': 'I tasti volume cambiano pagina',
       's.display.autoBrightness': 'Luminosità automatica (sensore luce)',
@@ -4364,6 +4428,9 @@
       's.display.unreachableNightDelay': 'Minuti prima della comparsa della schermata notturna',
       's.display.proximityWake': 'Una mano vicino sveglia lo schermo notte',
       's.display.controlsTop': 'Punti di pagina e pulsanti Consenti / Nega in alto sullo schermo',
+      's.display.controlsSide': 'Punti di pagina e pulsanti Consenti / Nega su un lato dello schermo',
+      's.display.controlsSide.none': 'No',
+      's.display.controlsSideHint': 'Sinistra o destra prevale sull’opzione in alto. Una barra delle pagine in basso passa sullo stesso lato.',
       's.display.pageBar': 'Navigazione tra le pagine',
       's.display.pageBar.dots': 'Punti',
       's.display.pageBar.auto': 'Barra delle pagine quando tocchi i punti',
@@ -4777,7 +4844,7 @@
       's.discord.screenShare': 'Iniciar e parar partilhas de ecrã do Discord a partir do telemóvel',
       's.discord.screenShareHint': 'Pede ao Discord permissão para iniciar partilhas de ecrã, por isso o Discord pede-lhe para aprovar o PhoneBox mais uma vez. Enquanto a vista de partilha está aberta no telemóvel, o PhoneBox lista as apps com uma janela neste computador (só os nomes). O Discord decide o que pode partilhar diretamente; para o resto use o seletor dele no computador. Também precisa de um widget Discord com o controlo ligado.',
       's.discord.chat': 'Mostrar o chat do Discord e os pontos de mensagens novas no telemóvel (só leitura)',
-      's.discord.chatHint': 'Envia para o telemóvel o texto dos canais que abre no widget. Pede ao Discord permissão para ler mensagens, por isso o Discord pede-lhe para aprovar o PhoneBox mais uma vez. O texto fica apenas em memória (nunca num ficheiro nem no registo) e desaparece quando o Discord se desliga ou quando isto é desligado. Se recusar, só o chat fica desligado.',
+      's.discord.chatHint': 'Envia para o telemóvel o texto dos canais que abre no widget Discord — e, enquanto uma vista rápida do Discord estiver no ecrã, o chat escolhido ou o seu canal de voz ou chamada ativos. Pede ao Discord permissão para ler mensagens, por isso o Discord pede-lhe para aprovar o PhoneBox mais uma vez. O texto fica apenas em memória (nunca num ficheiro nem no registo) e desaparece quando o Discord se desliga ou quando isto é desligado. Se recusar, só o chat fica desligado.',
       'w.steam.turnOn': 'Ligue o Steam em Definições › Geral',
       'w.steam.stale': 'Falha ao atualizar o Steam; a mostrar dados antigos',
       'w.steam.onlineCount': '{online} online · {total} amigos',
@@ -4991,6 +5058,8 @@
       's.display.theme.midnight': 'Azul meia-noite',
       's.display.theme.warm': 'Quente',
       's.display.theme.graphite': 'Grafite',
+      's.display.theme.white': 'Branco',
+      's.display.eInk': 'Ecrã de tinta eletrónica',
       's.display.accent': 'Cor de destaque',
       's.display.artTint': 'Colorir o fundo com a capa do álbum',
       's.display.orientation': 'Orientação',
@@ -5005,6 +5074,11 @@
       's.display.finishToast': 'Mostrar uma mensagem quando uma sessão termina',
       's.display.finishSound': 'Som quando uma sessão termina',
       's.display.approvalSound': 'Som quando aparece um pedido de permissão',
+      's.display.notifySound': 'Som quando chega uma notificação',
+      's.display.finishToastSec': 'Quanto tempo fica a mensagem de fim (segundos)',
+      's.display.finishToastSec.tap': 'Até tocar',
+      's.r.sound': 'Som',
+      's.r.soundHint': 'Toca mesmo com o som das notificações desligado nas definições do ecrã',
       's.display.finishSoundVolume': 'Volume de som (% do volume da mídia do telefone)',
       's.display.volumeKeys': 'Teclas de volume mudam de página',
       's.display.autoBrightness': 'Brilho automático (sensor de luz)',
@@ -5013,6 +5087,9 @@
       's.display.unreachableNightDelay': 'Minutos antes de aparecer o ecrã noturno',
       's.display.proximityWake': 'Mão perto acorda o ecrã noturno',
       's.display.controlsTop': 'Pontos de página e botões Permitir / Recusar no topo do ecrã',
+      's.display.controlsSide': 'Pontos de página e botões Permitir / Recusar num lado do ecrã',
+      's.display.controlsSide.none': 'Não',
+      's.display.controlsSideHint': 'Esquerda ou direita prevalece sobre a opção do topo. Uma barra de páginas em baixo passa para o mesmo lado.',
       's.display.pageBar': 'Navegação entre páginas',
       's.display.pageBar.dots': 'Pontos',
       's.display.pageBar.auto': 'Barra de páginas ao tocar nos pontos',
@@ -5451,7 +5528,7 @@
       's.discord.screenShare': 'Iniciar e parar compartilhamentos de tela do Discord pelo celular',
       's.discord.screenShareHint': 'Pede ao Discord permissão para iniciar compartilhamentos de tela, então o Discord pede que você aprove o PhoneBox mais uma vez. Enquanto a visão de compartilhar está aberta no celular, o PhoneBox lista os apps com uma janela neste computador (só os nomes). O Discord decide o que consegue compartilhar diretamente; para o resto use o seletor dele no computador. Também precisa de um widget do Discord com o controle ligado.',
       's.discord.chat': 'Mostrar o chat do Discord e os pontos de mensagens novas no celular (somente leitura)',
-      's.discord.chatHint': 'Envia para o celular o texto dos canais que você abre no widget. Pede ao Discord permissão para ler mensagens, então o Discord pede que você aprove o PhoneBox mais uma vez. O texto fica só na memória (nunca em um arquivo nem no log) e some quando o Discord desconecta ou quando isto é desligado. Se você recusar, só o chat fica desligado.',
+      's.discord.chatHint': 'Envia para o celular o texto dos canais que você abre no widget do Discord — e, enquanto uma visualização rápida do Discord estiver na tela, o chat escolhido ou o seu canal de voz ou chamada ativos. Pede ao Discord permissão para ler mensagens, então o Discord pede que você aprove o PhoneBox mais uma vez. O texto fica só na memória (nunca em um arquivo nem no log) e some quando o Discord desconecta ou quando isto é desligado. Se você recusar, só o chat fica desligado.',
       'w.offline': 'Offline',
       'w.unavailable': 'Indisponível',
       'w.ha.empty': 'Adicione entidades nas configurações do widget, ex.: light.desk',
@@ -5597,6 +5674,8 @@
       's.display.theme.midnight': 'Azul meia-noite',
       's.display.theme.warm': 'Quente',
       's.display.theme.graphite': 'Grafite',
+      's.display.theme.white': 'Branco',
+      's.display.eInk': 'Tela de tinta eletrônica',
       's.display.accent': 'Cor de destaque',
       's.display.artTint': 'Colorir o fundo com a capa do álbum',
       's.display.orientation': 'Orientação',
@@ -5615,6 +5694,9 @@
       's.display.unreachableNightDelay': 'Minutos antes de aparecer a tela noturna',
       's.display.proximityWake': 'Mão por perto acorda a tela noturna',
       's.display.controlsTop': 'Pontos de página e botões Permitir / Recusar no topo da tela',
+      's.display.controlsSide': 'Pontos de página e botões Permitir / Recusar em um lado da tela',
+      's.display.controlsSide.none': 'Não',
+      's.display.controlsSideHint': 'Esquerda ou direita prevalece sobre a opção do topo. Uma barra de páginas embaixo vai para o mesmo lado.',
       's.display.pageBar': 'Navegação entre páginas',
       's.display.pageBar.dots': 'Pontos',
       's.display.pageBar.auto': 'Barra de páginas ao tocar nos pontos',
@@ -6183,6 +6265,11 @@
       's.display.finishToast': 'Mostrar uma mensagem quando uma sessão terminar',
       's.display.finishSound': 'Som quando uma sessão terminar',
       's.display.approvalSound': 'Som quando aparecer um pedido de permissão',
+      's.display.notifySound': 'Som quando chegar uma notificação',
+      's.display.finishToastSec': 'Quanto tempo a mensagem de término fica na tela (segundos)',
+      's.display.finishToastSec.tap': 'Até tocar',
+      's.r.sound': 'Som',
+      's.r.soundHint': 'Toca mesmo com o som das notificações desligado nas configurações de tela',
       's.display.finishSoundVolume': 'Volume do som (% do volume de mídia do telefone)',
       's.cursor.title': 'Sessões do Cursor',
       's.cursor.hint': 'Mostra conversas recentes do agente Cursor no widget de sessões de IA (desativado por padrão). Só o papel da última mensagem é mantido; o texto da conversa nunca é mostrado, armazenado ou enviado. Os nomes de projeto usam o nome da pasta do workspaceStorage do Cursor.',
@@ -6584,7 +6671,7 @@
       's.discord.screenShare': 'Discord-schermdelen starten en stoppen vanaf de telefoon',
       's.discord.screenShareHint': 'Vraagt Discord om toestemming om scherm delen te starten, dus Discord vraagt je PhoneBox nog een keer goed te keuren. Zolang de deelweergave op de telefoon open is, toont PhoneBox de apps met een venster op deze computer (alleen namen). Discord bepaalt wat het direct kan delen; gebruik voor de rest de kiezer op de computer. Heeft ook een Discord-widget met bediening aan nodig.',
       's.discord.chat': 'Discord-chat en stippen voor nieuwe berichten op de telefoon tonen (alleen lezen)',
-      's.discord.chatHint': 'Stuurt de tekst van de kanalen die je in de widget opent naar de telefoon. Vraagt Discord om toestemming om berichten te lezen, dus Discord vraagt je PhoneBox nog een keer goed te keuren. De tekst blijft alleen in het geheugen (nooit in een bestand of het logboek) en is weg als Discord de verbinding verbreekt of dit wordt uitgezet. Weiger je, dan blijft alleen de chat uit.',
+      's.discord.chatHint': 'Stuurt de tekst van de kanalen die je in de Discord-widget opent — en zolang een Discord-snelweergave in beeld is, de gekozen chat of je actieve spraakkanaal of gesprek — naar de telefoon. Vraagt Discord om toestemming om berichten te lezen, dus Discord vraagt je PhoneBox nog een keer goed te keuren. De tekst blijft alleen in het geheugen (nooit in een bestand of het logboek) en is weg als Discord de verbinding verbreekt of dit wordt uitgezet. Weiger je, dan blijft alleen de chat uit.',
       'w.steam.turnOn': 'Verbind Steam via Instellingen › Algemeen',
       'w.steam.stale': 'Steam vernieuwen mislukt; oudere gegevens worden getoond',
       'w.steam.onlineCount': '{online} online · {total} vrienden',
@@ -6798,6 +6885,8 @@
       's.display.theme.midnight': 'Middernachtblauw',
       's.display.theme.warm': 'Warm',
       's.display.theme.graphite': 'Grafiet',
+      's.display.theme.white': 'Wit',
+      's.display.eInk': 'E-inkscherm',
       's.display.accent': 'Accentkleur',
       's.display.artTint': 'Achtergrond kleuren met albumhoes',
       's.display.orientation': 'Oriëntatie',
@@ -6812,6 +6901,11 @@
       's.display.finishToast': 'Melding tonen als een sessie klaar is',
       's.display.finishSound': 'Geluid als een sessie klaar is',
       's.display.approvalSound': 'Geluid als er een toestemmingsvraag verschijnt',
+      's.display.notifySound': 'Geluid als er een melding binnenkomt',
+      's.display.finishToastSec': 'Hoe lang de klaar-melding blijft staan (seconden)',
+      's.display.finishToastSec.tap': 'Tot je erop tikt',
+      's.r.sound': 'Geluid',
+      's.r.soundHint': 'Speelt het geluid ook af als het geluid voor meldingen uit staat in de weergave-instellingen',
       's.display.finishSoundVolume': 'Geluidsvolume (% van het mediavolume van de telefoon)',
       's.display.volumeKeys': 'Volumeknoppen wisselen pagina\'s',
       's.display.autoBrightness': 'Automatische helderheid (lichtsensor)',
@@ -6820,6 +6914,9 @@
       's.display.unreachableNightDelay': 'Minuten voordat het nachtscherm verschijnt',
       's.display.proximityWake': 'Hand nabij wekt het nachtscherm',
       's.display.controlsTop': 'Paginapunten en de knoppen Toestaan / Weigeren boven aan het scherm',
+      's.display.controlsSide': 'Paginapunten en de knoppen Toestaan / Weigeren aan een zijkant van het scherm',
+      's.display.controlsSide.none': 'Nee',
+      's.display.controlsSideHint': 'Links of rechts gaat voor de optie bovenaan het scherm. Een paginabalk onderaan gaat naar dezelfde kant.',
       's.display.pageBar': 'Paginanavigatie',
       's.display.pageBar.dots': 'Puntjes',
       's.display.pageBar.auto': 'Paginabalk als je de puntjes aanraakt',
@@ -7233,7 +7330,7 @@
       's.discord.screenShare': 'Uruchamiaj i zatrzymuj udostępnianie ekranu w Discordzie z telefonu',
       's.discord.screenShareHint': 'Prosi Discorda o pozwolenie na uruchamianie udostępniania ekranu, więc Discord poprosi cię o ponowne zatwierdzenie PhoneBox. Gdy widok udostępniania jest otwarty na telefonie, PhoneBox pokazuje aplikacje z oknem na tym komputerze (tylko nazwy). Discord decyduje, co może udostępnić bezpośrednio; dla reszty użyj jego wyboru na komputerze. Wymaga też widżetu Discord z włączonym sterowaniem.',
       's.discord.chat': 'Pokazuj czat Discorda i kropki nowych wiadomości na telefonie (tylko odczyt)',
-      's.discord.chatHint': 'Wysyła na telefon tekst kanałów otwartych w widżecie. Prosi Discorda o pozwolenie na czytanie wiadomości, więc Discord poprosi cię o ponowne zatwierdzenie PhoneBox. Tekst zostaje tylko w pamięci (nigdy w pliku ani w logu) i znika, gdy Discord się rozłączy lub gdy to wyłączysz. Jeśli odmówisz, wyłączony pozostanie tylko czat.',
+      's.discord.chatHint': 'Wysyła na telefon tekst kanałów otwartych w widżecie Discorda — oraz, gdy na ekranie jest widżet Szybki podgląd Discorda, wybranego czatu albo aktywnego kanału głosowego lub połączenia. Prosi Discorda o pozwolenie na czytanie wiadomości, więc Discord poprosi cię o ponowne zatwierdzenie PhoneBox. Tekst zostaje tylko w pamięci (nigdy w pliku ani w logu) i znika, gdy Discord się rozłączy lub gdy to wyłączysz. Jeśli odmówisz, wyłączony pozostanie tylko czat.',
       'w.steam.turnOn': 'Połącz Steam w Ustawienia › Ogólne',
       'w.steam.stale': 'Odświeżanie Steam nie powiodło się; wyświetlane są starsze dane',
       'w.steam.onlineCount': '{online} online · {total} znajomych',
@@ -7447,6 +7544,8 @@
       's.display.theme.midnight': 'Granatowy',
       's.display.theme.warm': 'Ciepły',
       's.display.theme.graphite': 'Grafitowy',
+      's.display.theme.white': 'Biały',
+      's.display.eInk': 'Ekran z e-papieru',
       's.display.accent': 'Kolor akcentu',
       's.display.artTint': 'Barwienie tła okładką albumu',
       's.display.orientation': 'Orientacja',
@@ -7461,6 +7560,11 @@
       's.display.finishToast': 'Pokaż komunikat po zakończeniu sesji',
       's.display.finishSound': 'Dźwięk po zakończeniu sesji',
       's.display.approvalSound': 'Dźwięk, gdy pojawi się prośba o uprawnienia',
+      's.display.notifySound': 'Dźwięk, gdy nadejdzie powiadomienie',
+      's.display.finishToastSec': 'Jak długo zostaje komunikat o zakończeniu (sekundy)',
+      's.display.finishToastSec.tap': 'Do dotknięcia',
+      's.r.sound': 'Dźwięk',
+      's.r.soundHint': 'Odtwarza dźwięk nawet wtedy, gdy dźwięk powiadomień jest wyłączony w ustawieniach ekranu',
       's.display.finishSoundVolume': 'Głośność dźwięku (% głośności mediów w telefonie)',
       's.display.volumeKeys': 'Klawisze głośności zmieniają strony',
       's.display.autoBrightness': 'Automatyczna jasność (czujnik światła)',
@@ -7469,6 +7573,9 @@
       's.display.unreachableNightDelay': 'Minuty przed pokazaniem ekranu nocnego',
       's.display.proximityWake': 'Ręka blisko telefonu wybudza ekran nocny',
       's.display.controlsTop': 'Kropki stron i przyciski Zezwól / Odmów u góry ekranu',
+      's.display.controlsSide': 'Kropki stron i przyciski Zezwól / Odmów z boku ekranu',
+      's.display.controlsSide.none': 'Nie',
+      's.display.controlsSideHint': 'Lewa lub prawa strona ma pierwszeństwo przed opcją u góry. Pasek stron ustawiony na dole przechodzi na tę samą stronę.',
       's.display.pageBar': 'Nawigacja między stronami',
       's.display.pageBar.dots': 'Kropki',
       's.display.pageBar.auto': 'Pasek stron po dotknięciu kropek',
@@ -7882,7 +7989,7 @@
       's.discord.screenShare': 'Запускать и останавливать демонстрацию экрана Discord с телефона',
       's.discord.screenShareHint': 'Запрашивает у Discord разрешение запускать демонстрацию экрана, поэтому Discord попросит ещё раз подтвердить PhoneBox. Пока на телефоне открыт экран демонстрации, PhoneBox показывает приложения с окнами на этом компьютере (только названия). Discord сам решает, что может показать напрямую; для остального используйте его выбор на компьютере. Также нужен виджет Discord с включённым управлением.',
       's.discord.chat': 'Показывать чат Discord и точки новых сообщений на телефоне (только чтение)',
-      's.discord.chatHint': 'Отправляет на телефон текст каналов, открытых в виджете. Запрашивает у Discord разрешение читать сообщения, поэтому Discord попросит ещё раз подтвердить PhoneBox. Текст хранится только в памяти (никогда в файле или журнале) и исчезает, когда Discord отключается или это выключено. Если отказаться, выключенным останется только чат.',
+      's.discord.chatHint': 'Отправляет на телефон текст каналов, открытых в виджете Discord, — а пока на экране есть виджет быстрого просмотра Discord, выбранного чата или активного голосового канала либо звонка. Запрашивает у Discord разрешение на чтение сообщений, поэтому Discord попросит ещё раз подтвердить PhoneBox. Текст хранится только в памяти (никогда не пишется в файл или журнал) и исчезает при отключении Discord или выключении этой опции. Если отказаться, выключенным останется только чат.',
       'w.steam.turnOn': 'Подключите Steam в Настройки › Общие',
       'w.steam.stale': 'Не удалось обновить Steam; показаны старые данные',
       'w.steam.onlineCount': '{online} в сети · друзей: {total}',
@@ -8096,6 +8203,8 @@
       's.display.theme.midnight': 'Полуночный синий',
       's.display.theme.warm': 'Тёплая',
       's.display.theme.graphite': 'Графит',
+      's.display.theme.white': 'Белая',
+      's.display.eInk': 'Экран с электронными чернилами',
       's.display.accent': 'Цвет акцента',
       's.display.artTint': 'Окрашивать фон в цвет обложки альбома',
       's.display.orientation': 'Ориентация',
@@ -8110,6 +8219,11 @@
       's.display.finishToast': 'Показывать сообщение при завершении сессии',
       's.display.finishSound': 'Звук при завершении сессии',
       's.display.approvalSound': 'Звук при появлении запроса разрешения',
+      's.display.notifySound': 'Звук при получении уведомления',
+      's.display.finishToastSec': 'Сколько держится сообщение о завершении (секунды)',
+      's.display.finishToastSec.tap': 'До нажатия',
+      's.r.sound': 'Звук',
+      's.r.soundHint': 'Звучит, даже если звук уведомлений выключен в настройках экрана',
       's.display.finishSoundVolume': 'Громкость звука (% от громкости медиа телефона)',
       's.display.volumeKeys': 'Кнопки громкости переключают страницы',
       's.display.autoBrightness': 'Автояркость (датчик освещённости)',
@@ -8118,6 +8232,9 @@
       's.display.unreachableNightDelay': 'Минут до появления ночного экрана',
       's.display.proximityWake': 'Пробуждать ночной экран взмахом руки',
       's.display.controlsTop': 'Точки страниц и кнопки «Разрешить» / «Отклонить» вверху экрана',
+      's.display.controlsSide': 'Точки страниц и кнопки «Разрешить» / «Отклонить» сбоку экрана',
+      's.display.controlsSide.none': 'Нет',
+      's.display.controlsSideHint': 'Слева или справа важнее параметра «вверху». Панель страниц, расположенная внизу, переходит на ту же сторону.',
       's.display.pageBar': 'Переход между страницами',
       's.display.pageBar.dots': 'Точки',
       's.display.pageBar.auto': 'Панель страниц при касании точек',
@@ -8546,7 +8663,7 @@
       's.discord.screenShare': 'Έναρξη και διακοπή κοινής χρήσης οθόνης Discord από το τηλέφωνο',
       's.discord.screenShareHint': 'Ζητά από το Discord άδεια να ξεκινά κοινή χρήση οθόνης, οπότε το Discord σου ζητά να εγκρίνεις ξανά το PhoneBox. Όσο η προβολή κοινής χρήσης είναι ανοιχτή στο τηλέφωνο, το PhoneBox δείχνει τις εφαρμογές με παράθυρο σε αυτόν τον υπολογιστή (μόνο ονόματα). Το Discord αποφασίζει τι μπορεί να μοιραστεί απευθείας· για τα υπόλοιπα χρησιμοποίησε την επιλογή του στον υπολογιστή. Χρειάζεται και ένα widget Discord με ενεργό τον έλεγχο.',
       's.discord.chat': 'Εμφάνιση της συνομιλίας Discord και τελειών νέων μηνυμάτων στο τηλέφωνο (μόνο ανάγνωση)',
-      's.discord.chatHint': 'Στέλνει στο τηλέφωνο το κείμενο των καναλιών που ανοίγεις στο widget. Ζητά από το Discord άδεια ανάγνωσης μηνυμάτων, οπότε το Discord σου ζητά να εγκρίνεις ξανά το PhoneBox. Το κείμενο μένει μόνο στη μνήμη (ποτέ σε αρχείο ή στο αρχείο καταγραφής) και χάνεται όταν το Discord αποσυνδεθεί ή όταν αυτό απενεργοποιηθεί. Αν αρνηθείς, μένει ανενεργή μόνο η συνομιλία.',
+      's.discord.chatHint': 'Στέλνει στο τηλέφωνο το κείμενο των καναλιών που ανοίγετε στο γραφικό στοιχείο Discord — καθώς και, όσο εμφανίζεται η Γρήγορη προβολή Discord, της επιλεγμένης συνομιλίας ή του ενεργού φωνητικού καναλιού ή κλήσης σας. Ζητά από το Discord άδεια ανάγνωσης μηνυμάτων, οπότε το Discord θα σας ζητήσει να εγκρίνετε το PhoneBox άλλη μία φορά. Το κείμενο μένει μόνο στη μνήμη (ποτέ σε αρχείο ή αρχείο καταγραφής) και διαγράφεται όταν το Discord αποσυνδεθεί ή αυτό απενεργοποιηθεί. Αν αρνηθείτε, κλειστή μένει μόνο η συνομιλία.',
       'w.steam.turnOn': 'Ενεργοποίησε το Steam στις Ρυθμίσεις › Γενικά',
       'w.steam.stale': 'Αποτυχία ενημέρωσης Steam· εμφανίζονται παλαιότερα δεδομένα',
       'w.steam.onlineCount': '{online} σε σύνδεση · {total} φίλοι',
@@ -8759,6 +8876,8 @@
       's.display.theme.midnight': 'Μπλε της νύχτας',
       's.display.theme.warm': 'Ζεστό',
       's.display.theme.graphite': 'Γραφίτης',
+      's.display.theme.white': 'Λευκό',
+      's.display.eInk': 'Οθόνη ηλεκτρονικού μελανιού',
       's.display.accent': 'Χρώμα έμφασης',
       's.display.artTint': 'Χρωμάτισε το φόντο με το εξώφυλλο του άλμπουμ',
       's.display.orientation': 'Προσανατολισμός',
@@ -8773,6 +8892,11 @@
       's.display.finishToast': 'Εμφάνιση μηνύματος όταν τελειώνει μια συνεδρία',
       's.display.finishSound': 'Ήχος όταν τελειώνει μια συνεδρία',
       's.display.approvalSound': 'Ήχος όταν εμφανίζεται αίτημα άδειας',
+      's.display.notifySound': 'Ήχος όταν φτάνει μια ειδοποίηση',
+      's.display.finishToastSec': 'Πόσο μένει το μήνυμα ολοκλήρωσης (δευτερόλεπτα)',
+      's.display.finishToastSec.tap': 'Μέχρι να το πατήσετε',
+      's.r.sound': 'Ήχος',
+      's.r.soundHint': 'Παίζει τον ήχο ακόμη κι αν ο ήχος ειδοποιήσεων είναι κλειστός στις ρυθμίσεις οθόνης',
       's.display.finishSoundVolume': 'Ένταση ήχου (% της έντασης πολυμέσων του τηλεφώνου)',
       's.display.volumeKeys': 'Αλλαγή σελίδας με τα πλήκτρα έντασης του τηλεφώνου',
       's.display.autoBrightness': 'Η φωτεινότητα προσαρμόζεται στο φως του δωματίου (αισθητήρας φωτός)',
@@ -8781,6 +8905,9 @@
       's.display.unreachableNightDelay': 'Λεπτά πριν εμφανιστεί η νυχτερινή οθόνη',
       's.display.proximityWake': 'Η νυχτερινή οθόνη ξυπνά όταν πλησιάζεις το χέρι σου στο τηλέφωνο',
       's.display.controlsTop': 'Τελείες σελίδων και κουμπιά Αποδοχή / Απόρριψη στο επάνω μέρος της οθόνης',
+      's.display.controlsSide': 'Τελείες σελίδων και κουμπιά Αποδοχή / Απόρριψη στο πλάι της οθόνης',
+      's.display.controlsSide.none': 'Όχι',
+      's.display.controlsSideHint': 'Το αριστερά ή δεξιά υπερισχύει της επιλογής για επάνω. Μια γραμμή σελίδων στο κάτω μέρος πηγαίνει στην ίδια πλευρά.',
       's.display.pageBar': 'Πλοήγηση σελίδων',
       's.display.pageBar.dots': 'Τελείες',
       's.display.pageBar.auto': 'Γραμμή σελίδων όταν αγγίζεις τις τελείες',
@@ -8812,6 +8939,12 @@
       's.pageSwitch.minDwell': 'Ελάχιστο διάστημα (δευτερόλεπτα ανάμεσα σε δύο αυτόματες αλλαγές)',
       's.pageSwitch.holdMax': 'Ένας κανόνας κρατά τη σελίδα του για το πολύ (λεπτά, 0 = όσο ισχύει)',
       's.pageSwitch.holdMaxHint': 'Μετά ο πίνακας επιστρέφει στην αρχική σελίδα, αν δεν τον αγγίξει κανείς.',
+      's.pageSwitch.rotation': 'Αυτόματη εναλλαγή σελίδων',
+      's.pageSwitch.rotationHint': 'Περνά από τις ενεργές σελίδες κάθε λίγα δευτερόλεπτα. Ένας κανόνας που κρατά τη σελίδα του εξακολουθεί να υπερισχύει όσο ισχύει, και το τηλέφωνο περιμένει μέχρι να σταματήσετε να το αγγίζετε. Όσο εναλλάσσει, ο πίνακας μένει στις σελίδες του αντί να επιστρέφει στην αρχική.',
+      's.pageSwitch.rotationSec': 'Εναλλαγή κάθε (δευτερόλεπτα, ελάχιστο 5)',
+      's.pageSwitch.rotationSecHint': 'Κάτω από το «Ελάχιστο διάστημα (δευτερόλεπτα ανάμεσα σε δύο αυτόματες αλλαγές)» ο ρυθμός ορίζεται από το τηλέφωνο.',
+      's.pageSwitch.rotationPages': 'Σελίδες στην εναλλαγή',
+      's.pageSwitch.rotationPagesHint': 'Μόνο αυτές οι σελίδες αλλάζουν μόνες τους· οι υπόλοιπες απέχουν ένα σάρωμα. Επιλέξτε τες όλες για εναλλαγή σε κάθε ενεργή σελίδα.',
       's.kiosk.title': 'Kiosk',
       's.kiosk.lead': 'Κράτα τον πίνακα μόνιμα στην οθόνη του τηλεφώνου. Καμία από τις δύο επιλογές δεν χρειάζεται root.',
       's.battery.title': 'Φροντίδα μπαταρίας',
@@ -8926,6 +9059,7 @@
       'w.pressToResume': 'Πάτα ▶ για συνέχεια',
       'w.startOnPc': 'Βάλε κάτι να παίζει στο PC',
       's.js.keepOnePage': 'Τουλάχιστον μία σελίδα πρέπει να μείνει ενεργή',
+      's.js.keepTwoRotation': 'Κρατήστε τουλάχιστον δύο σελίδες στην εναλλαγή',
       's.js.saveFirstForId': 'Αποθήκευσε πρώτα, ώστε η σελίδα να πάρει id',
       's.js.noFreeSpace': 'Δεν υπάρχει ελεύθερος χώρος σε αυτή τη σελίδα — ελευθέρωσε πρώτα λίγο χώρο',
       's.js.doesNotFit': 'Δεν χωράει εκεί',
@@ -9394,17 +9528,23 @@
     },
     vi: {
       's.idx.nav': 'Cài đặt',
+      's.idx.filter': 'Lọc cài đặt',
+      's.idx.empty': 'Không có cài đặt nào khớp',
+      's.idx.clear': 'Xóa',
+      's.idx.on': 'Bật',
+      's.idx.off': 'Tắt',
+      's.idx.unset': 'Chưa đặt',
       's.phoneMic.title': 'Mic điện thoại',
       's.phoneMic.enable': 'Dùng micro của điện thoại làm micro cho máy tính',
-      's.phoneMic.hint': 'Tiếng từ mic điện thoại được phát vào một cáp ảo như VB-CABLE; các ứng dụng chọn đầu kia của cáp (CABLE Output) làm micro. Nút Cài đặt kiểm tra cáp ảo, tải scrcpy-server 5.0.1 từ GitHub nếu chưa có, rồi bật mic. Điện thoại phải cắm qua USB. Thêm tùy chọn: Nâng cao › JSON (phoneMic).',
+      's.phoneMic.hint': 'Tiếng từ mic điện thoại được phát vào một cáp ảo như VB-CABLE; các ứng dụng chọn đầu kia của cáp (CABLE Output) làm micro. Nút Cài đặt kiểm tra cáp ảo, tải scrcpy-server 5.0.1 từ GitHub nếu chưa có, rồi bật mic. Điện thoại phải cắm qua USB. Tùy chọn khác: Nâng cao › JSON (phoneMic).',
       's.phoneMic.setup': 'Cài đặt',
       's.phoneMic.settingUp': 'Đang cài đặt…',
       's.phoneMic.saveFirst': 'Hãy lưu hoặc hoàn tác các thay đổi khác trước, rồi bấm Cài đặt.',
-      's.phoneMic.setupFailed': 'Không kết nối được agent.',
+      's.phoneMic.setupFailed': 'Không kết nối được Agent.',
       's.phoneMic.startMuted': 'Khởi động ở chế độ tắt tiếng',
       's.phoneMic.toggle': 'Tắt / bật tiếng',
       's.phoneMic.muteNote': 'Tắt tiếng chỉ làm im lặng mic trên máy tính này; khi mic điện thoại còn bật, điện thoại vẫn tiếp tục thu âm. Hãy tắt mic để dừng thu âm.',
-      's.phoneMic.reconnects': 'đã nối lại {n} lần, lần gần nhất {ms} ms',
+      's.phoneMic.reconnects': 'đã nối lại {n} lần, lần gần nhất mất {ms} ms',
       'lang.auto': 'Theo hệ thống',
       'lang.label': 'Ngôn ngữ',
 
@@ -9511,7 +9651,7 @@
       'w.lyrics.title': 'Lời bài hát đồng bộ',
       'w.lyrics.idle': 'Không có gì đang phát',
       'w.lyrics.loading': 'Đang tìm lời bài hát…',
-      'w.lyrics.off': 'Bật “Tra lời bài hát trên LRCLIB” trong tùy chọn của widget này',
+      'w.lyrics.off': 'Bật “Tra cứu lời bài hát trên LRCLIB” trong tùy chọn của widget này',
       'w.lyrics.error': 'Hiện không lấy được lời bài hát',
       'w.lyrics.notFound': 'Không tìm thấy lời cho bài hát này',
       'w.lyrics.instrumental': 'Nhạc không lời',
@@ -9575,7 +9715,7 @@
       'w.camera.busy': 'Quá nhiều camera cùng lúc',
       'w.camera.save': 'Hãy lưu trang này để xem camera',
       'w.spectrum.waiting': 'Đang chờ âm thanh từ máy tính…',
-      'w.spectrum.unavailable': 'Không thể thu âm thanh máy tính (Windows, hoặc Linux đã bật mức âm thanh)',
+      'w.spectrum.unavailable': 'Không thể thu âm thanh máy tính (Windows, hoặc Linux đã bật “Show sound levels on Linux”)',
       'w.spectrum.save': 'Lưu trang này để xem âm thanh máy tính',
       's.photos.title': 'Khung ảnh',
       's.photos.hint': 'Dành cho widget Khung ảnh: một thư mục ảnh trên máy tính này. Thư mục OneDrive, Dropbox hoặc iCloud đã đồng bộ cũng dùng được; ảnh chỉ nằm trên đám mây sẽ bị bỏ qua. Trên Windows và macOS, ảnh lớn được thu nhỏ tại đây trước khi gửi tới điện thoại, và đường dẫn luôn ở trên máy tính này.',
@@ -9632,7 +9772,7 @@
       's.feeds.skippedLimitToast': ' · {count} bị bỏ qua (tối đa {max})',
       's.feeds.limitReached': 'Danh sách nguồn cấp đã đầy (tối đa {max} nguồn cấp)',
       's.camera.title': 'Camera',
-      's.camera.hint': 'Camera IP cho widget Camera: một tên và địa chỉ RTSP của camera (rtsp://người_dùng:mật_khẩu@địa_chỉ:554/…, xem trong hướng dẫn hoặc ứng dụng của camera). Máy tính này chỉ lấy hình từ camera bằng ffmpeg khi có widget Camera đang hiển thị nó, và gửi cho điện thoại vài hình mỗi giây. Địa chỉ được giữ trên máy tính này, nhưng khi camera đang chạy thì có thể thấy trong danh sách tiến trình.',
+      's.camera.hint': 'Camera IP cho widget Camera: một tên và địa chỉ RTSP của camera (rtsp://user:password@address:554/…, xem trong hướng dẫn hoặc ứng dụng của camera). Máy tính này chỉ lấy hình từ camera bằng ffmpeg khi có widget Camera đang hiển thị nó, và gửi cho điện thoại vài hình mỗi giây (đặt cạnh mỗi camera). Địa chỉ được giữ trên máy tính này, nhưng khi camera đang chạy thì có thể thấy trong danh sách tiến trình.',
       's.camera.add': '＋ Thêm camera',
       's.camera.ffmpeg': 'ffmpeg (đường dẫn đầy đủ; để trống = tìm trong PATH)',
       's.camera.name': 'Tên, ví dụ Cửa trước',
@@ -9695,11 +9835,11 @@
       's.discord.clientId': 'Client ID',
       's.discord.clientSecret': 'Client secret',
       's.discord.allowControl': 'Cho phép phím tắt và widget tự tạo điều khiển Discord, không cần widget Discord',
-      's.discord.allowControlHint': 'Dành cho các thao tác /api/discord của agent: tắt mic, tắt âm thanh, chế độ đầu vào, rời và tham gia. Tắt: chỉ hoạt động khi có widget Discord bật quyền điều khiển trên một trang đang bật. Bật: hoạt động không cần widget. Trong cả hai trường hợp, mọi thứ gọi được agent đều dùng được, không chỉ widget: điện thoại đã ghép nối (USB hoặc Wi-Fi) và các chương trình trên máy tính này.',
+      's.discord.allowControlHint': 'Dành cho các thao tác /api/discord của Agent: tắt mic, tắt âm thanh, chế độ đầu vào, rời và tham gia. Tắt: chỉ hoạt động khi có widget Discord bật quyền điều khiển trên một trang đang bật. Bật: hoạt động không cần widget. Trong cả hai trường hợp, mọi thứ gọi được Agent đều dùng được, không chỉ widget: điện thoại đã ghép nối (USB hoặc Wi-Fi) và các chương trình trên máy tính này.',
       's.discord.screenShare': 'Bắt đầu và dừng chia sẻ màn hình Discord từ điện thoại',
       's.discord.screenShareHint': 'Xin Discord quyền bắt đầu chia sẻ màn hình, nên Discord sẽ yêu cầu bạn chấp thuận PhoneBox thêm một lần. Khi màn hình chia sẻ đang mở trên điện thoại, PhoneBox liệt kê các ứng dụng có cửa sổ trên máy tính này (chỉ tên). Discord quyết định những gì nó chia sẻ trực tiếp được; với thứ khác hãy dùng bộ chọn của nó trên máy tính. Cũng cần một widget Discord đã bật điều khiển.',
       's.discord.chat': 'Hiện trò chuyện Discord và chấm tin nhắn mới trên điện thoại (chỉ đọc)',
-      's.discord.chatHint': 'Gửi văn bản của các kênh bạn mở trong widget đến điện thoại. Xin Discord quyền đọc tin nhắn, nên Discord sẽ yêu cầu bạn chấp thuận PhoneBox thêm một lần. Văn bản chỉ nằm trong bộ nhớ (không bao giờ trong tệp hay nhật ký) và mất đi khi Discord ngắt kết nối hoặc khi tắt mục này. Nếu bạn từ chối, chỉ phần trò chuyện vẫn tắt.',
+      's.discord.chatHint': 'Gửi nội dung các kênh bạn mở trong widget Discord — và khi widget Xem nhanh Discord đang hiển thị trên màn hình, đoạn trò chuyện đã chọn hoặc kênh thoại hay cuộc gọi đang hoạt động của bạn — sang điện thoại. Yêu cầu Discord cấp quyền đọc tin nhắn, nên Discord sẽ hỏi bạn phê duyệt PhoneBox thêm một lần nữa. Nội dung chỉ nằm trong bộ nhớ (không bao giờ lưu vào tệp hay nhật ký) và biến mất khi Discord ngắt kết nối hoặc tắt tùy chọn này. Nếu từ chối, chỉ phần trò chuyện bị tắt.',
       'w.steam.turnOn': 'Bật Steam trong Cài đặt › Chung',
       'w.steam.stale': 'Không thể làm mới Steam; đang hiển thị dữ liệu cũ',
       'w.steam.onlineCount': '{online} đang trực tuyến · {total} bạn bè',
@@ -9741,7 +9881,7 @@
       'w.steam.title': 'Steam',
       'w.steam.user': 'người dùng Steam',
       's.steam.title': 'Steam',
-      's.steam.enable': 'Kết nối Steam (cho tiện ích bạn bè Steam)',
+      's.steam.enable': 'Kết nối Steam (cho widget bạn bè Steam)',
       's.steam.hint': 'Tạo khóa Web API người dùng tại steamcommunity.com/dev/apikey và nhập SteamID64 hoặc URL hồ sơ. Tên hồ sơ tùy chỉnh được phân giải khi lưu; chỉ SteamID64 được lưu lại. GetFriendList cần danh sách bạn bè hiển thị với khóa API này; hãy công khai chi tiết trò chơi để hiển thị game. Khóa chỉ nằm trên máy tính này. Hướng dẫn từng bước: docs/STEAM.md.',
       's.steam.id': 'SteamID64 hoặc URL hồ sơ',
       's.steam.key': 'Khóa Web API người dùng',
@@ -9791,7 +9931,7 @@
       'w.processes': 'Tiến trình',
       'w.memory': 'Bộ nhớ',
       'w.noOpenSessions': 'Không có phiên nào đang mở',
-      'w.noAiSessions': 'Không có phiên Claude Code / Codex / Cursor / OpenCode / Antigravity nào đang mở',
+      'w.noAiSessions': 'Không có phiên Claude Code / Codex / Grok / Cursor / OpenCode / Antigravity nào đang mở',
       'w.note.cancel': 'Hủy',
       'w.note.save': 'Lưu',
       'w.note.failed': 'Không lưu được',
@@ -9823,6 +9963,12 @@
       's.nav.webhooks': 'Webhook',
       's.nav.general': 'Chung',
       's.nav.advanced': 'Nâng cao',
+      's.area.layout': 'Bố cục',
+      's.area.data': 'Widget & dữ liệu',
+      's.area.connections': 'Kết nối',
+      's.area.device': 'Thiết bị',
+      's.area.ai': 'Tác nhân AI',
+      's.area.system': 'Hệ thống',
       's.pages.lead': 'Mỗi trang là một lưới widget 12 × 6. Chọn một trang ở bên trái, sắp xếp các widget của nó trên chiếc điện thoại bên dưới và đặt tùy chọn cho chúng. Kéo các trang để sắp xếp lại; trang đầu tiên là trang chủ mà bảng điều khiển quay về khi không hoạt động. Trên điện thoại, vuốt, dùng phím âm lượng, hoặc chạm vào một chấm để đến trang của nó (hoặc trượt ngón tay dọc các chấm để chọn một trang); chạm vào chấm hiện tại hoặc nút lưới cạnh các chấm, hoặc nhấn giữ một chỗ trống trên trang, để xem tổng quan tất cả các trang.',
       's.pages.layout': 'Bố cục',
       's.pages.livePreview': 'Xem trước trực tiếp',
@@ -9848,7 +9994,7 @@
       's.gpu.nvidiaSmiHint': "Tắt mục này nếu màn hình tối đen trong chốc lát khi PhoneBox đang chạy. Khi đó nvidia-smi không bao giờ được khởi động, và LibreHardwareMonitor (hoặc Windows) cung cấp số liệu GPU.",
       's.devBatteries.title': "Pin thiết bị",
       's.devBatteries.corsair': "Đọc pin của thiết bị Corsair",
-      's.devBatteries.corsairHint': "Hiển thị tai nghe, chuột và bàn phím không dây Corsair trên tiện ích Pin thiết bị (tắt theo mặc định). Khi đó PhoneBox hỏi bộ thu USB, hoặc thiết bị đang cắm dây, về mức pin và trạng thái sạc. Không có gì bị thay đổi trên thiết bị và iCUE vẫn hoạt động.",
+      's.devBatteries.corsairHint': "Hiển thị tai nghe, chuột và bàn phím không dây Corsair trên widget Pin thiết bị (tắt theo mặc định). Khi đó PhoneBox hỏi bộ thu USB, hoặc thiết bị đang cắm dây, về mức pin và trạng thái sạc. Không có gì bị thay đổi trên thiết bị và iCUE vẫn hoạt động.",
       's.lhm.port': 'Cổng',
       's.pages.screenHidden': '{n} widget nằm trên các hàng mà màn hình này không hiển thị.',
       's.display.tabletRows': 'Thêm hàng trên máy tính bảng',
@@ -9882,6 +10028,28 @@
       's.ha.title': 'Home Assistant',
       's.ha.address': 'Địa chỉ',
       's.ha.token': 'Token truy cập dài hạn',
+      's.mqtt.actions': 'Hành động',
+      's.mqtt.actionId': 'ID',
+      's.mqtt.actionName': 'Tên',
+      's.mqtt.actionKind': 'Loại',
+      's.mqtt.kindButton': 'Nút',
+      's.mqtt.kindSlider': 'Thanh trượt',
+      's.mqtt.payload': 'Tin nhắn',
+      's.mqtt.qos': 'QoS',
+      's.mqtt.retain': 'Giữ lại (retain)',
+      's.mqtt.askFirst': 'Hỏi trước',
+      's.mqtt.topic': 'Topic',
+      's.mqtt.key': 'Khóa',
+      's.mqtt.field': 'Trường JSON (tùy chọn)',
+      's.mqtt.unit': 'Đơn vị',
+      's.mqtt.wsPath': 'Đường dẫn WebSocket',
+      's.mqtt.user': 'Tên người dùng',
+      's.mqtt.removePassword': 'Xóa mật khẩu đã lưu',
+      's.mqtt.keepAlive': 'Keep-alive (giây)',
+      's.mqtt.clean': 'Phiên sạch (clean session)',
+      's.mqtt.tls': 'Dùng TLS',
+      's.mqtt.ca': 'Tệp chứng chỉ CA',
+      's.mqtt.pin': 'hoặc dấu vân tay chứng chỉ (SHA-256)',
       's.ha.pickIcon': 'Chọn biểu tượng',
       's.ha.close': 'Đóng',
       's.ha.iconTitle': 'Chọn một biểu tượng',
@@ -9913,6 +10081,8 @@
       's.display.theme.midnight': 'Xanh nửa đêm',
       's.display.theme.warm': 'Ấm',
       's.display.theme.graphite': 'Than chì',
+      's.display.theme.white': 'Trắng',
+      's.display.eInk': 'Màn hình mực điện tử',
       's.display.accent': 'Màu nhấn',
       's.display.artTint': 'Nhuộm nền theo bìa album',
       's.display.orientation': 'Hướng màn hình',
@@ -9927,14 +10097,22 @@
       's.display.finishToast': 'Hiện thông báo khi một phiên kết thúc',
       's.display.finishSound': 'Âm thanh khi một phiên kết thúc',
       's.display.approvalSound': 'Âm thanh khi có yêu cầu cấp quyền',
+      's.display.notifySound': 'Âm thanh khi có thông báo đến',
+      's.display.finishToastSec': 'Thông báo kết thúc hiển thị trong bao lâu (giây)',
+      's.display.finishToastSec.tap': 'Đến khi chạm vào',
+      's.r.sound': 'Âm thanh',
+      's.r.soundHint': 'Phát âm thanh ngay cả khi âm thanh thông báo đang tắt trong cài đặt hiển thị',
       's.display.finishSoundVolume': 'Âm lượng (% âm lượng đa phương tiện của điện thoại)',
       's.display.volumeKeys': 'Phím âm lượng của điện thoại chuyển trang',
       's.display.autoBrightness': 'Độ sáng theo phòng (cảm biến ánh sáng)',
       's.display.nightWhenDark': 'Hiện màn hình ban đêm mỗi khi phòng tối',
-      's.display.nightWhenUnreachable': 'Hiện màn hình ban đêm khi máy tính không thể truy cập',
+      's.display.nightWhenUnreachable': 'Hiện màn hình ban đêm khi không kết nối được với máy tính',
       's.display.unreachableNightDelay': 'Số phút trước khi màn hình ban đêm hiện ra',
       's.display.proximityWake': 'Đưa tay gần điện thoại để đánh thức màn hình ban đêm',
       's.display.controlsTop': 'Chấm trang và nút Cho phép / Từ chối ở phía trên màn hình',
+      's.display.controlsSide': 'Chấm trang và nút Cho phép / Từ chối ở một bên màn hình',
+      's.display.controlsSide.none': 'Không',
+      's.display.controlsSideHint': 'Trái hoặc Phải được ưu tiên hơn tùy chọn ở phía trên. Thanh trang đặt ở dưới sẽ chuyển sang cùng bên.',
       's.display.pageBar': 'Điều hướng trang',
       's.display.pageBar.dots': 'Chấm',
       's.display.pageBar.auto': 'Thanh trang khi chạm vào các chấm',
@@ -9966,17 +10144,25 @@
       's.pageSwitch.minDwell': 'Ít nhất (số giây giữa hai lần tự chuyển)',
       's.pageSwitch.holdMax': 'Một quy tắc giữ trang của nó tối đa (số phút, 0 = trong suốt thời gian nó diễn ra)',
       's.pageSwitch.holdMaxHint': 'Sau đó bảng điều khiển quay về trang chủ khi không ai chạm vào.',
+      's.pageSwitch.rotation': 'Tự động chuyển trang',
+      's.pageSwitch.rotationHint': 'Lần lượt qua các trang đang bật sau mỗi vài giây. Quy tắc đang giữ trang của nó vẫn được ưu tiên khi còn hiệu lực, và điện thoại vẫn đợi cho đến khi bạn ngừng chạm. Khi đang xoay vòng, bảng điều khiển ở lại các trang của nó thay vì quay về trang chủ.',
+      's.pageSwitch.rotationSec': 'Chuyển mỗi (giây, tối thiểu 5)',
+      's.pageSwitch.rotationSecHint': 'Dưới mức “Ít nhất (số giây giữa hai lần tự chuyển)” thì điện thoại sẽ tự giãn nhịp.',
+      's.pageSwitch.rotationPages': 'Các trang trong vòng xoay',
+      's.pageSwitch.rotationPagesHint': 'Chỉ các trang này tự chuyển; các trang còn lại cách một thao tác vuốt. Chọn tất cả để xoay qua mọi trang đang bật.',
       's.kiosk.title': 'Kiosk',
       's.kiosk.lead': 'Giữ điện thoại ở bảng điều khiển. Cả hai đều không cần root.',
       's.battery.title': 'Chăm sóc pin',
-      's.battery.method': 'Cách ngắt nguồn điện',
+      's.battery.method': 'Bật/tắt nguồn điện bằng',
       's.battery.methodHa': 'một công tắc Home Assistant (ổ cắm thông minh)',
       's.battery.methodShortcuts': 'hai shortcut (bật / tắt nguồn)',
-      's.battery.entity': 'Entity của công tắc',
+      's.battery.entity': 'Thực thể của công tắc',
       's.cursor.title': 'Phiên Cursor',
       's.cursor.hint': 'Hiện các cuộc trò chuyện agent Cursor gần đây trên widget phiên AI (tắt mặc định). Chỉ giữ vai trò của tin nhắn cuối; nội dung chat không bao giờ được hiện, lưu hoặc gửi đi. Tên dự án dùng tên thư mục từ workspaceStorage của Cursor.',
       's.cursor.sessions': 'Hiện phiên Cursor',
       's.antigravity.title': 'Phiên Antigravity',
+      's.llamaswap.title': 'Thống kê llama-swap',
+      's.llamaswap.refresh': 'Làm mới mỗi (giây)',
       's.antigravity.hint': 'Hiện các cuộc trò chuyện Antigravity gần đây trên widget phiên AI (tắt mặc định). Chỉ giữ siêu dữ liệu bước và bộ đếm token; nội dung câu lệnh, phản hồi và tham số công cụ không bao giờ được hiện, lưu hoặc gửi đi.',
       's.antigravity.sessions': 'Hiện phiên Antigravity',
       's.antigravity.shareSessionTitles': 'Hiện tiêu đề trò chuyện Antigravity trên điện thoại (Antigravity tạo tiêu đề từ cuộc trò chuyện)',
@@ -9985,7 +10171,7 @@
       's.pi.sessions': 'Hiện phiên Pi',
       's.pi.shareSessionTitles': 'Hiện tiêu đề phiên Pi trên điện thoại (Pi tạo tiêu đề cho từng phiên)',
       's.gentleShell.title': 'Phiên Gentle Shell',
-      's.gentleShell.hint': 'Hiện các phiên Gentle Shell gần đây trên widget phiên AI (tắt mặc định). Gentle Shell dùng thư mục agent riêng, nên các phiên của nó hiện thành một mục riêng bên cạnh phiên của Pi. Chỉ giữ siêu dữ liệu phiên và bộ đếm token; câu lệnh, phản hồi và tham số công cụ không bao giờ được hiện, lưu hoặc gửi đi. (Một mục nếu Pi trỏ tới cùng thư mục.)',
+      's.gentleShell.hint': 'Hiện các phiên Gentle Shell gần đây trên widget phiên AI (tắt mặc định). Gentle Shell dùng thư mục agent riêng (~/.gentle-shell/agent), nên các phiên của nó hiện thành một mục riêng bên cạnh phiên của Pi. Chỉ giữ siêu dữ liệu phiên và bộ đếm token; câu lệnh, phản hồi và tham số công cụ không bao giờ được hiện, lưu hoặc gửi đi. (Một mục nếu Pi trỏ tới cùng thư mục.)',
       's.gentleShell.sessions': 'Hiện phiên Gentle Shell',
       's.gentleShell.shareSessionTitles': 'Hiện tiêu đề phiên Gentle Shell trên điện thoại (Gentle Shell tạo tiêu đề cho từng phiên)',
       's.pi.askOnPhone': 'Hỏi trên điện thoại cho Pi',
@@ -10020,7 +10206,7 @@
       's.approvals.title': 'Yêu cầu cấp quyền của tác nhân lập trình AI',
       's.approvals.hint': 'Khi Codex hoặc Claude Code xin quyền, điện thoại sẽ hiện yêu cầu với nút <b>Cho phép</b> và <b>Từ chối</b>. Hãy cài hook cho từng tác nhân bạn dùng; các tệp hook hiện có được giữ nguyên và sao lưu.',
       's.approvals.codex': 'Codex',
-      's.approvals.claude': 'Claude',
+      's.approvals.claude': 'Claude Code',
       's.approvals.hookInstalled': 'Đã cài hook {agent} — các phiên mới sẽ sử dụng',
       's.approvals.codexHookInstalled': 'Đã cài hook Codex — hãy mở phiên mới và tin cậy hook trong Cài đặt › Hook hoặc /hooks',
       's.approvals.hookRemoved': 'Đã gỡ hook {agent}',
@@ -10036,9 +10222,9 @@
       's.quotas.codexLiveHint': 'Chạy codex ở chế độ nền vài phút một lần khi có trang hiển thị hạn mức Codex (tắt mặc định). Codex CLI tự quản lý phiên đăng nhập và có thể làm mới nó.',
       's.quotas.lead': 'Chọn dịch vụ lập trình AI cần theo dõi và hiển thị trên bảng điều khiển, đồng thời cấu hình việc luân phiên.',
       's.quotas.tracked': 'Dịch vụ AI được theo dõi',
-      's.quotas.sharedHint': 'Các tiện ích Đồng hồ, Hạn mức AI và CodexBar theo danh sách này, trừ khi tiện ích có danh sách nhà cung cấp riêng. Bộ chọn của Vòng hạn mức chỉ đưa ra các mục này (thêm Cursor), và một vòng giữ nhà cung cấp nó đang hiển thị.',
+      's.quotas.sharedHint': 'Các widget Đồng hồ, Hạn mức AI và CodexBar theo danh sách này, trừ khi widget có danh sách nhà cung cấp riêng. Bộ chọn của Vòng hạn mức chỉ đưa ra các mục này (thêm Cursor), và một vòng giữ nhà cung cấp nó đang hiển thị.',
       's.w.followProviders': 'Theo nhà cung cấp AI của tôi',
-      's.w.followProvidersHint': 'Hiển thị các dịch vụ được chọn trong “Dịch vụ AI được theo dõi” ở Cài đặt. Bỏ chọn để chọn riêng cho tiện ích này.',
+      's.w.followProvidersHint': 'Hiển thị các dịch vụ được chọn trong “Dịch vụ AI được theo dõi” ở Cài đặt. Bỏ chọn để chọn riêng cho widget này.',
       's.quotas.rotate': 'Tự động luân phiên nhà cung cấp',
       's.quotas.grokHint': 'Grok dùng phiên đăng nhập Grok CLI trên máy tính này (grok login). PhoneBox đọc token đó mà không làm mới, và chỉ hỏi Grok khi một trang đang bật hiển thị hạn mức Grok.',
       's.quotas.pageSize': 'Số thẻ mỗi lần',
@@ -10086,7 +10272,7 @@
       'wx.partlyCloudy': 'Có mây từng phần',
       'wx.overcast': 'U ám',
       'wx.fog': 'Sương mù',
-      'wx.rimeFog': 'Sương giá',
+      'wx.rimeFog': 'Sương mù đóng băng',
       'wx.lightDrizzle': 'Mưa phùn nhẹ',
       'wx.drizzle': 'Mưa phùn',
       'wx.heavyDrizzle': 'Mưa phùn nặng hạt',
@@ -10125,6 +10311,7 @@
       'w.pressToResume': 'Nhấn ▶ để phát tiếp',
       'w.startOnPc': 'Hãy phát gì đó trên PC',
       's.js.keepOnePage': 'Phải giữ ít nhất một trang được bật',
+      's.js.keepTwoRotation': 'Giữ ít nhất hai trang trong vòng xoay',
       's.js.saveFirstForId': 'Hãy lưu trước để trang có id',
       's.js.noFreeSpace': 'Trang này không còn chỗ trống — hãy dọn chỗ trước',
       's.js.doesNotFit': 'Không vừa ở vị trí đó',
@@ -10142,8 +10329,8 @@
       's.js.webhookKeyOnSave': 'Khóa webhook mới sẽ được tạo khi lưu',
       's.js.pickCountry': 'Hãy chọn quốc gia trước',
       's.js.noRadio': 'Chưa cấu hình điều khiển radio',
-      's.js.openingPanel': 'Đang mở panel trên điện thoại',
-      's.js.updating': 'Đang cập nhật — agent sẽ tự khởi động lại nếu có bản mới',
+      's.js.openingPanel': 'Đang mở bảng điều khiển trên điện thoại',
+      's.js.updating': 'Đang cập nhật — agent sẽ tự khởi động lại nếu nó tự cập nhật',
       's.js.newPairKey': 'Khóa mới sẽ được tạo khi lưu — hãy cắm điện thoại một lần để ghép nối lại',
       's.js.saveFirst': 'Hãy lưu thay đổi trước',
       's.js.restarting': 'Đang khởi động lại agent…',
@@ -10168,8 +10355,8 @@
       's.hadash.opens': 'Điện thoại sẽ mở',
       's.hadash.help': 'Home Assistant cần:',
       's.hadash.guide': 'Hướng dẫn thiết lập',
-      's.hadash.embedWhat': 'khớp bảng điều khiển với màn hình (lưới 12 × 6, không nền)',
-      's.hadash.kioskWhat': 'ẩn thanh tiêu đề và thanh bên trên màn hình',
+      's.hadash.embedWhat': 'khớp dashboard với bảng điều khiển (lưới 12 × 6, không nền)',
+      's.hadash.kioskWhat': 'ẩn thanh tiêu đề và thanh bên trên bảng điều khiển',
       's.hadash.frameWhat': 'trong configuration.yaml; cho phép ứng dụng hiển thị Home Assistant',
       's.js.widgetsInStack': 'Widget trong stack',
       's.js.searchWidgets': 'Tìm trong {n} widget…',
@@ -10182,8 +10369,8 @@
       's.js.pageName': 'Tên trang',
       's.js.shown': 'Hiển thị',
       's.js.photoBg': 'Nền ảnh',
-      's.js.photoBgDim': 'Tối đi',
-      's.js.photoBgHint': 'Một bức ảnh tối từ thư mục khung ảnh',
+      's.js.photoBgDim': 'Độ tối',
+      's.js.photoBgHint': 'Một bức ảnh đã được làm tối từ thư mục khung ảnh',
       's.js.replaceTpl': 'Thay bằng mẫu…',
       's.js.dupPage': 'Nhân bản trang',
       's.js.dupPageSuffix': ' bản sao',
@@ -10273,7 +10460,7 @@
       's.k.keys': 'Phím',
       's.k.textToType': 'Văn bản cần gõ',
       's.k.steps': 'Các bước, mỗi dòng một bước',
-      's.k.newKey': 'Khóa mới',
+      's.k.newKey': 'Phím mới',
       's.r.noRules': 'Chưa có quy tắc nào — hãy bắt đầu từ một ví dụ bên trên.',
       's.r.resumeRules': 'Tiếp tục quy tắc',
       's.r.options': 'Tùy chọn',
@@ -10322,16 +10509,16 @@
       's.cd.profilesTitle': 'Hồ sơ âm thanh và quy trình',
       's.cd.profileId': 'ID hồ sơ',
       's.cd.profileLabel': 'Nhãn hồ sơ',
-      's.cd.overrideOutput': 'Ghi đè ID thiết bị ra',
+      's.cd.overrideOutput': 'Ghi đè ID thiết bị đầu ra',
       's.cd.overrideInput': 'Ghi đè ID thiết bị micro',
       's.cd.controlIds': 'Các ID điều khiển cần chạy theo thứ tự',
-      's.cd.capturedLevels': '{n} mức đã chụp. Phần ghi đè đầu vào/đầu ra rõ ràng sẽ được ưu tiên hơn vai trò âm thanh đã chụp.',
+      's.cd.capturedLevels': '{n} mức đã chụp. Phần ghi đè đầu vào/đầu ra được đặt trực tiếp sẽ được ưu tiên hơn vai trò âm thanh đã chụp.',
       's.cd.removeProfile': 'Xóa hồ sơ',
       's.cd.captureProfile': 'Chụp hồ sơ âm thanh hiện tại',
       's.cd.addProfile': 'Thêm hồ sơ quy trình',
       's.cd.newRoutine': 'Quy trình mới',
       's.cd.listDeviceIds': 'Liệt kê ID thiết bị, màn hình và MIDI',
-      's.cd.discoveryRunning': 'Đang dò phần cứng; hãy làm mới sau ít phút.',
+      's.cd.discoveryRunning': 'Đang dò phần cứng; hãy làm mới sau một lát.',
       's.battery.onShortcut': 'Shortcut: bật nguồn',
       's.battery.offShortcut': 'Shortcut: tắt nguồn',
       's.battery.testOff': 'Thử: tắt nguồn',
@@ -10373,7 +10560,7 @@
       's.wh.nothingPushed': 'Chưa có gì được đẩy tới.',
       's.k.newShortcut': 'Shortcut mới',
       's.k.noShortcuts': 'Chưa có shortcut nào. Thêm một cái bằng "Shortcut mới".',
-      's.k.macroHint': 'keys:… nhấn phím, text:… gõ chữ, wait:300 chờ (mili giây), shortcut:id chạy một shortcut khác. if:running:spotify … else … endif chỉ chạy các bước ở giữa khi điều kiện đúng (running:chương-trình, muted, on:id-shortcut, push:khóa; dấu ! đứng trước sẽ đảo điều kiện). clipboard:… đưa văn bản vào clipboard, paste:… dán văn bản qua clipboard rồi trả lại nội dung đã chép. {clipboard} trong bước text, clipboard hoặc paste được thay bằng nội dung đang có trong clipboard.',
+      's.k.macroHint': 'keys:… nhấn phím, text:… gõ chữ, wait:300 chờ (mili giây), shortcut:id chạy một shortcut khác. if:running:spotify … else … endif chỉ chạy các bước ở giữa khi điều kiện đúng (running:program, muted, on:shortcut-id, push:key; dấu ! đứng trước sẽ đảo điều kiện). clipboard:… đưa văn bản vào clipboard, paste:… dán văn bản qua clipboard rồi trả lại nội dung đã chép. {clipboard} trong bước text, clipboard hoặc paste được thay bằng nội dung đang có trong clipboard.',
       's.k.textHint': '{clipboard} được thay bằng văn bản trong clipboard (10.000 ký tự đầu tiên).',
       's.k.clipboardWarn': 'Văn bản được gõ đi qua công cụ gõ phím của hệ thống, nên trên Mac hoặc Linux mật khẩu đã chép có thể hiện trong danh sách tiến trình khi đang gõ. Gõ {clipboard} vào terminal sẽ chạy bất cứ thứ gì đã chép. paste: giữ văn bản ngoài lịch sử clipboard và clipboard đám mây của Windows rồi trả lại văn bản đã chép trước đó (ảnh hoặc tệp đã chép không được giữ: clipboard để trống); trên Mac, Universal Clipboard vẫn có thể đồng bộ nó sang thiết bị khác của bạn.',
       's.k.macosPermission': 'macOS sẽ hỏi một lần để cho phép PhoneBoxAgent trong Cài đặt hệ thống › Quyền riêng tư & Bảo mật › Trợ năng.',
@@ -10494,7 +10681,7 @@
       's.ha.tokenHint': 'Dành cho widget <b>Home Assistant</b>. Tạo token trong Home Assistant › hồ sơ của bạn › Bảo mật › <i>Long-lived access tokens</i>. Token chỉ lưu trên máy tính này; điện thoại chỉ thấy những entity mà widget của nó liệt kê. (Home Assistant cũng có thể đẩy giá trị và thông báo tới bảng điều khiển, xem mục Webhook.)',
       's.obs.enable': 'Kết nối tới OBS (cho widget <b>OBS</b>, widget Lên sóng và các quy tắc)',
       's.obs.hint': 'Trong OBS: Công cụ › Cài đặt máy chủ WebSocket › <i>Enable WebSocket server</i>; sao chép mật khẩu từ <i>Show Connect Info</i>.',
-      's.battery.leadTail': 'nguồn được ngắt từ nơi cấp: một <b>ổ cắm thông minh trong Home Assistant</b> (điện thoại cắm sạc riêng), hoặc hai <b>shortcut</b>, ví dụ <code>uhubctl</code> cho hub USB có cổng bật/tắt được. Khi không có nguồn USB, bảng điều khiển vẫn chạy qua Wi-Fi.',
+      's.battery.leadTail': 'từ nơi cấp: một <b>ổ cắm thông minh trong Home Assistant</b> (điện thoại cắm sạc riêng), hoặc hai <b>shortcut</b>, ví dụ <code>uhubctl</code> cho hub USB có cổng bật/tắt được. Khi không có nguồn USB, bảng điều khiển vẫn chạy qua Wi-Fi.',
       's.claude.hint': 'Khi Claude Code hỏi xin quyền (chạy lệnh, sửa tệp…), điện thoại hiện yêu cầu đó kèm <b>Cho phép</b> và <b>Từ chối</b>. Nếu điện thoại không kết nối hoặc không ai trả lời kịp, Claude Code sẽ hỏi trong terminal như thường lệ. Việc này cần một hook nhỏ trong <code>~/.claude/settings.json</code>; PhoneBox tự thêm giúp bạn (bản sao lưu được giữ cạnh tệp đó).',
       's.wifi.lead': 'Ghép nối điện thoại bằng cách cắm USB một lần sau khi bật mục này (và khởi động lại), hoặc không cần cáp: <b>Ghép nối điện thoại qua Wi-Fi</b> hiện mã QR để quét bằng camera điện thoại. Sau đó điện thoại nói chuyện HTTPS với máy tính này, chỉ tin chứng chỉ của máy này và phải trình một khóa bí mật. Điện thoại và máy tính phải cùng một mạng &mdash; hoặc cùng dùng <a href="https://tailscale.com" target="_blank" rel="noopener">Tailscale</a>, cách này cũng dùng được từ nơi khác hoặc qua các mạng Wi-Fi khác nhau. Tường lửa Windows sẽ hỏi một lần &mdash; hãy cho phép (tích cả loại mạng mà Tailscale dùng).',
       's.upd.checksBefore': 'Kiểm tra',
@@ -10800,7 +10987,7 @@
       's.discord.screenShare': '从手机开始和停止 Discord 屏幕共享',
       's.discord.screenShareHint': '会向 Discord 请求开始屏幕共享的权限，所以 Discord 会让你再批准一次 PhoneBox。手机上的共享视图打开时，PhoneBox 会列出这台电脑上有窗口的应用（仅名称）。能否直接共享由 Discord 决定；其他情况请在电脑上用它的选择器。还需要一个已开启控制的 Discord 小组件。',
       's.discord.chat': '在手机上显示 Discord 聊天和新消息圆点（只读）',
-      's.discord.chatHint': '把你在小组件中打开的频道文字发送到手机。会向 Discord 请求读取消息的权限，所以 Discord 会让你再批准一次 PhoneBox。文字只保存在内存中（绝不写入文件或日志），Discord 断开或关闭此项后即消失。如果拒绝，只有聊天保持关闭。',
+      's.discord.chatHint': '将你在 Discord 小组件中打开的频道文字发送至手机；当“Discord 快捷消息”小组件显示在屏幕上时，也会发送已选聊天或当前语音频道/通话中的文字。需要向 Discord 请求读取消息的权限，因此 Discord 会再次提示你授权 PhoneBox。文字仅保存在内存中（绝不写入文件或日志），断开 Discord 或关闭此开关后即清除。如拒绝，仅聊天功能保持关闭。',
       'w.steam.turnOn': '请在 设置 › 常规 中连接 Steam',
       'w.steam.stale': 'Steam 刷新失败；正在显示旧数据',
       'w.steam.onlineCount': '{online} 人在线 · 共 {total} 位好友',
@@ -10924,7 +11111,7 @@
       's.nav.webhooks': 'Webhooks',
       's.nav.general': '常规',
       's.nav.advanced': '高级',
-      's.pages.lead': '每个页面是一个 12 × 6 的小部件网格。在左侧选择一个页面，在下方手机上排列其小部件并设置选项。拖动页面可重新排序；第一页是面板闲置时返回的主页。在手机上滑动、使用音量键，或点按某个圆点前往对应页面（也可在圆点上滑动手指来选择）；点按当前圆点或圆点旁的网格按钮，或长按页面的空白处，即可查看所有页面的概览。',
+      's.pages.lead': '每个页面是一个 12 × 6 的小组件网格。在左侧选择一个页面，在下方手机上排列其小组件并设置选项。拖动页面可重新排序；第一页是面板闲置时返回的主页。在手机上滑动、使用音量键，或点按某个圆点前往对应页面（也可在圆点上滑动手指来选择）；点按当前圆点或圆点旁的网格按钮，或长按页面的空白处，即可查看所有页面的概览。',
       's.pages.layout': '布局',
       's.pages.livePreview': '实时预览',
       's.pages.screen.phone': '手机',
@@ -10940,7 +11127,7 @@
       's.js.leaveOffLandscape': '横屏时不显示',
       's.js.leaveOffUpright': '竖屏时不显示',
       's.js.leaveOffUprightHint': '竖屏时不显示此小组件；它仍在横屏页面上',
-      's.pages.screenHint': '手机页面为 12 × 6。平板保留 12 列并增加行数，因此一页能放更多 Widget。位于前 6 行以下的 Widget 只在平板上显示；手机显示前 6 行。',
+      's.pages.screenHint': '手机页面为 12 × 6。平板保留 12 列并增加行数，因此一页能放更多小组件。位于前 6 行以下的小组件只在平板上显示；手机显示前 6 行。',
       's.lhm.checking': "正在检查传感器来源…",
       's.lhm.connected': "传感器来源已连接",
       's.lhm.unavailable': "传感器来源不可用",
@@ -10951,11 +11138,11 @@
       's.devBatteries.corsair': "读取 Corsair 设备电量",
       's.devBatteries.corsairHint': "在“设备电池”小组件上显示 Corsair 无线耳机、鼠标和键盘（默认关闭）。开启后，PhoneBox 会向它们的 USB 接收器或通过线缆连接的设备查询电量和充电状态。不会更改设备上的任何内容，iCUE 照常工作。",
       's.lhm.port': '端口',
-      's.pages.screenHidden': '有 {n} 个 Widget 位于此屏幕不显示的行。',
+      's.pages.screenHidden': '有 {n} 个小组件位于此屏幕不显示的行。',
       's.display.tabletRows': '平板上显示更多行',
-      's.display.tabletRowsHint': '横屏平板保留 12 列并增加行数（视屏幕约 8 到 10 行），因此一页能放更多 Widget；竖屏时可并排放 12 列。位于前 6 行以下的 Widget 只在平板上显示：手机会直接省略，没有任何提示。请先更新平板上的 PhoneBox 应用，旧版应用会把这些 Widget 挤到多出的行里。',
+      's.display.tabletRowsHint': '横屏平板保留 12 列并增加行数（视屏幕约 8 到 10 行），因此一页能放更多小组件；竖屏时可并排放 12 列。位于前 6 行以下的小组件只在平板上显示：手机会直接省略，没有任何提示。请先更新平板上的 PhoneBox 应用，旧版应用会把这些小组件挤到多出的行里。',
       's.pages.screenRowsVary': '实际行数取决于平板的屏幕，例如 1280 × 720 为 7 行，1200 × 800 为 9 行。',
-      's.shortcuts.lead': '「Shortcut grid」和「Big button」小部件显示的按键。点击按键进行编辑，拖动以重新排序。手机只发送按键 ID；命令不会离开这台电脑。',
+      's.shortcuts.lead': '「快捷方式网格」和「大按钮」小组件显示的按键。点击按键进行编辑，拖动以重新排序。手机只发送按键 ID；命令不会离开这台电脑。',
       's.rules.lead': '让面板对这台电脑上发生的事情做出反应：当 Claude 需要你时显示 AI 页面，播放内容时显示音乐页面，通话期间显示「直播中」标志。规则在其条件开始时触发；启用「仅在持续期间」后，条件结束时手机会回到原来的页面（推送的值也会被移除）。',
       's.rules.add': '添加规则',
       's.rules.pause1h': '暂停所有规则 1 小时',
@@ -11014,6 +11201,8 @@
       's.display.theme.midnight': '午夜蓝',
       's.display.theme.warm': '暖色',
       's.display.theme.graphite': '石墨灰',
+      's.display.theme.white': '白色',
+      's.display.eInk': '电子墨水屏',
       's.display.accent': '强调色',
       's.display.artTint': '播放音乐时使用专辑封面色调渲染背景',
       's.display.orientation': '方向',
@@ -11028,6 +11217,11 @@
       's.display.finishToast': '会话结束时显示提示',
       's.display.finishSound': '会话结束时播放提示音',
       's.display.approvalSound': '出现权限请求时播放提示音',
+      's.display.notifySound': '收到通知时播放提示音',
+      's.display.finishToastSec': '会话结束提示显示多久（秒）',
+      's.display.finishToastSec.tap': '直到点按',
+      's.r.sound': '提示音',
+      's.r.soundHint': '即使显示设置中的通知提示音已关闭，也会播放',
       's.display.finishSoundVolume': '音量(占手机媒体音量的百分比)',
       's.display.volumeKeys': '使用手机音量键切换页面',
       's.display.autoBrightness': '亮度随环境变化（光线传感器）',
@@ -11036,6 +11230,9 @@
       's.display.unreachableNightDelay': '夜间屏幕出现前的分钟数',
       's.display.proximityWake': '手靠近手机时唤醒夜间屏幕',
       's.display.controlsTop': '页面圆点和“允许 / 拒绝”按钮放在屏幕顶部',
+      's.display.controlsSide': '页面圆点和“允许 / 拒绝”按钮放在屏幕一侧',
+      's.display.controlsSide.none': '否',
+      's.display.controlsSideHint': '左侧或右侧优先于上方的顶部选项。位置为底部的页面栏也会移到同一侧。',
       's.display.pageBar': '页面导航',
       's.display.pageBar.dots': '圆点',
       's.display.pageBar.auto': '触摸圆点时显示页面栏',
@@ -11052,9 +11249,9 @@
       's.pageSwitch.title': '页面切换',
       's.pageSwitch.homePage': '主页面',
       's.phones.homeDefault': '与所有设备相同',
-      's.kiosk.title': '信息亭模式',
+      's.kiosk.title': '展台模式',
       's.battery.title': '电池养护',
-      's.opencode.hint': 'OpenCode 的权限请求和 agent 提问会在其后台服务运行时发送到手机。在您在这里打开之前保持关闭。“始终允许”会为项目保存所请求的模式，因此要等短暂倒计时后才能按下。',
+      's.opencode.hint': 'OpenCode 的权限请求和 agent 提问会在其后台服务运行时发送到手机。默认关闭，需在此开启后才会发送。“始终允许”会为项目保存所请求的模式，因此要等短暂倒计时后才能按下。',
       's.opencode.askOnPhone': '在手机上询问',
       's.opencode.sessions': '显示 OpenCode 会话',
       's.opencode.shareSessionTitles': '在手机上显示 OpenCode 会话标题（OpenCode 从对话中生成标题）',
@@ -11103,7 +11300,7 @@
       's.updates.apply': '立即更新',
       's.updTop': '更新到 {v}',
       's.updTop.busy': '正在更新…',
-      's.webhooks.lead': '从脚本、CI 任务、Home Assistant、cron … 向面板推送数据。值显示在「Pushed value」小部件中（key = URL 的最后一段），通知显示在手机弹出消息和「Notifications」小部件中。值在重启后保留。',
+      's.webhooks.lead': '从脚本、CI 任务、Home Assistant、cron … 向面板推送数据。值显示在「推送值」小组件中（key = URL 的最后一段），通知显示在手机弹出消息和「通知」小组件中。值在重启后保留。',
       's.webhooks.tryIt': '试一试',
       's.webhooks.testNotify': '发送测试通知',
       's.webhooks.testPush': '推送测试值 ("demo")',
@@ -11113,7 +11310,7 @@
       's.webhooks.otherMachines': '来自其他设备',
       's.webhooks.currentValues': '当前值',
       's.webhooks.deleteAll': '全部删除',
-      's.adv.lead': '原始设置。「应用 JSON」将您的修改加载到表单；「保存」写入磁盘。',
+      's.adv.lead': '原始设置。「应用 JSON」将你的修改加载到表单；「保存」写入磁盘。',
       's.adv.applyJson': '应用 JSON',
       's.adv.download': '下载设置',
       's.adv.upload': '加载设置文件…',
@@ -11724,6 +11921,7 @@
       'Development servers': 'Διακομιστές ανάπτυξης',
       'Device (blank = automatic)': 'Συσκευή (κενό = αυτόματα)',
       'Device labels (name = label, one per line)': 'Ετικέτες συσκευών (όνομα = ετικέτα, μία ανά γραμμή)',
+      'Devices to show (empty = all)': 'Συσκευές που θα εμφανίζονται (κενό = όλες)',
       'Device batteries': 'Μπαταρίες συσκευών',
       'Device volume': 'Ένταση συσκευής',
       'Discord controls': 'Χειριστήρια Discord',
@@ -11938,7 +12136,7 @@
       'Quota rings, phone battery, top processes, volume and sessions.': 'Δακτύλιοι ορίων χρήσης, μπαταρία τηλεφώνου, οι πιο βαριές διεργασίες, ένταση και συνεδρίες.',
       'Quote': 'Απόφθεγμα',
       'RAM used': 'Χρήση RAM',
-      'RAM, VRAM and disk usage bars, uptime.': 'Μπάρες χρήσης RAM, VRAM και δίσκων, και χρόνος λειτουργίας.',
+      'RAM, swap, VRAM and disk usage bars, uptime.': 'Μπάρες χρήσης RAM, swap, VRAM και δίσκων, και χρόνος λειτουργίας.',
       'Range': 'Χρονικό διάστημα',
       'Recording, pause and stream controls with elapsed time.': 'Κουμπιά εγγραφής, παύσης και μετάδοσης, με τον χρόνο που έχει περάσει.',
       'Relax 4-7-8': 'Χαλάρωση 4-7-8',
@@ -12142,6 +12340,7 @@
       'the microphone is in use': 'το μικρόφωνο είναι σε χρήση',
       'the camera is in use': 'η κάμερα είναι σε χρήση',
       'a calendar event is on': 'υπάρχει συμβάν στο ημερολόγιο',
+      'a calendar event starts in': 'ένα συμβάν ημερολογίου ξεκινά σε',
       'OBS is recording or streaming': 'το OBS κάνει εγγραφή ή μετάδοση',
       'the CPU is busy': 'η CPU είναι φορτωμένη',
       'the CPU temperature is above': 'η θερμοκρασία της CPU ξεπερνά',
@@ -12319,7 +12518,7 @@
       'A classic clock face; optionally for another time zone.': 'Mặt đồng hồ cổ điển; có thể dùng cho múi giờ khác.',
       'A focus timer, what is next on the calendar, the AI sessions and your quota.': 'Hẹn giờ tập trung, sự kiện lịch sắp tới, các phiên AI và hạn mức của bạn.',
       'A picture or webcam snapshot from a URL, optionally refreshed.': 'Ảnh hoặc ảnh chụp webcam từ một URL, có thể tự làm mới.',
-      'A pinned application audio fader.': 'Thanh trượt âm lượng ghim cho một ứng dụng.',
+      'A pinned application audio fader.': 'Thanh trượt âm lượng của ứng dụng được ghim.',
       'A rotating quote; tap for the next one.': 'Câu trích dẫn luân phiên; chạm để xem câu tiếp.',
       'A slideshow of the photos in a folder on the PC (a synced OneDrive, Dropbox or iCloud folder works too); set it up in Settings › General.': 'Trình chiếu ảnh trong một thư mục trên PC (thư mục OneDrive, Dropbox hay iCloud đã đồng bộ cũng được); thiết lập trong Cài đặt › Chung.',
       'A sticky note.': 'Ghi chú dán.',
@@ -12449,6 +12648,7 @@
       'Development servers': 'Máy chủ phát triển',
       'Device (blank = automatic)': 'Thiết bị (trống = tự động)',
       'Device labels (name = label, one per line)': 'Nhãn thiết bị (tên = nhãn, mỗi dòng một mục)',
+      'Devices to show (empty = all)': 'Thiết bị để hiển thị (trống = tất cả)',
       'Device batteries': 'Pin thiết bị',
       'Device volume': 'Âm lượng thiết bị',
       'Discord controls': 'Điều khiển Discord',
@@ -12578,7 +12778,7 @@
       'Natural scrolling': 'Cuộn tự nhiên',
       'Inertial scrolling': 'Cuộn theo quán tính',
       'Haptic feedback': 'Phản hồi xúc giác',
-      'Tick while scrolling': 'Rung nhẹ khi cuộn',
+      'Tick while scrolling': 'Rung tích khi cuộn',
       'No vibration': 'Không rung',
       'Light vibration': 'Rung nhẹ',
       'Normal vibration': 'Rung vừa',
@@ -12642,7 +12842,7 @@
       'Play a sound when a step ends': 'Phát âm thanh khi hết một bước',
       'Focus history': 'Lịch sử tập trung',
       'Finished Pomodoro focus minutes per day over the last seven days.': 'Số phút tập trung Pomodoro đã hoàn thành mỗi ngày trong bảy ngày qua.',
-      'Play configured local sounds through a selected device.': 'Phát âm thanh cục bộ đã cấu hình qua thiết bị đã chọn.',
+      'Play configured local sounds through a selected device.': 'Phát âm thanh trên máy đã cấu hình qua thiết bị đã chọn.',
       'Play configured radio streams on the computer.': 'Phát luồng radio đã cấu hình trên máy tính.',
       'Playback position': 'Vị trí phát',
       'Playlists': 'Danh sách phát',
@@ -12663,7 +12863,7 @@
       'Quota rings, phone battery, top processes, volume and sessions.': 'Vòng hạn mức, pin điện thoại, tiến trình nặng nhất, âm lượng và phiên làm việc.',
       'Quote': 'Trích dẫn',
       'RAM used': 'RAM đã dùng',
-      'RAM, VRAM and disk usage bars, uptime.': 'Thanh RAM, VRAM và dung lượng ổ đĩa, thời gian hoạt động.',
+      'RAM, swap, VRAM and disk usage bars, uptime.': 'Thanh RAM, swap, VRAM và dung lượng ổ đĩa, thời gian hoạt động.',
       'Range': 'Phạm vi',
       'Recording, pause and stream controls with elapsed time.': 'Điều khiển ghi, tạm dừng và phát trực tiếp kèm thời gian đã qua.',
       'Relax 4-7-8': 'Thư giãn 4-7-8',
@@ -12689,7 +12889,7 @@
       'Second GPU (e.g. integrated)': 'GPU thứ hai (vd: tích hợp)',
       'Second hand': 'Kim giây',
       'Seek within the selected media session.': 'Tua trong phiên media đã chọn.',
-      'Select transition and duration.': 'Chọn hiệu ứng và thời lượng chuyển cảnh.',
+      'Select transition and duration.': 'Chọn chuyển cảnh và thời lượng.',
       'Send configured MIDI messages to a MIDI output.': 'Gửi thông điệp MIDI đã cấu hình tới đầu ra MIDI.',
       'Send configured OSC messages.': 'Gửi thông điệp OSC đã cấu hình.',
       'Send keys to the computer': 'Gửi phím tới máy tính',
@@ -12723,7 +12923,7 @@
       'Sliding cards': 'Thẻ trượt',
       'Sort by': 'Sắp xếp theo',
       'Sound volume (% of the phone\'s media volume)': 'Âm lượng (% âm lượng đa phương tiện của điện thoại)',
-      'Soundboard': 'Bảng âm thanh',
+      'Soundboard': 'Bảng phát âm thanh',
       'Spotify favorites': 'Yêu thích Spotify',
       'Spotify queue': 'Hàng đợi Spotify',
       'Start and stop computer-defined development servers.': 'Bật và tắt các máy chủ phát triển do máy tính định nghĩa.',
@@ -12790,7 +12990,7 @@
       'The voice channel or call you are in with who is there, mute / deafen / leave, a list of voice channels to join, and recent notifications (needs the Discord app on the PC).': 'Kênh thoại hoặc cuộc gọi bạn đang ở cùng danh sách người trong đó, tắt tiếng / tắt nghe / rời, danh sách kênh thoại để tham gia và thông báo gần đây (cần ứng dụng Discord trên PC).',
       'Third (weekly · model)': 'Thứ ba (hằng tuần · model)',
       'Third GPU': 'GPU thứ ba',
-      'This month with today highlighted.': 'Tháng này với hôm nay được làm nổi.',
+      'This month with today highlighted.': 'Tháng này với hôm nay được làm nổi bật.',
       'Tick things off; optionally starts fresh every day.': 'Đánh dấu hoàn thành; có thể tự làm mới mỗi ngày.',
       'Time in several time zones.': 'Giờ ở nhiều múi giờ.',
       'Time progress': 'Tiến độ thời gian',
@@ -12828,7 +13028,7 @@
       'World': 'Thế giới',
       'World clocks': 'Đồng hồ thế giới',
       'World clocks, forecast and calendar.': 'Đồng hồ thế giới, dự báo và lịch.',
-      'Your automation rules: which ones hold right now, and a button to pause them all for an hour.': 'Các quy tắc tự động hóa của bạn: quy tắc nào đang giữ, và nút tạm dừng tất cả trong một giờ.',
+      'Your automation rules: which ones hold right now, and a button to pause them all for an hour.': 'Các quy tắc tự động hóa của bạn: quy tắc nào đang có hiệu lực, và nút tạm dừng tất cả trong một giờ.',
       'Your next calendar event, big, with a countdown; during an event, how much of it is left.': 'Sự kiện lịch kế tiếp, cỡ lớn, kèm đếm ngược; khi đang diễn ra, còn bao lâu.',
       'Your own HTML, CSS and JavaScript in a sandbox, fed with the PC\'s data through window.phonebox.': 'HTML, CSS và JavaScript của bạn trong sandbox, nhận dữ liệu từ PC qua window.phonebox.',
       'Your own quotes, one per line (\'text — author\'); empty = built-in': 'Trích dẫn của bạn, mỗi dòng một câu (\'nội dung — tác giả\'); trống = dùng sẵn có',
@@ -12871,6 +13071,7 @@
       'the microphone is in use': 'micro đang được dùng',
       'the camera is in use': 'camera đang được dùng',
       'a calendar event is on': 'có sự kiện lịch đang diễn ra',
+      'a calendar event starts in': 'sự kiện lịch bắt đầu sau',
       'OBS is recording or streaming': 'OBS đang ghi hoặc phát trực tiếp',
       'the CPU is busy': 'CPU đang bận',
       'the CPU temperature is above': 'nhiệt độ CPU vượt quá',
@@ -12957,8 +13158,8 @@
       'Audio and routine profiles': 'Hồ sơ âm thanh và quy trình',
       'Profile ID': 'ID hồ sơ',
       'Profile label': 'Nhãn hồ sơ',
-      'Override output device ID': 'Ghi đè ID thiết bị ra',
-      'Override microphone device ID': 'Ghi đè ID thiết bị micro',
+      'Override output device ID': 'Ghi đè ID thiết bị đầu ra',
+      'Override microphone device ID': 'Ghi đè ID thiết bị micrô',
       'Control IDs to run in order': 'Các ID điều khiển cần chạy theo thứ tự',
       'Remove profile': 'Xóa hồ sơ',
       'Capture current audio profile': 'Chụp hồ sơ âm thanh hiện tại',
@@ -13028,7 +13229,7 @@
       'Serif': 'Có chân (serif)',
       'Monospace': 'Đơn cách',
       'it is between': 'nằm trong khoảng',
-      'Long-lived access tokens': 'Long-lived access tokens',
+      'Long-lived access tokens': 'Token truy cập dài hạn',
     },
     'pt-BR': {
       'Time': 'Hora',
@@ -13372,7 +13573,7 @@
       'Quota rings, phone battery, top processes, volume and sessions.': 'Anéis de cota, bateria do telefone, principais processos, volume e sessões.',
       'Quote': 'Frase',
       'RAM used': 'RAM usada',
-      'RAM, VRAM and disk usage bars, uptime.': 'Barras de uso de RAM, VRAM e disco, tempo de atividade.',
+      'RAM, swap, VRAM and disk usage bars, uptime.': 'Barras de uso de RAM, swap, VRAM e disco, tempo de atividade.',
       'Range': 'Intervalo',
       'Recording, pause and stream controls with elapsed time.': 'Controles de gravação, pausa e transmissão com tempo decorrido.',
       'Relax 4-7-8': 'Relaxar 4-7-8',
@@ -13575,6 +13776,7 @@
       'the microphone is in use': 'o microfone está em uso',
       'the camera is in use': 'a câmera está em uso',
       'a calendar event is on': 'há um evento de calendário em andamento',
+      'a calendar event starts in': 'um evento de calendário começa em',
       'OBS is recording or streaming': 'o OBS está gravando ou transmitindo',
       'the CPU is busy': 'a CPU está ocupada',
       'the CPU temperature is above': 'a temperatura da CPU passa de',
@@ -13734,6 +13936,7 @@
       'Claude Code / Codex / Cursor / OpenCode sessions: working, waiting, idle.': 'Sessões do Claude Code / Codex / Cursor / OpenCode: trabalhando, esperando, ociosa.',
       'Claude Code / Codex / Grok / Cursor / OpenCode / Antigravity sessions: working, waiting, idle.': 'Sessões do Claude Code / Codex / Grok / Cursor / OpenCode / Antigravity: trabalhando, esperando, ociosa.',
       'Device labels (name = label, one per line)': 'Rótulos de dispositivo (nome = rótulo, um por linha)',
+      'Devices to show (empty = all)': 'Dispositivos para exibir (vazio = todos)',
       'Cursor': 'Cursor',
       'Grok': 'Grok',
       'Play a sound when a step ends': 'Tocar um som quando uma etapa terminar',
@@ -14114,6 +14317,154 @@
       '{n}s ago': 'acum {n} s',
       '{n} sessions': '{n} sesiuni',
     },
+    vi: {
+      'A microphone could not be muted; retrying': 'Không tắt tiếng được một micrô; đang thử lại',
+      'No microphone could be muted': 'Không tắt tiếng được micrô nào',
+      'OBS virtual camera stopped': 'Đã dừng camera ảo OBS',
+      '← Desktop': '← Màn hình nền',
+      'Desktop →': 'Màn hình nền →',
+      'Lock': 'Khóa',
+      'Display off': 'Tắt màn hình',
+      'Enable mouse control in widget settings': 'Bật điều khiển chuột trong cài đặt widget',
+      'Drag to move · Tap to click · Double-tap to drag · Two fingers to scroll': 'Kéo để di chuyển · Chạm để nhấp · Chạm hai lần để kéo · Hai ngón để cuộn',
+      'Running': 'Đang chạy',
+      'Starting': 'Đang khởi động',
+      'Failed to start': 'Không khởi động được',
+      'Stop': 'Dừng',
+      'Assign controls in the computer’s Control Deck settings': 'Gán nút điều khiển trong cài đặt Control Deck trên máy tính',
+      'Sun & moon': 'Mặt trời & mặt trăng',
+      'Moon': 'Mặt trăng',
+      'New moon': 'Trăng non',
+      'Waxing crescent': 'Trăng liềm đầu tháng',
+      'First quarter': 'Trăng thượng huyền',
+      'Waxing gibbous': 'Trăng khuyết đầu tháng',
+      'Full moon': 'Trăng tròn',
+      'Waning gibbous': 'Trăng khuyết cuối tháng',
+      'Last quarter': 'Trăng hạ huyền',
+      'Waning crescent': 'Trăng liềm cuối tháng',
+      '{n}% lit': 'Sáng {n}%',
+      'Full moon tonight': 'Trăng tròn tối nay',
+      'Full moon tomorrow': 'Trăng tròn ngày mai',
+      'Full moon in {n} days': 'Trăng tròn sau {n} ngày',
+      'New moon tonight': 'Trăng non tối nay',
+      'New moon tomorrow': 'Trăng non ngày mai',
+      'New moon in {n} days': 'Trăng non sau {n} ngày',
+      'Core {n} MHz': 'Lõi {n} MHz',
+      'Battery care': 'Bảo vệ pin',
+      'No GPU data': 'Không có dữ liệu GPU',
+      '{mem} memory': 'Bộ nhớ {mem}',
+      'Temperature': 'Nhiệt độ',
+      'needs LibreHardwareMonitor': 'cần LibreHardwareMonitor',
+      'Memory {n} MHz': 'Bộ nhớ {n} MHz',
+      'On': 'Bật',
+      'Off': 'Tắt',
+      'Media': 'Media',
+      'Network': 'Mạng',
+      'No data': 'Không có dữ liệu',
+      'Week ': 'Tuần ',
+      'Back to focus': 'Quay lại tập trung',
+      'Countdown': 'Đếm ngược',
+      '7-day forecast': 'Dự báo 7 ngày',
+      'Command': 'Lệnh',
+      'Notifications': 'Thông báo',
+      'Per-app volume is only on Windows for now': 'Âm lượng theo ứng dụng hiện chỉ có trên Windows',
+      'Microphone control is only on Windows for now': 'Điều khiển micrô hiện chỉ có trên Windows',
+      'Switching audio devices is only on Windows for now': 'Chuyển thiết bị âm thanh hiện chỉ có trên Windows',
+      'No compatible devices found': 'Không tìm thấy thiết bị tương thích',
+      'Repeat: ': 'Lặp lại: ',
+      'Start': 'Bắt đầu',
+      'A web page needs Android 7 or later': 'Trang web cần Android 7 trở lên',
+      'Scene': 'Cảnh',
+      'Open': 'Mở',
+      'Closed': 'Đóng',
+      'Detected': 'Đã phát hiện',
+      'No detection': 'Không phát hiện',
+      'List': 'Danh sách',
+      'No events': 'Không có sự kiện',
+      'Charging': 'Đang sạc',
+      'Resume': 'Tiếp tục',
+      '% load': '% tải',
+      'GPU memory': 'Bộ nhớ GPU',
+      'Batteries': 'Pin',
+      'OBS': 'OBS',
+      'Discord': 'Discord',
+      'Docker': 'Docker',
+      'Apps': 'Ứng dụng',
+      'Computers': 'Máy tính',
+      'Top CPU': 'Top CPU',
+      'Volume': 'Âm lượng',
+      'Next up': 'Tiếp theo',
+      'Air quality': 'Chất lượng không khí',
+      'Reset': 'Đặt lại',
+      'Time': 'Thời gian',
+      'Counter': 'Bộ đếm',
+      'News': 'Tin tức',
+      'CPU': 'CPU',
+      'Processor': 'Bộ xử lý',
+      'GPU': 'GPU',
+      'RAM': 'RAM',
+      'Memory': 'Bộ nhớ',
+      'VRAM': 'VRAM',
+      'Video memory': 'Bộ nhớ video',
+      'Download': 'Tải xuống',
+      'Upload': 'Tải lên',
+      'PING': 'PING',
+      'Ping': 'Ping',
+      'GPU temperature': 'Nhiệt độ GPU',
+      'GPU hot spot': 'Điểm nóng GPU',
+      'CPU POWER': 'CÔNG SUẤT CPU',
+      'GPU power': 'Công suất GPU',
+      'CPU power': 'Công suất CPU',
+      'CPU temperature': 'Nhiệt độ CPU',
+      'OBS mixer': 'Bộ trộn OBS',
+      'OBS scenes': 'Cảnh OBS',
+      'OBS sources': 'Nguồn OBS',
+      'OBS replay buffer': 'Bộ đệm phát lại OBS',
+      'OBS transition': 'Chuyển cảnh OBS',
+      'OBS virtual camera': 'Camera ảo OBS',
+      'Spotify queue': 'Hàng đợi Spotify',
+      'Application volume': 'Âm lượng ứng dụng',
+      'Device volume': 'Âm lượng thiết bị',
+      'Channel balance': 'Cân bằng kênh',
+      'Audio levels': 'Mức âm thanh',
+      'Emergency mute': 'Tắt tiếng khẩn cấp',
+      'Microphone': 'Micrô',
+      'Microphone selection': 'Chọn micrô',
+      'Output selection': 'Chọn đầu ra',
+      'Push to talk': 'Nhấn để nói',
+      'Audio profiles': 'Hồ sơ âm thanh',
+      'Media sources': 'Nguồn media',
+      'Media remote': 'Điều khiển media',
+      'Playback position': 'Vị trí phát',
+      'Display brightness': 'Độ sáng màn hình',
+      'Power controls': 'Điều khiển nguồn',
+      'Listen to PC audio': 'Nghe âm thanh PC',
+      'Hotkeys': 'Phím tắt',
+      'Focus Profile': 'Hồ sơ tập trung',
+      'Meeting Controls': 'Điều khiển cuộc họp',
+      'Discord Controls': 'Điều khiển Discord',
+      'Meeting Profile': 'Hồ sơ cuộc họp',
+      'Services': 'Dịch vụ',
+      'Soundboard': 'Bảng phát âm thanh',
+      'Playlists': 'Danh sách phát',
+      '5-hour': '5 giờ',
+      'unlimited': 'không giới hạn',
+      'Primary limit': 'Giới hạn chính',
+      'Additional limit': 'Giới hạn bổ sung',
+      'Folder': 'Thư mục',
+      'Status': 'Trạng thái',
+      'Model': 'Mô hình',
+      'Context': 'Ngữ cảnh',
+      'Recent tool': 'Công cụ gần đây',
+      'WorkBuddy check': 'Kiểm tra WorkBuddy',
+      'Hook': 'Hook',
+      'installed': 'đã cài',
+      'on': 'bật',
+      'off': 'tắt',
+      'unknown': 'không rõ',
+      '{n}s ago': '{n} giây trước',
+      '{n} sessions': '{n} phiên',
+    },
   };
 
 
@@ -14362,6 +14713,67 @@
   for (const [lang, entries] of Object.entries(STEAM_CATALOG)) {
     if (!CATALOG[lang]) CATALOG[lang] = {};
     Object.assign(CATALOG[lang], entries);
+  }
+
+  const MEDIA_REMOTE_CATALOG = {
+    tr: "Medya kaynaklarını göster",
+    de: "Medienquellen anzeigen",
+    fr: "Afficher les sources multimédias",
+    es: "Mostrar las fuentes multimedia",
+    it: "Mostra le sorgenti multimediali",
+    pt: "Mostrar fontes multimédia",
+    "pt-BR": "Mostrar fontes de mídia",
+    ro: "Afișează sursele media",
+    nl: "Mediabronnen tonen",
+    pl: "Pokaż źródła multimediów",
+    ru: "Показывать источники медиа",
+    el: "Εμφάνιση πηγών πολυμέσων",
+    vi: "Hiện nguồn phương tiện",
+    zh: "显示媒体来源",
+    ja: "メディアソースを表示",
+    ko: "미디어 소스 표시",
+    id: "Tampilkan sumber media",
+    th: "แสดงแหล่งสื่อ",
+    uk: "Показувати джерела медіа",
+    hi: "मीडिया स्रोत दिखाएँ",
+    cs: "Zobrazit zdroje médií",
+    ar: "إظهار مصادر الوسائط",
+    "zh-Hant": "顯示媒體來源",
+  };
+  for (const [lang, showSources] of Object.entries(MEDIA_REMOTE_CATALOG)) {
+    if (!CATALOG[lang]) CATALOG[lang] = {};
+    Object.assign(CATALOG[lang], { 'Show media sources': showSources });
+  }
+
+  // Microphone and Output selection: every device ticked in "Devices to show" is disconnected (#1234)
+  const PICKED_DEVICES_PANEL = {
+    tr: "Seçilen cihazların hiçbiri bağlı değil",
+    de: "Keines der ausgewählten Geräte ist verbunden",
+    fr: "Aucun des appareils choisis n'est connecté",
+    es: "Ninguno de los dispositivos elegidos está conectado",
+    it: "Nessuno dei dispositivi scelti è collegato",
+    pt: "Nenhum dos dispositivos escolhidos está ligado",
+    "pt-BR": "Nenhum dos dispositivos escolhidos está conectado",
+    ro: "Niciunul dintre dispozitivele alese nu este conectat",
+    nl: "Geen van de gekozen apparaten is verbonden",
+    pl: "Żadne z wybranych urządzeń nie jest podłączone",
+    ru: "Ни одно из выбранных устройств не подключено",
+    el: "Καμία από τις επιλεγμένες συσκευές δεν είναι συνδεδεμένη",
+    vi: "Không thiết bị nào đã chọn đang được kết nối",
+    zh: "所选设备均未连接",
+    ja: "選んだデバイスはどれも接続されていません",
+    ko: "선택한 장치가 하나도 연결되어 있지 않음",
+    id: "Tidak ada perangkat pilihan yang terhubung",
+    th: "ไม่มีอุปกรณ์ที่เลือกไว้เชื่อมต่ออยู่",
+    uk: "Жоден із вибраних пристроїв не підключений",
+    hi: "चुने गए उपकरणों में से कोई भी कनेक्ट नहीं है",
+    cs: "Žádné z vybraných zařízení není připojeno",
+    ar: "لا يوجد جهاز متصل من الأجهزة المختارة",
+    "zh-Hant": "所選裝置都未連接",
+  };
+  for (const [lang, text] of Object.entries(PICKED_DEVICES_PANEL)) {
+    if (!PANEL[lang]) PANEL[lang] = {};
+    Object.assign(PANEL[lang], { 'None of the picked devices is connected': text });
   }
 
   const WATER_CATALOG = {
@@ -14623,6 +15035,359 @@
     CATALOG[lang] = { ...CATALOG[lang], ...entries };
   }
 
+  // Next alarm widget (widgets/time.js): the phone's next Clock alarm
+  const ALARM_STRINGS = {
+    "tr": {
+      "catalog": {
+        "Next alarm": "Sonraki alarm",
+        "The phone's next alarm (the one in the status bar), with a countdown; tap to open it in the app that set it, + to add an alarm. Phone app only.": "Telefonun bir sonraki alarmı (durum çubuğundaki), geri sayımla; onu kuran uygulamada açmak için dokunun, alarm eklemek için +. Yalnızca telefon uygulamasında.",
+        "Title (empty = Next alarm)": "Başlık (boş = Sonraki alarm)",
+        "Show the time left": "Kalan süreyi göster"
+      },
+      "panel": {
+        "Next alarm": "Sonraki alarm",
+        "New alarm": "Yeni alarm",
+        "Only in the phone app": "Yalnızca telefon uygulamasında",
+        "No alarm set": "Alarm kurulu değil",
+        "Tap to open the Clock app": "Saat uygulamasını açmak için dokunun"
+      }
+    },
+    "de": {
+      "catalog": {
+        "Next alarm": "Nächster Wecker",
+        "The phone's next alarm (the one in the status bar), with a countdown; tap to open it in the app that set it, + to add an alarm. Phone app only.": "Der nächste Wecker des Telefons (der in der Statusleiste), mit Countdown; tippen öffnet ihn in der App, die ihn gestellt hat, + fügt einen Wecker hinzu. Nur in der Telefon-App.",
+        "Title (empty = Next alarm)": "Titel (leer = Nächster Wecker)",
+        "Show the time left": "Verbleibende Zeit anzeigen"
+      },
+      "panel": {
+        "Next alarm": "Nächster Wecker",
+        "New alarm": "Neuer Wecker",
+        "Only in the phone app": "Nur in der Telefon-App",
+        "No alarm set": "Kein Wecker gestellt",
+        "Tap to open the Clock app": "Tippen, um die Uhr-App zu öffnen"
+      }
+    },
+    "fr": {
+      "catalog": {
+        "Next alarm": "Prochaine alarme",
+        "The phone's next alarm (the one in the status bar), with a countdown; tap to open it in the app that set it, + to add an alarm. Phone app only.": "La prochaine alarme du téléphone (celle de la barre d'état), avec un compte à rebours ; touchez pour l'ouvrir dans l'app qui l'a réglée, + pour ajouter une alarme. Application téléphone uniquement.",
+        "Title (empty = Next alarm)": "Titre (vide = Prochaine alarme)",
+        "Show the time left": "Afficher le temps restant"
+      },
+      "panel": {
+        "Next alarm": "Prochaine alarme",
+        "New alarm": "Nouvelle alarme",
+        "Only in the phone app": "Uniquement dans l'application du téléphone",
+        "No alarm set": "Aucune alarme",
+        "Tap to open the Clock app": "Touchez pour ouvrir l'Horloge"
+      }
+    },
+    "es": {
+      "catalog": {
+        "Next alarm": "Próxima alarma",
+        "The phone's next alarm (the one in the status bar), with a countdown; tap to open it in the app that set it, + to add an alarm. Phone app only.": "La próxima alarma del teléfono (la de la barra de estado), con cuenta atrás; toca para abrirla en la app que la programó, + para añadir una alarma. Solo en la app del teléfono.",
+        "Title (empty = Next alarm)": "Título (vacío = Próxima alarma)",
+        "Show the time left": "Mostrar el tiempo restante"
+      },
+      "panel": {
+        "Next alarm": "Próxima alarma",
+        "New alarm": "Nueva alarma",
+        "Only in the phone app": "Solo en la app del teléfono",
+        "No alarm set": "Ninguna alarma configurada",
+        "Tap to open the Clock app": "Toca para abrir la app Reloj"
+      }
+    },
+    "it": {
+      "catalog": {
+        "Next alarm": "Prossima sveglia",
+        "The phone's next alarm (the one in the status bar), with a countdown; tap to open it in the app that set it, + to add an alarm. Phone app only.": "La prossima sveglia del telefono (quella nella barra di stato), con conto alla rovescia; tocca per aprirla nell'app che l'ha impostata, + per aggiungere una sveglia. Solo nell'app del telefono.",
+        "Title (empty = Next alarm)": "Titolo (vuoto = Prossima sveglia)",
+        "Show the time left": "Mostra il tempo rimanente"
+      },
+      "panel": {
+        "Next alarm": "Prossima sveglia",
+        "New alarm": "Nuova sveglia",
+        "Only in the phone app": "Solo nell'app del telefono",
+        "No alarm set": "Nessuna sveglia impostata",
+        "Tap to open the Clock app": "Tocca per aprire l'app Orologio"
+      }
+    },
+    "pt": {
+      "catalog": {
+        "Next alarm": "Próximo alarme",
+        "The phone's next alarm (the one in the status bar), with a countdown; tap to open it in the app that set it, + to add an alarm. Phone app only.": "O próximo alarme do telemóvel (o da barra de estado), com contagem decrescente; toque para o abrir na app que o definiu, + para adicionar um alarme. Só na app do telemóvel.",
+        "Title (empty = Next alarm)": "Título (vazio = Próximo alarme)",
+        "Show the time left": "Mostrar o tempo restante"
+      },
+      "panel": {
+        "Next alarm": "Próximo alarme",
+        "New alarm": "Novo alarme",
+        "Only in the phone app": "Apenas na app do telemóvel",
+        "No alarm set": "Nenhum alarme definido",
+        "Tap to open the Clock app": "Toque para abrir a app Relógio"
+      }
+    },
+    "pt-BR": {
+      "catalog": {
+        "Next alarm": "Próximo alarme",
+        "The phone's next alarm (the one in the status bar), with a countdown; tap to open it in the app that set it, + to add an alarm. Phone app only.": "O próximo alarme do celular (o da barra de status), com contagem regressiva; toque para abri-lo no app que o definiu, + para adicionar um alarme. Só no app do celular.",
+        "Title (empty = Next alarm)": "Título (vazio = Próximo alarme)",
+        "Show the time left": "Mostrar o tempo restante"
+      },
+      "panel": {
+        "Next alarm": "Próximo alarme",
+        "New alarm": "Novo alarme",
+        "Only in the phone app": "Somente no app do celular",
+        "No alarm set": "Nenhum alarme definido",
+        "Tap to open the Clock app": "Toque para abrir o app Relógio"
+      }
+    },
+    "ro": {
+      "catalog": {
+        "Next alarm": "Următoarea alarmă",
+        "The phone's next alarm (the one in the status bar), with a countdown; tap to open it in the app that set it, + to add an alarm. Phone app only.": "Următoarea alarmă a telefonului (cea din bara de stare), cu numărătoare inversă; atinge pentru a o deschide în aplicația care a setat-o, + pentru a adăuga o alarmă. Doar în aplicația pentru telefon.",
+        "Title (empty = Next alarm)": "Titlu (gol = Următoarea alarmă)",
+        "Show the time left": "Afișează timpul rămas"
+      },
+      "panel": {
+        "Next alarm": "Următoarea alarmă",
+        "New alarm": "Alarmă nouă",
+        "Only in the phone app": "Doar în aplicația telefonului",
+        "No alarm set": "Nicio alarmă setată",
+        "Tap to open the Clock app": "Atingeți pentru a deschide aplicația Ceas"
+      }
+    },
+    "nl": {
+      "catalog": {
+        "Next alarm": "Volgende wekker",
+        "The phone's next alarm (the one in the status bar), with a countdown; tap to open it in the app that set it, + to add an alarm. Phone app only.": "Het volgende alarm van de telefoon (dat in de statusbalk), met aftelling; tik om het te openen in de app die het heeft ingesteld, + om een alarm toe te voegen. Alleen in de telefoonapp.",
+        "Title (empty = Next alarm)": "Titel (leeg = Volgende wekker)",
+        "Show the time left": "Resterende tijd tonen"
+      },
+      "panel": {
+        "Next alarm": "Volgende wekker",
+        "New alarm": "Nieuwe wekker",
+        "Only in the phone app": "Alleen in de telefoonapp",
+        "No alarm set": "Geen wekker ingesteld",
+        "Tap to open the Clock app": "Tik om de Klok-app te openen"
+      }
+    },
+    "pl": {
+      "catalog": {
+        "Next alarm": "Następny alarm",
+        "The phone's next alarm (the one in the status bar), with a countdown; tap to open it in the app that set it, + to add an alarm. Phone app only.": "Następny alarm telefonu (ten z paska stanu), z odliczaniem; dotknij, aby otworzyć go w aplikacji, która go ustawiła, + aby dodać alarm. Tylko w aplikacji na telefonie.",
+        "Title (empty = Next alarm)": "Tytuł (pusty = Następny alarm)",
+        "Show the time left": "Pokaż pozostały czas"
+      },
+      "panel": {
+        "Next alarm": "Następny alarm",
+        "New alarm": "Nowy alarm",
+        "Only in the phone app": "Tylko w aplikacji na telefonie",
+        "No alarm set": "Brak ustawionego alarmu",
+        "Tap to open the Clock app": "Dotknij, aby otworzyć Zegar"
+      }
+    },
+    "ru": {
+      "catalog": {
+        "Next alarm": "Следующий будильник",
+        "The phone's next alarm (the one in the status bar), with a countdown; tap to open it in the app that set it, + to add an alarm. Phone app only.": "Следующий будильник телефона (тот, что в строке состояния), с обратным отсчётом; нажмите, чтобы открыть его в приложении, которое его установило, + — чтобы добавить будильник. Только в приложении на телефоне.",
+        "Title (empty = Next alarm)": "Заголовок (пусто = Следующий будильник)",
+        "Show the time left": "Показывать оставшееся время"
+      },
+      "panel": {
+        "Next alarm": "Следующий будильник",
+        "New alarm": "Новый будильник",
+        "Only in the phone app": "Только в приложении на телефоне",
+        "No alarm set": "Будильник не установлен",
+        "Tap to open the Clock app": "Нажмите, чтобы открыть «Часы»"
+      }
+    },
+    "el": {
+      "catalog": {
+        "Next alarm": "Επόμενο ξυπνητήρι",
+        "The phone's next alarm (the one in the status bar), with a countdown; tap to open it in the app that set it, + to add an alarm. Phone app only.": "Το επόμενο ξυπνητήρι του τηλεφώνου (αυτό στη γραμμή κατάστασης), με αντίστροφη μέτρηση· πατήστε για να ανοίξει στην εφαρμογή που το όρισε, + για προσθήκη ξυπνητηριού. Μόνο στην εφαρμογή τηλεφώνου.",
+        "Title (empty = Next alarm)": "Τίτλος (κενό = Επόμενο ξυπνητήρι)",
+        "Show the time left": "Εμφάνιση του χρόνου που απομένει"
+      },
+      "panel": {
+        "Next alarm": "Επόμενο ξυπνητήρι",
+        "New alarm": "Νέο ξυπνητήρι",
+        "Only in the phone app": "Μόνο στην εφαρμογή του τηλεφώνου",
+        "No alarm set": "Δεν έχει οριστεί ξυπνητήρι",
+        "Tap to open the Clock app": "Πατήστε για να ανοίξει το Ρολόι"
+      }
+    },
+    "vi": {
+      "catalog": {
+        "Next alarm": "Báo thức tiếp theo",
+        "The phone's next alarm (the one in the status bar), with a countdown; tap to open it in the app that set it, + to add an alarm. Phone app only.": "Báo thức tiếp theo của điện thoại (báo thức trên thanh trạng thái), kèm đếm ngược; chạm để mở trong ứng dụng đã đặt nó, + để thêm báo thức. Chỉ trong ứng dụng điện thoại.",
+        "Title (empty = Next alarm)": "Tiêu đề (để trống = Báo thức tiếp theo)",
+        "Show the time left": "Hiện thời gian còn lại"
+      },
+      "panel": {
+        "Next alarm": "Báo thức tiếp theo",
+        "New alarm": "Báo thức mới",
+        "Only in the phone app": "Chỉ có trong ứng dụng điện thoại",
+        "No alarm set": "Chưa đặt báo thức",
+        "Tap to open the Clock app": "Chạm để mở ứng dụng Đồng hồ"
+      }
+    },
+    "zh": {
+      "catalog": {
+        "Next alarm": "下一个闹钟",
+        "The phone's next alarm (the one in the status bar), with a countdown; tap to open it in the app that set it, + to add an alarm. Phone app only.": "手机的下一个闹钟（状态栏中显示的那个），带倒计时；点按可在设置它的应用中打开，+ 添加闹钟。仅限手机应用。",
+        "Title (empty = Next alarm)": "标题（留空 = 下一个闹钟）",
+        "Show the time left": "显示剩余时间"
+      },
+      "panel": {
+        "Next alarm": "下一个闹钟",
+        "New alarm": "新建闹钟",
+        "Only in the phone app": "仅限手机应用",
+        "No alarm set": "未设置闹钟",
+        "Tap to open the Clock app": "轻触打开“时钟”应用"
+      }
+    },
+    "ja": {
+      "catalog": {
+        "Next alarm": "次のアラーム",
+        "The phone's next alarm (the one in the status bar), with a countdown; tap to open it in the app that set it, + to add an alarm. Phone app only.": "スマートフォンの次のアラーム（ステータスバーに表示されるもの）とカウントダウン。タップでそのアラームを設定したアプリで開き、+ でアラームを追加します。スマートフォンアプリのみ。",
+        "Title (empty = Next alarm)": "タイトル（空 = 次のアラーム）",
+        "Show the time left": "残り時間を表示"
+      },
+      "panel": {
+        "Next alarm": "次のアラーム",
+        "New alarm": "新しいアラーム",
+        "Only in the phone app": "スマートフォンアプリのみ",
+        "No alarm set": "アラームは設定されていません",
+        "Tap to open the Clock app": "タップして時計アプリを開く"
+      }
+    },
+    "ko": {
+      "catalog": {
+        "Next alarm": "다음 알람",
+        "The phone's next alarm (the one in the status bar), with a countdown; tap to open it in the app that set it, + to add an alarm. Phone app only.": "휴대전화의 다음 알람(상태 표시줄에 보이는 알람)과 남은 시간. 탭하면 알람을 설정한 앱에서 열리고 +로 알람을 추가합니다. 휴대전화 앱 전용.",
+        "Title (empty = Next alarm)": "제목 (비워 두면 = 다음 알람)",
+        "Show the time left": "남은 시간 표시"
+      },
+      "panel": {
+        "Next alarm": "다음 알람",
+        "New alarm": "새 알람",
+        "Only in the phone app": "휴대폰 앱 전용",
+        "No alarm set": "설정된 알람 없음",
+        "Tap to open the Clock app": "탭하여 시계 앱 열기"
+      }
+    },
+    "id": {
+      "catalog": {
+        "Next alarm": "Alarm berikutnya",
+        "The phone's next alarm (the one in the status bar), with a countdown; tap to open it in the app that set it, + to add an alarm. Phone app only.": "Alarm berikutnya di ponsel (yang ada di bilah status), dengan hitung mundur; ketuk untuk membukanya di aplikasi yang menyetelnya, + untuk menambah alarm. Hanya di aplikasi ponsel.",
+        "Title (empty = Next alarm)": "Judul (kosong = Alarm berikutnya)",
+        "Show the time left": "Tampilkan sisa waktu"
+      },
+      "panel": {
+        "Next alarm": "Alarm berikutnya",
+        "New alarm": "Alarm baru",
+        "Only in the phone app": "Hanya di aplikasi ponsel",
+        "No alarm set": "Tidak ada alarm",
+        "Tap to open the Clock app": "Ketuk untuk membuka aplikasi Jam"
+      }
+    },
+    "th": {
+      "catalog": {
+        "Next alarm": "การปลุกครั้งถัดไป",
+        "The phone's next alarm (the one in the status bar), with a countdown; tap to open it in the app that set it, + to add an alarm. Phone app only.": "นาฬิกาปลุกถัดไปของโทรศัพท์ (อันที่แสดงในแถบสถานะ) พร้อมนับถอยหลัง แตะเพื่อเปิดในแอปที่ตั้งการปลุกนั้น กด + เพื่อเพิ่มการปลุก ใช้ได้เฉพาะในแอปโทรศัพท์",
+        "Title (empty = Next alarm)": "ชื่อ (ว่าง = การปลุกครั้งถัดไป)",
+        "Show the time left": "แสดงเวลาที่เหลือ"
+      },
+      "panel": {
+        "Next alarm": "การปลุกครั้งถัดไป",
+        "New alarm": "การปลุกใหม่",
+        "Only in the phone app": "เฉพาะในแอปโทรศัพท์",
+        "No alarm set": "ไม่ได้ตั้งการปลุก",
+        "Tap to open the Clock app": "แตะเพื่อเปิดแอปนาฬิกา"
+      }
+    },
+    "uk": {
+      "catalog": {
+        "Next alarm": "Наступний будильник",
+        "The phone's next alarm (the one in the status bar), with a countdown; tap to open it in the app that set it, + to add an alarm. Phone app only.": "Наступний будильник телефона (той, що в рядку стану), зі зворотним відліком; торкніться, щоб відкрити його в застосунку, який його встановив, + — щоб додати будильник. Лише в застосунку на телефоні.",
+        "Title (empty = Next alarm)": "Заголовок (порожньо = Наступний будильник)",
+        "Show the time left": "Показувати час, що залишився"
+      },
+      "panel": {
+        "Next alarm": "Наступний будильник",
+        "New alarm": "Новий будильник",
+        "Only in the phone app": "Лише в застосунку на телефоні",
+        "No alarm set": "Будильник не встановлено",
+        "Tap to open the Clock app": "Торкніться, щоб відкрити «Годинник»"
+      }
+    },
+    "hi": {
+      "catalog": {
+        "Next alarm": "अगला अलार्म",
+        "The phone's next alarm (the one in the status bar), with a countdown; tap to open it in the app that set it, + to add an alarm. Phone app only.": "फ़ोन का अगला अलार्म (जो स्टेटस बार में दिखता है), उलटी गिनती के साथ; उसे सेट करने वाले ऐप में खोलने के लिए टैप करें, अलार्म जोड़ने के लिए +. केवल फ़ोन ऐप में.",
+        "Title (empty = Next alarm)": "शीर्षक (खाली = अगला अलार्म)",
+        "Show the time left": "बचा हुआ समय दिखाएँ"
+      },
+      "panel": {
+        "Next alarm": "अगला अलार्म",
+        "New alarm": "नया अलार्म",
+        "Only in the phone app": "केवल फ़ोन ऐप में",
+        "No alarm set": "कोई अलार्म सेट नहीं है",
+        "Tap to open the Clock app": "घड़ी ऐप खोलने के लिए टैप करें"
+      }
+    },
+    "cs": {
+      "catalog": {
+        "Next alarm": "Příští budík",
+        "The phone's next alarm (the one in the status bar), with a countdown; tap to open it in the app that set it, + to add an alarm. Phone app only.": "Další budík telefonu (ten ve stavovém řádku) s odpočtem; klepnutím ho otevřete v aplikaci, která ho nastavila, + přidá budík. Jen v aplikaci v telefonu.",
+        "Title (empty = Next alarm)": "Název (prázdné = Příští budík)",
+        "Show the time left": "Zobrazit zbývající čas"
+      },
+      "panel": {
+        "Next alarm": "Příští budík",
+        "New alarm": "Nový budík",
+        "Only in the phone app": "Pouze v aplikaci telefonu",
+        "No alarm set": "Žádný budík není nastaven",
+        "Tap to open the Clock app": "Klepnutím otevřete aplikaci Hodiny"
+      }
+    },
+    "ar": {
+      "catalog": {
+        "Next alarm": "المنبّه التالي",
+        "The phone's next alarm (the one in the status bar), with a countdown; tap to open it in the app that set it, + to add an alarm. Phone app only.": "المنبّه التالي في الهاتف (الظاهر في شريط الحالة) مع عدّ تنازلي؛ انقر لفتحه في التطبيق الذي ضبطه، و+ لإضافة منبّه. في تطبيق الهاتف فقط.",
+        "Title (empty = Next alarm)": "العنوان (فارغ = المنبّه التالي)",
+        "Show the time left": "إظهار الوقت المتبقي"
+      },
+      "panel": {
+        "Next alarm": "المنبّه التالي",
+        "New alarm": "منبّه جديد",
+        "Only in the phone app": "في تطبيق الهاتف فقط",
+        "No alarm set": "لا يوجد منبّه مضبوط",
+        "Tap to open the Clock app": "اضغط لفتح تطبيق الساعة"
+      }
+    },
+    "zh-Hant": {
+      "catalog": {
+        "Next alarm": "下一個鬧鐘",
+        "The phone's next alarm (the one in the status bar), with a countdown; tap to open it in the app that set it, + to add an alarm. Phone app only.": "手機的下一個鬧鐘（狀態列中顯示的那個），附倒數計時；輕觸可在設定它的 App 中開啟，按 + 新增鬧鐘。僅限手機 App。",
+        "Title (empty = Next alarm)": "標題（留空 = 下一個鬧鐘）",
+        "Show the time left": "顯示剩餘時間"
+      },
+      "panel": {
+        "Next alarm": "下一個鬧鐘",
+        "New alarm": "新增鬧鐘",
+        "Only in the phone app": "僅限手機 App",
+        "No alarm set": "未設定鬧鐘",
+        "Tap to open the Clock app": "輕觸開啟「時鐘」App"
+      }
+    }
+  };
+  for (const [lang, data] of Object.entries(ALARM_STRINGS)) {
+    CATALOG[lang] = { ...CATALOG[lang], ...data.catalog };
+    PANEL[lang] = { ...PANEL[lang], ...data.panel };
+  }
+
   for (const [lang, data] of Object.entries(LOCALE_DATA)) {
     if (data.strings) STRINGS[lang] = { ...STRINGS[lang], ...data.strings };
     if (data.catalog) CATALOG[lang] = { ...CATALOG[lang], ...data.catalog };
@@ -14821,8 +15586,8 @@
       "Symbols (one per line, up to 20)": "Mã cổ phiếu (mỗi dòng một mã, tối đa 20)",
       "Use sh, sz or bj for mainland China, hk for Hong Kong, and us for US stocks.": "Dùng sh, sz hoặc bj cho Trung Quốc đại lục, hk cho Hồng Kông và us cho cổ phiếu Hoa Kỳ.",
       "Price colours": "Màu giá",
-      "Red on rise": "Tăng màu đỏ",
-      "Green on rise": "Tăng màu xanh lá"
+      "Red on rise": "Màu đỏ khi tăng",
+      "Green on rise": "Màu xanh lá khi tăng"
     },
     "zh": {
       "Some data may be stale": "部分数据可能已过时",
@@ -15001,6 +15766,217 @@
   for (const strings of Object.values(STRINGS)) {
     if (strings['s.opencode.sessions'])
       strings['s.workbuddy.sessions'] = strings['s.opencode.sessions'].replace('OpenCode', 'WorkBuddy');
+  }
+  // The one settings label that is WorkBuddy's own: the switch that lets a row carry its task list and its last
+  // turn's changes. Written out per language because it names both halves, and no existing label splits that way.
+  const WORKBUDDY_PROGRESS_LABEL = {
+    en: 'Show task progress and what the last turn changed',
+    tr: 'Görev ilerlemesini ve son turun neyi değiştirdiğini göster',
+    de: 'Fortschritt und die Änderungen des letzten Durchlaufs zeigen',
+    fr: 'Afficher la progression et ce que le dernier tour a changé',
+    es: 'Mostrar el progreso y qué cambió la última vuelta',
+    it: 'Mostra i progressi e cosa ha cambiato l\'ultimo turno',
+    pt: 'Mostrar o progresso e o que a última ronda alterou',
+    'pt-BR': 'Mostrar o progresso e o que a última rodada alterou',
+    ro: 'Arată progresul și ce a schimbat ultima rundă',
+    nl: 'Voortgang en wat de laatste ronde wijzigde tonen',
+    pl: 'Pokaż postęp i zmiany z ostatniego przebiegu',
+    ru: 'Показывать прогресс и изменения последнего прохода',
+    el: 'Εμφάνιση προόδου και αλλαγών της τελευταίας εκτέλεσης',
+    vi: 'Hiện tiến độ và những gì lượt trước đã đổi',
+    zh: '显示任务进度与上一轮改动',
+    ja: 'タスクの進捗と前回の変更を表示',
+    ko: '작업 진행률과 지난 턴의 변경 사항 표시',
+    id: 'Tampilkan kemajuan tugas dan perubahan putaran terakhir',
+    th: 'แสดงความคืบหน้าและสิ่งที่รอบล่าสุดเปลี่ยน',
+    uk: 'Показувати поступ і зміни останнього проходу',
+    hi: 'कार्य प्रगति और पिछले चरण के बदलाव दिखाएँ',
+    cs: 'Zobrazit postup a změny z posledního běhu',
+    ar: 'إظهار تقدم المهام وما غيّره الدور الأخير',
+    'zh-Hant': '顯示任務進度與上一輪改動',
+  };
+  for (const [lang, strings] of Object.entries(STRINGS)) {
+    if (strings['s.workbuddy.sessions'] && !strings['s.workbuddy.showProgress'])
+      strings['s.workbuddy.showProgress'] = WORKBUDDY_PROGRESS_LABEL[lang] || WORKBUDDY_PROGRESS_LABEL.en;
+  }
+  // The row-detail picker and its three words: where a chat's own step list shows up. Written out
+  // per language beside the two switches above, since the picker names the same three states.
+  const WORKBUDDY_ROW_DETAIL = {
+    en: 'Steps on the session row itself',
+    tr: 'Adımlar doğrudan oturum satırında',
+    de: 'Schritte direkt in der Sitzungszeile',
+    fr: 'Étapes directement sur la ligne de session',
+    es: 'Pasos en la propia fila de sesión',
+    it: 'Passaggi direttamente nella riga di sessione',
+    pt: 'Passos na própria linha de sessão',
+    'pt-BR': 'Passos na própria linha de sessão',
+    ro: 'Pașii chiar pe rândul de sesiune',
+    nl: 'Stappen direct in de sessierij',
+    pl: 'Kroki bezpośrednio w wierszu sesji',
+    ru: 'Шаги прямо в строке сеанса',
+    el: 'Βήματα απευθείας στη γραμμή συνεδρίας',
+    vi: 'Các bước ngay trên dòng phiên',
+    zh: '步骤直接显示在会话行上',
+    ja: 'セッション行にステップを直接表示',
+    ko: '세션 행에 단계를 바로 표시',
+    id: 'Langkah langsung di baris sesi',
+    th: 'ขั้นตอนแสดงบนแถวเซสชันโดยตรง',
+    uk: 'Кроки прямо в рядку сеансу',
+    hi: 'चरण सीधे सत्र पंक्ति पर',
+    cs: 'Kroky přímo na řádku relace',
+    ar: 'الخطوات مباشرة على صف الجلسة',
+    'zh-Hant': '步驟直接顯示在工作階段列上',
+  };
+  const WORKBUDDY_ROW_DETAIL_OFF = {
+    en: 'Off — only the count and the running step',
+    tr: 'Kapalı — yalnızca sayı ve çalışan adım',
+    de: 'Aus — nur die Anzahl und der laufende Schritt',
+    fr: 'Désactivé — seulement le nombre et l’étape en cours',
+    es: 'Apagado — solo el recuento y el paso en curso',
+    it: 'Disattivo — solo il conteggio e il passaggio in corso',
+    pt: 'Desligado — só a contagem e o passo em curso',
+    'pt-BR': 'Desligado — só a contagem e o passo em andamento',
+    ro: 'Oprit — doar numărul și pasul în curs',
+    nl: 'Uit — alleen het aantal en de lopende stap',
+    pl: 'Wyłączone — tylko liczba i bieżący krok',
+    ru: 'Выключено — только счёт и текущий шаг',
+    el: 'Ανενεργό — μόνο ο αριθμός και το τρέχον βήμα',
+    vi: 'Tắt — chỉ số bước và bước đang chạy',
+    zh: '关 — 仅显示数量和当前步骤',
+    ja: 'オフ — 件数と実行中のステップのみ',
+    ko: '끄기 — 개수와 진행 중인 단계만',
+    id: 'Mati — hanya jumlah dan langkah yang berjalan',
+    th: 'ปิด — เฉพาะจำนวนและขั้นตอนที่กำลังทำ',
+    uk: 'Вимкнено — лише кількість і поточний крок',
+    hi: 'बंद — केवल गिनती और चल रहा चरण',
+    cs: 'Vypnuto — jen počet a probíhající krok',
+    ar: 'إيقاف — العدد والخطوة الجارية فقط',
+    'zh-Hant': '關 — 僅顯示數量和目前步驟',
+  };
+  const WORKBUDDY_ROW_DETAIL_COMPACT = {
+    en: 'Compact — a segment bar on the row',
+    tr: 'Kompakt — satırda bölüm çubuğu',
+    de: 'Kompakt — ein Segmentbalken in der Zeile',
+    fr: 'Compact — une barre de segments sur la ligne',
+    es: 'Compacto — una barra de segmentos en la fila',
+    it: 'Compatto — una barra a segmenti sulla riga',
+    pt: 'Compacto — uma barra de segmentos na linha',
+    'pt-BR': 'Compacto — uma barra de segmentos na linha',
+    ro: 'Compact — o bară de segmente pe rând',
+    nl: 'Compact — een segmentbalk op de rij',
+    pl: 'Kompaktowo — pasek segmentów w wierszu',
+    ru: 'Компактно — полоса сегментов в строке',
+    el: 'Συμπαγές — μια μπάρα τμημάτων στη γραμμή',
+    vi: 'Gọn — một thanh phân đoạn trên dòng',
+    zh: '紧凑 — 行上显示分段进度条',
+    ja: 'コンパクト — 行にセグメントバーを表示',
+    ko: '간결 — 행에 세그먼트 막대 표시',
+    id: 'Ringkas — bilah segmen di baris',
+    th: 'กะทัดรัด — แถบส่วนบนแถว',
+    uk: 'Компактно — смуга сегментів у рядку',
+    hi: 'संक्षिप्त — पंक्ति पर खंड पट्टी',
+    cs: 'Kompaktně — pruh segmentů na řádku',
+    ar: 'مضغوط — شريط مقاطع على الصف',
+    'zh-Hant': '緊湊 — 列上顯示分段進度條',
+  };
+  const WORKBUDDY_ROW_DETAIL_FULL = {
+    en: 'Full — every step expanded under the row',
+    tr: 'Tam — her adım satırın altında',
+    de: 'Voll — jeder Schritt unter der Zeile',
+    fr: 'Complet — chaque étape sous la ligne',
+    es: 'Completo — cada paso bajo la fila',
+    it: 'Completo — ogni passaggio sotto la riga',
+    pt: 'Completo — cada passo sob a linha',
+    'pt-BR': 'Completo — cada passo sob a linha',
+    ro: 'Complet — fiecare pas sub rând',
+    nl: 'Volledig — elke stap onder de rij',
+    pl: 'Pełne — każdy krok pod wierszem',
+    ru: 'Полностью — каждый шаг под строкой',
+    el: 'Πλήρες — κάθε βήμα κάτω από τη γραμμή',
+    vi: 'Đầy đủ — từng bước dưới dòng',
+    zh: '完整 — 每个步骤展开在行下方',
+    ja: '全表示 — 各ステップを行の下に展開',
+    ko: '전체 — 각 단계를 행 아래에 펼침',
+    id: 'Penuh — setiap langkah di bawah baris',
+    th: 'เต็ม — ทุกขั้นตอนขยายใต้แถว',
+    uk: 'Повністю — кожен крок під рядком',
+    hi: 'पूर्ण — प्रत्येक चरण पंक्ति के नीचे',
+    cs: 'Úplné — každý krok pod řádkem',
+    ar: 'كامل — كل خطوة مدرجة تحت الصف',
+    'zh-Hant': '完整 — 每個步驟展開在列下方',
+  };
+  for (const [lang, strings] of Object.entries(STRINGS)) {
+    if (strings['s.workbuddy.showProgress'] && !strings['s.workbuddy.progressDetail']) {
+      strings['s.workbuddy.progressDetail'] = WORKBUDDY_ROW_DETAIL[lang] || WORKBUDDY_ROW_DETAIL.en;
+      strings['s.workbuddy.progressDetail.off'] = WORKBUDDY_ROW_DETAIL_OFF[lang] || WORKBUDDY_ROW_DETAIL_OFF.en;
+      strings['s.workbuddy.progressDetail.compact'] = WORKBUDDY_ROW_DETAIL_COMPACT[lang] || WORKBUDDY_ROW_DETAIL_COMPACT.en;
+      strings['s.workbuddy.progressDetail.full'] = WORKBUDDY_ROW_DETAIL_FULL[lang] || WORKBUDDY_ROW_DETAIL_FULL.en;
+    }
+  }
+  // The second WorkBuddy switch, and only its words: the subject of the step a chat is on and the names of the files
+  // a turn touched. Both are sentences from the chat, so they have a switch of their own inside the one above. Written
+  // out per language like the label beside it, since no existing label splits "the counts" from "the words".
+  const WORKBUDDY_TITLES_LABEL = {
+    en: 'Show step and file names (they are read from your chat)',
+    tr: 'Adım ve dosya adlarını göster (sohbetinden okunur)',
+    de: 'Schritt- und Dateinamen zeigen (sie stammen aus deinem Chat)',
+    fr: 'Afficher les noms des étapes et des fichiers (ils viennent de votre conversation)',
+    es: 'Mostrar nombres de pasos y archivos (se leen de tu conversación)',
+    it: 'Mostra i nomi dei passaggi e dei file (vengono dalla tua conversazione)',
+    pt: 'Mostrar nomes de passos e ficheiros (vêm da sua conversa)',
+    'pt-BR': 'Mostrar nomes de etapas e arquivos (vêm da sua conversa)',
+    ro: 'Arată numele pașilor și fișierelor (sunt citite din conversația ta)',
+    nl: 'Stap- en bestandsnamen tonen (ze komen uit je gesprek)',
+    pl: 'Pokaż nazwy kroków i plików (pochodzą z twojej rozmowy)',
+    ru: 'Показывать названия шагов и файлов (они берутся из вашего чата)',
+    el: 'Εμφάνιση ονομάτων βημάτων και αρχείων (διαβάζονται από τη συνομιλία σας)',
+    vi: 'Hiện tên bước và tệp (đọc từ cuộc trò chuyện của bạn)',
+    zh: '显示步骤与文件名（从你的会话中读取）',
+    ja: 'ステップ名とファイル名を表示（チャットから読み取ります）',
+    ko: '단계 및 파일 이름 표시 (대화에서 읽습니다)',
+    id: 'Tampilkan nama langkah dan file (dibaca dari obrolan Anda)',
+    th: 'แสดงชื่อขั้นตอนและไฟล์ (อ่านจากแชทของคุณ)',
+    uk: 'Показувати назви кроків і файлів (вони з вашого чату)',
+    hi: 'चरण और फ़ाइल नाम दिखाएँ (आपकी चैट से पढ़े जाते हैं)',
+    cs: 'Zobrazit názvy kroků a souborů (čtou se z vašeho chatu)',
+    ar: 'إظهار أسماء الخطوات والملفات (تُقرأ من محادثتك)',
+    'zh-Hant': '顯示步驟與檔案名稱（從你的工作階段讀取）',
+  };
+  for (const [lang, strings] of Object.entries(STRINGS)) {
+    if (strings['s.workbuddy.showProgress'] && !strings['s.workbuddy.shareSessionTitles'])
+      strings['s.workbuddy.shareSessionTitles'] = WORKBUDDY_TITLES_LABEL[lang] || WORKBUDDY_TITLES_LABEL.en;
+  }
+  // The usage switch: what WorkBuddy's model calls cost, drawn in a WorkBuddy chat's details panel. Written out per
+  // language beside the two switches above it.
+  const WORKBUDDY_USAGE_LABEL = {
+    en: 'Show token and credit totals in the session details (today, this month, busiest models)',
+    tr: 'Oturum ayrıntılarında token ve kredi toplamlarını göster (bugün, bu ay, en çok kullanılan modeller)',
+    de: 'Token- und Credit-Summen in den Sitzungsdetails zeigen (heute, diesen Monat, meistgenutzte Modelle)',
+    fr: 'Afficher les totaux de jetons et de crédits dans les détails de session (aujourd’hui, ce mois-ci, modèles les plus utilisés)',
+    es: 'Mostrar los totales de tokens y créditos en los detalles de la sesión (hoy, este mes, modelos más usados)',
+    it: 'Mostra i totali di token e crediti nei dettagli della sessione (oggi, questo mese, modelli più usati)',
+    pt: 'Mostrar os totais de tokens e créditos nos detalhes da sessão (hoje, este mês, modelos mais usados)',
+    'pt-BR': 'Mostrar os totais de tokens e créditos nos detalhes da sessão (hoje, este mês, modelos mais usados)',
+    ro: 'Arată totalurile de tokeni și credite în detaliile sesiunii (azi, luna aceasta, modelele cele mai folosite)',
+    nl: 'Token- en credittotalen tonen in de sessiedetails (vandaag, deze maand, meest gebruikte modellen)',
+    pl: 'Pokaż sumy tokenów i kredytów w szczegółach sesji (dziś, w tym miesiącu, najczęściej używane modele)',
+    ru: 'Показывать итоги токенов и кредитов в деталях сеанса (сегодня, в этом месяце, самые используемые модели)',
+    el: 'Εμφάνιση συνόλων token και πιστώσεων στις λεπτομέρειες συνεδρίας (σήμερα, αυτόν τον μήνα, πιο χρησιμοποιούμενα μοντέλα)',
+    vi: 'Hiện tổng token và tín dụng trong chi tiết phiên (hôm nay, tháng này, các mô hình dùng nhiều nhất)',
+    zh: '在会话详情中显示 token 和额度合计（今天、本月、最常用的模型）',
+    ja: 'セッション詳細にトークンとクレジットの合計を表示（今日、今月、よく使うモデル）',
+    ko: '세션 세부 정보에 토큰 및 크레딧 합계 표시 (오늘, 이번 달, 가장 많이 쓴 모델)',
+    id: 'Tampilkan total token dan kredit di detail sesi (hari ini, bulan ini, model paling sering dipakai)',
+    th: 'แสดงยอดรวมโทเค็นและเครดิตในรายละเอียดเซสชัน (วันนี้ เดือนนี้ โมเดลที่ใช้มากที่สุด)',
+    uk: 'Показувати підсумки токенів і кредитів у деталях сеансу (сьогодні, цього місяця, найуживаніші моделі)',
+    hi: 'सत्र विवरण में टोकन और क्रेडिट का योग दिखाएँ (आज, इस महीने, सबसे अधिक उपयोग किए गए मॉडल)',
+    cs: 'Zobrazit součty tokenů a kreditů v podrobnostech relace (dnes, tento měsíc, nejpoužívanější modely)',
+    ar: 'إظهار مجاميع الرموز والرصيد في تفاصيل الجلسة (اليوم، هذا الشهر، النماذج الأكثر استخدامًا)',
+    'zh-Hant': '在工作階段詳細資料中顯示 token 與額度合計（今天、本月、最常用的模型）',
+  };
+  for (const [lang, strings] of Object.entries(STRINGS)) {
+    if (strings['s.workbuddy.showProgress'] && !strings['s.workbuddy.showUsage'])
+      strings['s.workbuddy.showUsage'] = WORKBUDDY_USAGE_LABEL[lang] || WORKBUDDY_USAGE_LABEL.en;
   }
   const WORKBUDDY_APPROVAL_LABEL = {
     "tr": "WorkBuddy onaylarına telefonda izin ver",
@@ -15228,9 +16204,10 @@
     CATALOG[lang] = { ...CATALOG[lang], ...entries };
   }
   // The Slack widget and its settings (docs/SLACK.md), in every language. "Slack" is a name and stays as it is; "desc" and
-  // "text" are the widget's description and option in the catalog.
+  // "text" and "toast" are the widget's description and options in the catalog.
   const SLACK_DESC = "Unread Slack mentions and direct messages: who wrote, where and when (needs a Slack app of your own and its user token; see docs/SLACK.md).";
   const SLACK_TEXT = "Show message text";
+  const SLACK_TOAST = "Toast for new mentions and messages";
   const SLACK_I18N = {
     "en": {
       "s.slack.enable": "Connect Slack (for the Slack widget)",
@@ -15241,6 +16218,7 @@
       "w.slack.turnOn": "Connect Slack in Settings › General",
       "w.slack.unread": "{count} unread",
       "w.slack.stale": "Slack refresh failed; last update {age}",
+      "w.slack.refresh": "Refresh",
       "w.slack.none": "No unread mentions or direct messages"
     },
     "tr": {
@@ -15252,9 +16230,11 @@
       "w.slack.turnOn": "Slack'i Ayarlar › Genel bölümünden bağlayın",
       "w.slack.unread": "{count} okunmamış",
       "w.slack.stale": "Slack yenilenemedi; son güncelleme: {age}",
+      "w.slack.refresh": "Yenile",
       "w.slack.none": "Okunmamış bahsetme veya doğrudan mesaj yok",
       "desc": "Okunmamış Slack bahsetmeleri ve doğrudan mesajları: kimin yazdığı, nerede ve ne zaman (kendi Slack uygulamanız ve kullanıcı belirteci gerekir; bkz. docs/SLACK.md).",
-      "text": "Mesaj metnini göster"
+      "text": "Mesaj metnini göster",
+      "toast": "Yeni bahsetmeler ve mesajlar için bildirim göster"
     },
     "de": {
       "s.slack.enable": "Slack verbinden (für das Slack-Widget)",
@@ -15265,9 +16245,11 @@
       "w.slack.turnOn": "Slack unter Einstellungen › Allgemein verbinden",
       "w.slack.unread": "{count} ungelesen",
       "w.slack.stale": "Slack-Aktualisierung fehlgeschlagen; zuletzt aktualisiert: {age}",
+      "w.slack.refresh": "Aktualisieren",
       "w.slack.none": "Keine ungelesenen Erwähnungen oder Direktnachrichten",
       "desc": "Ungelesene Slack-Erwähnungen und Direktnachrichten: wer geschrieben hat, wo und wann (benötigt eine eigene Slack-App und ihr Benutzer-Token; siehe docs/SLACK.md).",
-      "text": "Nachrichtentext anzeigen"
+      "text": "Nachrichtentext anzeigen",
+      "toast": "Hinweis bei neuen Erwähnungen und Nachrichten"
     },
     "fr": {
       "s.slack.enable": "Connecter Slack (pour le widget Slack)",
@@ -15278,9 +16260,11 @@
       "w.slack.turnOn": "Connectez Slack dans Paramètres › Général",
       "w.slack.unread": "{count} non lus",
       "w.slack.stale": "Échec de l’actualisation Slack ; dernière mise à jour : {age}",
+      "w.slack.refresh": "Actualiser",
       "w.slack.none": "Aucune mention ni aucun message direct non lu",
       "desc": "Mentions et messages directs Slack non lus : qui a écrit, où et quand (nécessite votre propre application Slack et son jeton utilisateur ; voir docs/SLACK.md).",
-      "text": "Afficher le texte des messages"
+      "text": "Afficher le texte des messages",
+      "toast": "Notification pour les nouvelles mentions et les nouveaux messages"
     },
     "es": {
       "s.slack.enable": "Conectar Slack (para el widget de Slack)",
@@ -15291,9 +16275,11 @@
       "w.slack.turnOn": "Conecta Slack en Ajustes › General",
       "w.slack.unread": "{count} sin leer",
       "w.slack.stale": "Falló la actualización de Slack; última actualización: {age}",
+      "w.slack.refresh": "Actualizar",
       "w.slack.none": "No hay menciones ni mensajes directos sin leer",
       "desc": "Menciones y mensajes directos de Slack sin leer: quién escribió, dónde y cuándo (requiere tu propia app de Slack y su token de usuario; consulta docs/SLACK.md).",
-      "text": "Mostrar el texto de los mensajes"
+      "text": "Mostrar el texto de los mensajes",
+      "toast": "Aviso de nuevas menciones y mensajes"
     },
     "it": {
       "s.slack.enable": "Collega Slack (per il widget Slack)",
@@ -15304,9 +16290,11 @@
       "w.slack.turnOn": "Collega Slack in Impostazioni › Generali",
       "w.slack.unread": "{count} non letti",
       "w.slack.stale": "Aggiornamento Slack non riuscito; ultimo aggiornamento: {age}",
+      "w.slack.refresh": "Aggiorna",
       "w.slack.none": "Nessuna menzione o messaggio diretto non letto",
       "desc": "Menzioni e messaggi diretti Slack non letti: chi ha scritto, dove e quando (richiede una tua app Slack e il suo token utente; vedi docs/SLACK.md).",
-      "text": "Mostra il testo dei messaggi"
+      "text": "Mostra il testo dei messaggi",
+      "toast": "Notifica per nuove menzioni e nuovi messaggi"
     },
     "pt": {
       "s.slack.enable": "Ligar o Slack (para o widget do Slack)",
@@ -15317,9 +16305,11 @@
       "w.slack.turnOn": "Ligue o Slack em Definições › Geral",
       "w.slack.unread": "{count} por ler",
       "w.slack.stale": "Falha ao atualizar o Slack; última atualização: {age}",
+      "w.slack.refresh": "Atualizar",
       "w.slack.none": "Sem menções nem mensagens diretas por ler",
       "desc": "Menções e mensagens diretas do Slack por ler: quem escreveu, onde e quando (requer uma app do Slack sua e o respetivo token de utilizador; ver docs/SLACK.md).",
-      "text": "Mostrar o texto das mensagens"
+      "text": "Mostrar o texto das mensagens",
+      "toast": "Aviso de novas menções e mensagens"
     },
     "pt-BR": {
       "s.slack.enable": "Conectar ao Slack (para o widget do Slack)",
@@ -15330,9 +16320,11 @@
       "w.slack.turnOn": "Conecte o Slack em Configurações › Geral",
       "w.slack.unread": "{count} não lidas",
       "w.slack.stale": "Falha ao atualizar o Slack; última atualização: {age}",
+      "w.slack.refresh": "Atualizar",
       "w.slack.none": "Nenhuma menção ou mensagem direta não lida",
       "desc": "Menções e mensagens diretas do Slack não lidas: quem escreveu, onde e quando (requer um app do Slack seu e o token de usuário dele; veja docs/SLACK.md).",
-      "text": "Mostrar o texto das mensagens"
+      "text": "Mostrar o texto das mensagens",
+      "toast": "Aviso de novas menções e mensagens"
     },
     "ro": {
       "s.slack.enable": "Conectează Slack (pentru widgetul Slack)",
@@ -15343,9 +16335,11 @@
       "w.slack.turnOn": "Conectează Slack în Setări › General",
       "w.slack.unread": "{count} necitite",
       "w.slack.stale": "Reîmprospătarea Slack a eșuat; ultima actualizare: {age}",
+      "w.slack.refresh": "Reîmprospătează",
       "w.slack.none": "Nicio mențiune sau mesaj direct necitit",
       "desc": "Mențiuni și mesaje directe Slack necitite: cine a scris, unde și când (necesită o aplicație Slack proprie și tokenul ei de utilizator; vezi docs/SLACK.md).",
-      "text": "Afișează textul mesajelor"
+      "text": "Afișează textul mesajelor",
+      "toast": "Notificare pentru mențiuni și mesaje noi"
     },
     "nl": {
       "s.slack.enable": "Slack verbinden (voor de Slack-widget)",
@@ -15356,9 +16350,11 @@
       "w.slack.turnOn": "Verbind Slack via Instellingen › Algemeen",
       "w.slack.unread": "{count} ongelezen",
       "w.slack.stale": "Slack vernieuwen mislukt; laatst bijgewerkt: {age}",
+      "w.slack.refresh": "Vernieuwen",
       "w.slack.none": "Geen ongelezen vermeldingen of directe berichten",
       "desc": "Ongelezen Slack-vermeldingen en directe berichten: wie schreef, waar en wanneer (vereist een eigen Slack-app en het gebruikerstoken ervan; zie docs/SLACK.md).",
-      "text": "Berichttekst tonen"
+      "text": "Berichttekst tonen",
+      "toast": "Melding bij nieuwe vermeldingen en berichten"
     },
     "pl": {
       "s.slack.enable": "Połącz Slack (dla widżetu Slack)",
@@ -15369,9 +16365,11 @@
       "w.slack.turnOn": "Połącz Slack w Ustawienia › Ogólne",
       "w.slack.unread": "Nieprzeczytane: {count}",
       "w.slack.stale": "Odświeżanie Slack nie powiodło się; ostatnia aktualizacja: {age}",
+      "w.slack.refresh": "Odśwież",
       "w.slack.none": "Brak nieprzeczytanych wzmianek i wiadomości bezpośrednich",
       "desc": "Nieprzeczytane wzmianki i wiadomości bezpośrednie ze Slacka: kto napisał, gdzie i kiedy (wymaga własnej aplikacji Slack i jej tokenu użytkownika; zobacz docs/SLACK.md).",
-      "text": "Pokazuj treść wiadomości"
+      "text": "Pokazuj treść wiadomości",
+      "toast": "Powiadomienie o nowych wzmiankach i wiadomościach"
     },
     "ru": {
       "s.slack.enable": "Подключить Slack (для виджета Slack)",
@@ -15382,9 +16380,11 @@
       "w.slack.turnOn": "Подключите Slack в Настройки › Общие",
       "w.slack.unread": "Непрочитанных: {count}",
       "w.slack.stale": "Не удалось обновить Slack; последнее обновление: {age}",
+      "w.slack.refresh": "Обновить",
       "w.slack.none": "Нет непрочитанных упоминаний и личных сообщений",
       "desc": "Непрочитанные упоминания и личные сообщения Slack: кто написал, где и когда (нужно собственное приложение Slack и его токен пользователя; см. docs/SLACK.md).",
-      "text": "Показывать текст сообщений"
+      "text": "Показывать текст сообщений",
+      "toast": "Уведомление о новых упоминаниях и сообщениях"
     },
     "el": {
       "s.slack.enable": "Σύνδεση Slack (για το widget Slack)",
@@ -15395,9 +16395,11 @@
       "w.slack.turnOn": "Ενεργοποίησε το Slack στις Ρυθμίσεις › Γενικά",
       "w.slack.unread": "{count} μη αναγνωσμένα",
       "w.slack.stale": "Αποτυχία ενημέρωσης Slack· τελευταία ενημέρωση: {age}",
+      "w.slack.refresh": "Ανανέωση",
       "w.slack.none": "Καμία μη αναγνωσμένη αναφορά ή άμεσο μήνυμα",
       "desc": "Μη αναγνωσμένες αναφορές και άμεσα μηνύματα Slack: ποιος έγραψε, πού και πότε (χρειάζεται δική σου εφαρμογή Slack και το token χρήστη της· δες docs/SLACK.md).",
-      "text": "Εμφάνιση κειμένου μηνυμάτων"
+      "text": "Εμφάνιση κειμένου μηνυμάτων",
+      "toast": "Ειδοποίηση για νέες αναφορές και μηνύματα"
     },
     "vi": {
       "s.slack.enable": "Kết nối Slack (cho tiện ích Slack)",
@@ -15408,9 +16410,11 @@
       "w.slack.turnOn": "Bật Slack trong Cài đặt › Chung",
       "w.slack.unread": "{count} chưa đọc",
       "w.slack.stale": "Không thể làm mới Slack; cập nhật lần cuối: {age}",
+      "w.slack.refresh": "Làm mới",
       "w.slack.none": "Không có lượt nhắc hay tin nhắn trực tiếp chưa đọc",
       "desc": "Lượt nhắc và tin nhắn trực tiếp Slack chưa đọc: ai viết, ở đâu và khi nào (cần ứng dụng Slack của riêng bạn và token người dùng của nó; xem docs/SLACK.md).",
-      "text": "Hiện nội dung tin nhắn"
+      "text": "Hiện nội dung tin nhắn",
+      "toast": "Thông báo khi có lượt nhắc và tin nhắn mới"
     },
     "zh": {
       "s.slack.enable": "连接 Slack（用于 Slack 小组件）",
@@ -15421,9 +16425,11 @@
       "w.slack.turnOn": "请在 设置 › 常规 中连接 Slack",
       "w.slack.unread": "{count} 条未读",
       "w.slack.stale": "Slack 刷新失败；上次更新：{age}",
+      "w.slack.refresh": "刷新",
       "w.slack.none": "没有未读的提及或私信",
       "desc": "未读的 Slack 提及和私信：谁发的、在哪里和时间（需要你自己的 Slack 应用及其用户令牌；见 docs/SLACK.md）。",
-      "text": "显示消息文字"
+      "text": "显示消息文字",
+      "toast": "有新的提及和消息时弹出通知"
     },
     "ja": {
       "s.slack.enable": "Slack を接続 (Slack ウィジェット用)",
@@ -15434,9 +16440,11 @@
       "w.slack.turnOn": "設定 › 一般 で Slack を接続",
       "w.slack.unread": "未読 {count} 件",
       "w.slack.stale": "Slack の更新に失敗しました。最終更新: {age}",
+      "w.slack.refresh": "更新",
       "w.slack.none": "未読のメンションやダイレクトメッセージはありません",
       "desc": "未読の Slack メンションとダイレクトメッセージ: 送信者、場所、時刻 (自分の Slack アプリとそのユーザートークンが必要です。docs/SLACK.md を参照)。",
-      "text": "メッセージ本文を表示"
+      "text": "メッセージ本文を表示",
+      "toast": "新しいメンションとメッセージを通知"
     },
     "ko": {
       "s.slack.enable": "Slack 연결 (Slack 위젯용)",
@@ -15447,9 +16455,11 @@
       "w.slack.turnOn": "설정 › 일반에서 Slack 연결",
       "w.slack.unread": "읽지 않음 {count}개",
       "w.slack.stale": "Slack 새로 고침 실패; 마지막 업데이트: {age}",
+      "w.slack.refresh": "새로 고침",
       "w.slack.none": "읽지 않은 멘션이나 다이렉트 메시지가 없습니다",
       "desc": "읽지 않은 Slack 멘션과 다이렉트 메시지: 보낸 사람, 위치, 시간 (나만의 Slack 앱과 사용자 토큰 필요; docs/SLACK.md 참조).",
-      "text": "메시지 내용 표시"
+      "text": "메시지 내용 표시",
+      "toast": "새 멘션과 메시지 알림 표시"
     },
     "id": {
       "s.slack.enable": "Sambungkan Slack (untuk widget Slack)",
@@ -15460,9 +16470,11 @@
       "w.slack.turnOn": "Sambungkan Slack di Pengaturan › Umum",
       "w.slack.unread": "{count} belum dibaca",
       "w.slack.stale": "Gagal menyegarkan Slack; pembaruan terakhir: {age}",
+      "w.slack.refresh": "Segarkan",
       "w.slack.none": "Tidak ada sebutan atau pesan langsung yang belum dibaca",
       "desc": "Sebutan dan pesan langsung Slack yang belum dibaca: siapa yang menulis, di mana, dan kapan (memerlukan aplikasi Slack milik Anda dan token penggunanya; lihat docs/SLACK.md).",
-      "text": "Tampilkan teks pesan"
+      "text": "Tampilkan teks pesan",
+      "toast": "Notifikasi untuk sebutan dan pesan baru"
     },
     "th": {
       "s.slack.enable": "เชื่อมต่อ Slack (สำหรับวิดเจ็ต Slack)",
@@ -15473,9 +16485,11 @@
       "w.slack.turnOn": "เชื่อมต่อ Slack ใน การตั้งค่า › ทั่วไป",
       "w.slack.unread": "ยังไม่ได้อ่าน {count}",
       "w.slack.stale": "รีเฟรช Slack ไม่สำเร็จ อัปเดตล่าสุด: {age}",
+      "w.slack.refresh": "รีเฟรช",
       "w.slack.none": "ไม่มีการกล่าวถึงหรือข้อความส่วนตัวที่ยังไม่ได้อ่าน",
       "desc": "การกล่าวถึงและข้อความส่วนตัวใน Slack ที่ยังไม่ได้อ่าน: ใครเขียน ที่ไหน และเมื่อใด (ต้องใช้แอป Slack ของคุณเองและโทเค็นผู้ใช้ของแอป ดู docs/SLACK.md)",
-      "text": "แสดงเนื้อหาข้อความ"
+      "text": "แสดงเนื้อหาข้อความ",
+      "toast": "แจ้งเตือนเมื่อมีการกล่าวถึงและข้อความใหม่"
     },
     "uk": {
       "s.slack.enable": "Підключити Slack (для віджета Slack)",
@@ -15486,9 +16500,11 @@
       "w.slack.turnOn": "Підключіть Slack у Параметри › Загальні",
       "w.slack.unread": "Непрочитаних: {count}",
       "w.slack.stale": "Не вдалося оновити Slack; останнє оновлення: {age}",
+      "w.slack.refresh": "Оновити",
       "w.slack.none": "Немає непрочитаних згадок чи особистих повідомлень",
       "desc": "Непрочитані згадки й особисті повідомлення Slack: хто написав, де і коли (потрібен власний застосунок Slack і його токен користувача; див. docs/SLACK.md).",
-      "text": "Показувати текст повідомлень"
+      "text": "Показувати текст повідомлень",
+      "toast": "Сповіщення про нові згадки й повідомлення"
     },
     "hi": {
       "s.slack.enable": "Slack जोड़ें (Slack विजेट के लिए)",
@@ -15499,9 +16515,11 @@
       "w.slack.turnOn": "सेटिंग्स › सामान्य में Slack जोड़ें",
       "w.slack.unread": "{count} अपठित",
       "w.slack.stale": "Slack रीफ़्रेश विफल; पिछला अपडेट: {age}",
+      "w.slack.refresh": "रीफ़्रेश करें",
       "w.slack.none": "कोई अपठित उल्लेख या सीधा संदेश नहीं",
       "desc": "अपठित Slack उल्लेख और सीधे संदेश: किसने लिखा, कहाँ और कब (आपका अपना Slack ऐप और उसका उपयोगकर्ता टोकन चाहिए; docs/SLACK.md देखें)।",
-      "text": "संदेश का पाठ दिखाएँ"
+      "text": "संदेश का पाठ दिखाएँ",
+      "toast": "नए उल्लेखों और संदेशों के लिए सूचना"
     },
     "cs": {
       "s.slack.enable": "Připojit Slack (pro widget Slack)",
@@ -15512,9 +16530,11 @@
       "w.slack.turnOn": "Připojte Slack v Nastavení › Obecné",
       "w.slack.unread": "Nepřečtené: {count}",
       "w.slack.stale": "Obnovení Slacku selhalo; poslední aktualizace: {age}",
+      "w.slack.refresh": "Obnovit",
       "w.slack.none": "Žádné nepřečtené zmínky ani přímé zprávy",
       "desc": "Nepřečtené zmínky a přímé zprávy ze Slacku: kdo psal, kde a kdy (vyžaduje vlastní aplikaci Slack a její uživatelský token; viz docs/SLACK.md).",
-      "text": "Zobrazit text zpráv"
+      "text": "Zobrazit text zpráv",
+      "toast": "Upozornění na nové zmínky a zprávy"
     },
     "ar": {
       "s.slack.enable": "الاتصال بـ Slack (لعنصر Slack)",
@@ -15525,9 +16545,11 @@
       "w.slack.turnOn": "اتصل بـ Slack من الإعدادات › عام",
       "w.slack.unread": "{count} غير مقروءة",
       "w.slack.stale": "فشل تحديث Slack؛ آخر تحديث: {age}",
+      "w.slack.refresh": "تحديث",
       "w.slack.none": "لا توجد إشارات أو رسائل مباشرة غير مقروءة",
       "desc": "إشارات Slack والرسائل المباشرة غير المقروءة: من كتب، وأين، ومتى (يتطلب تطبيق Slack خاصًا بك ورمز المستخدم الخاص به؛ راجع docs/SLACK.md).",
-      "text": "إظهار نص الرسائل"
+      "text": "إظهار نص الرسائل",
+      "toast": "إشعار عند وصول إشارات ورسائل جديدة"
     },
     "zh-Hant": {
       "s.slack.enable": "連線 Slack（用於 Slack 小工具）",
@@ -15538,15 +16560,82 @@
       "w.slack.turnOn": "請在 設定 › 一般 中連線 Slack",
       "w.slack.unread": "{count} 則未讀",
       "w.slack.stale": "Slack 重新整理失敗；上次更新：{age}",
+      "w.slack.refresh": "重新整理",
       "w.slack.none": "沒有未讀的提及或私訊",
       "desc": "未讀的 Slack 提及與私訊：誰傳的、在哪裡和時間（需要你自己的 Slack 應用程式及其使用者權杖；見 docs/SLACK.md）。",
-      "text": "顯示訊息文字"
+      "text": "顯示訊息文字",
+      "toast": "有新的提及和訊息時跳出通知"
     }
   };
-  for (const [lang, { desc, text, ...strings }] of Object.entries(SLACK_I18N)) {
+  for (const [lang, { desc, text, toast, ...strings }] of Object.entries(SLACK_I18N)) {
     STRINGS[lang] = Object.assign(STRINGS[lang] || {}, strings, { 's.slack.title': 'Slack', 'w.slack.title': 'Slack' });
-    if (desc) CATALOG[lang] = { ...CATALOG[lang], Slack: 'Slack', [SLACK_DESC]: desc, [SLACK_TEXT]: text };
+    if (desc) CATALOG[lang] = { ...CATALOG[lang], Slack: 'Slack', [SLACK_DESC]: desc, [SLACK_TEXT]: text, [SLACK_TOAST]: toast };
   }
+  const reminderKeys = ['s.battery.reminders', 's.battery.reminderAutoDismiss',
+    'battery.reminder.plug', 'battery.reminder.unplug', 'battery.reminder.snooze', 'battery.reminder.mute'];
+  const batteryReminders = {
+    en: ['USB battery reminders', 'Dismiss reminders after three seconds', 'Plug in your device', 'Unplug your device', 'Snooze for 15 minutes', 'Mute until next USB connection'],
+    tr: ['USB pil hatırlatmaları', 'Hatırlatmaları üç saniye sonra kapat', 'Cihazı şarja takın', 'Cihazı şarjdan çıkarın', '15 dakika ertele', 'Bir sonraki USB bağlantısına kadar sustur'],
+    de: ['USB-Akkuerinnerungen', 'Erinnerungen nach drei Sekunden ausblenden', 'Gerät anschließen', 'Gerät vom Strom trennen', '15 Minuten später erinnern', 'Bis zur nächsten USB-Verbindung stummschalten'],
+    fr: ['Rappels de batterie USB', 'Fermer les rappels après trois secondes', 'Branchez votre appareil', 'Débranchez votre appareil', 'Rappeler dans 15 minutes', 'Couper jusqu’à la prochaine connexion USB'],
+    es: ['Recordatorios de batería USB', 'Cerrar los recordatorios tras tres segundos', 'Conecta el dispositivo', 'Desconecta el dispositivo', 'Posponer 15 minutos', 'Silenciar hasta la próxima conexión USB'],
+    it: ['Promemoria batteria USB', 'Chiudi i promemoria dopo tre secondi', 'Collega il dispositivo', 'Scollega il dispositivo', 'Rimanda di 15 minuti', 'Silenzia fino alla prossima connessione USB'],
+    pt: ['Lembretes de bateria USB', 'Fechar os lembretes após três segundos', 'Ligue o dispositivo à alimentação', 'Desligue o dispositivo da alimentação', 'Adiar por 15 minutos', 'Silenciar até à próxima ligação USB'],
+    'pt-BR': ['Lembretes de bateria USB', 'Dispensar lembretes após três segundos', 'Conecte o dispositivo à energia', 'Desconecte o dispositivo da energia', 'Adiar por 15 minutos', 'Silenciar até a próxima conexão USB'],
+    ro: ['Mementouri pentru bateria pe USB', 'Închide mementourile după trei secunde', 'Conectați dispozitivul la alimentare', 'Deconectați dispozitivul de la alimentare', 'Amână cu 15 minute', 'Amuțește până la următoarea conexiune USB'],
+    nl: ['USB-batterijherinneringen', 'Herinneringen na drie seconden sluiten', 'Sluit het apparaat aan', 'Koppel het apparaat los', 'Stel 15 minuten uit', 'Dempen tot de volgende USB-verbinding'],
+    pl: ['Przypomnienia o ładowaniu przez USB', 'Zamykaj przypomnienia po trzech sekundach', 'Podłącz urządzenie do ładowania', 'Odłącz urządzenie od ładowania', 'Odłóż na 15 minut', 'Wycisz do następnego połączenia USB'],
+    ru: ['Напоминания о зарядке по USB', 'Закрывать напоминания через три секунды', 'Подключите устройство к питанию', 'Отключите устройство от питания', 'Отложить на 15 минут', 'Отключить до следующего подключения по USB'],
+    el: ['Υπενθυμίσεις φόρτισης USB', 'Κλείσιμο υπενθυμίσεων μετά από τρία δευτερόλεπτα', 'Συνδέστε τη συσκευή στην τροφοδοσία', 'Αποσυνδέστε τη συσκευή από την τροφοδοσία', 'Αναβολή για 15 λεπτά', 'Σίγαση μέχρι την επόμενη σύνδεση USB'],
+    vi: ['Nhắc sạc pin qua USB', 'Đóng lời nhắc sau ba giây', 'Hãy cắm sạc thiết bị', 'Hãy rút sạc thiết bị', 'Hoãn 15 phút', 'Tắt nhắc nhở đến lần kết nối USB tiếp theo'],
+    zh: ['USB 电池提醒', '三秒后关闭提醒', '请连接设备电源', '请拔掉设备电源', '暂停提醒 15 分钟', '静音至下次 USB 连接'],
+    ja: ['USB 充電リマインダー', 'リマインダーを3秒後に閉じる', 'デバイスを電源に接続してください', 'デバイスを電源から外してください', '15分後に再通知', '次のUSB接続までミュート'],
+    ko: ['USB 배터리 알림', '3초 후 알림 닫기', '기기를 전원에 연결하세요', '기기를 전원에서 분리하세요', '15분 후 다시 알림', '다음 USB 연결까지 알림 끄기'],
+    id: ['Pengingat baterai USB', 'Tutup pengingat setelah tiga detik', 'Sambungkan perangkat ke daya', 'Cabut perangkat dari daya', 'Tunda 15 menit', 'Bisukan hingga sambungan USB berikutnya'],
+    th: ['การเตือนแบตเตอรี่ USB', 'ปิดการเตือนหลังจากสามวินาที', 'เสียบสายชาร์จอุปกรณ์', 'ถอดสายชาร์จอุปกรณ์', 'เลื่อนการเตือน 15 นาที', 'ปิดการเตือนจนกว่าจะเชื่อมต่อ USB ครั้งถัดไป'],
+    uk: ['Нагадування про заряджання через USB', 'Закривати нагадування через три секунди', 'Підключіть пристрій до живлення', 'Відключіть пристрій від живлення', 'Відкласти на 15 хвилин', 'Вимкнути до наступного підключення через USB'],
+    hi: ['USB बैटरी रिमाइंडर', 'तीन सेकंड बाद रिमाइंडर बंद करें', 'डिवाइस को चार्जिंग से जोड़ें', 'डिवाइस को चार्जिंग से हटाएँ', '15 मिनट के लिए टालें', 'अगले USB कनेक्शन तक म्यूट करें'],
+    cs: ['Připomínky nabíjení přes USB', 'Zavřít připomínky po třech sekundách', 'Připojte zařízení k napájení', 'Odpojte zařízení od napájení', 'Odložit o 15 minut', 'Ztlumit do příštího připojení USB'],
+    ar: ['تذكيرات بطارية USB', 'إغلاق التذكيرات بعد ثلاث ثوانٍ', 'قم بتوصيل جهازك بالطاقة', 'افصل جهازك عن الطاقة', 'غفوة لمدة 15 دقيقة', 'كتم حتى اتصال USB التالي'],
+    'zh-Hant': ['USB 電池提醒', '三秒後關閉提醒', '請接上裝置電源', '請拔除裝置電源', '暫停提醒 15 分鐘', '靜音至下次 USB 連線'],
+  };
+  for (const [lang, labels] of Object.entries(batteryReminders)) {
+    const strings = STRINGS[lang] || (STRINGS[lang] = {});
+    reminderKeys.forEach((key, index) => { strings[key] = labels[index]; });
+  }
+
+  // These widget formats also need translations for locales whose other panel entries were loaded above.
+  const widgetDetails = {
+    tr: ['Sürücü {version}', 'ardından {time} saatinde {title}'],
+    de: ['Treiber {version}', 'danach {title} um {time}'],
+    fr: ['Pilote {version}', 'puis {title} à {time}'],
+    es: ['Controlador {version}', 'después, {title} a las {time}'],
+    it: ['Driver {version}', 'poi {title} alle {time}'],
+    pt: ['Controlador {version}', 'a seguir, {title} às {time}'],
+    'pt-BR': ['Driver {version}', 'depois, {title} às {time}'],
+    ro: ['Driver {version}', 'apoi {title} la {time}'],
+    nl: ['Stuurprogramma {version}', 'daarna {title} om {time}'],
+    pl: ['Sterownik {version}', 'następnie {title} o {time}'],
+    ru: ['Драйвер {version}', 'затем {title} в {time}'],
+    el: ['Πρόγραμμα οδήγησης {version}', 'μετά, {title} στις {time}'],
+    vi: ['Trình điều khiển {version}', 'tiếp theo: {title} lúc {time}'],
+    zh: ['驱动 {version}', '下一项 {title} · {time}'],
+    ja: ['ドライバー {version}', '次は {time} に {title}'],
+    ko: ['드라이버 {version}', '다음: {time}에 {title}'],
+    id: ['Driver {version}', 'berikutnya {title} pukul {time}'],
+    th: ['ไดรเวอร์ {version}', 'ถัดไป {title} เวลา {time}'],
+    uk: ['Драйвер {version}', 'далі {title} о {time}'],
+    hi: ['ड्राइवर {version}', 'फिर {time} पर {title}'],
+    cs: ['Ovladač {version}', 'poté {title} v {time}'],
+    ar: ['برنامج التشغيل {version}', 'ثم {title} في {time}'],
+    'zh-Hant': ['驅動程式 {version}', '接下來 {title} · {time}'],
+  };
+  for (const [lang, [driver, next]] of Object.entries(widgetDetails)) {
+    const panel = PANEL[lang] || (PANEL[lang] = {});
+    panel['Driver {version}'] = driver;
+    panel['then {title} at {time}'] = next;
+  }
+
   delete window.PhoneBoxLocaleData;
 
   let pref = 'auto';
