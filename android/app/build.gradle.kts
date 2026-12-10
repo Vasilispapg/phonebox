@@ -17,8 +17,8 @@ android {
         applicationId = "net.oxog.phonebox.deskpanel"
         minSdk = 21 // Android 5.0; see CONTRIBUTING.md before changing it
         targetSdk = 35
-        versionCode = 65
-        versionName = "0.10.11"
+        versionCode = 75
+        versionName = "0.11.0"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
@@ -50,6 +50,11 @@ android {
         fatal += "NewApi"
     }
 
+    testOptions {
+        // Robolectric needs the app's resources for the renderer-recovery test (#1335)
+        unitTests.isIncludeAndroidResources = true
+    }
+
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
@@ -66,4 +71,6 @@ dependencies {
     testImplementation("junit:junit:4.13.2")
     // android.jar's org.json is a stub on the JVM; the real one lets the unit tests build and read JSON
     testImplementation("org.json:json:20240303")
+    // Runs MainActivity on the JVM for the WebView renderer-loss regression test (#1335)
+    testImplementation("org.robolectric:robolectric:4.14.1")
 }

@@ -4,7 +4,8 @@ using System.Diagnostics.CodeAnalysis;
 namespace PhoneBox.Agent;
 
 public sealed record PhoneViewport(int Width, int Height);
-public sealed record PhoneSeen(string Id, string Model, long LastSeen, string Via, string? WebView = null, PhoneViewport? Viewport = null);
+/// <param name="Engine">The WebView's Chromium milestone from its user agent, when the phone app sends it (#1255).</param>
+public sealed record PhoneSeen(string Id, string Model, long LastSeen, string Via, string? WebView = null, PhoneViewport? Viewport = null, int? Engine = null);
 
 /// <summary>
 /// The phones that talk to this agent (they send X-PhoneBox-Device / X-PhoneBox-Model), so the settings can give each
@@ -22,14 +23,15 @@ public static class PhoneRegistry
     /// <summary>The phone id to key state by and to write to the log: the id itself when it is valid, else "" (no id).</summary>
     public static string CleanId(string? id) => IsValidId(id) ? id! : "";
 
-    public static string? Touch(string? id, string? model, string via, string? webView = null)
+    public static string? Touch(string? id, string? model, string via, string? webView = null, string? engine = null)
     {
         if (!IsValidId(id)) return null;
         model = string.IsNullOrWhiteSpace(model) ? "Android phone" : new string(model.Where(c => c >= ' ' && c <= '~').Take(40).ToArray());
         var normalized = WebViewDoctor.Normalize(webView);
-        var current = new PhoneSeen(id, model, DateTimeOffset.UtcNow.ToUnixTimeMilliseconds(), via, normalized);
+        var major = WebViewDoctor.EngineMajor(engine);
+        var current = new PhoneSeen(id, model, DateTimeOffset.UtcNow.ToUnixTimeMilliseconds(), via, normalized, Engine: major);
         Seen.AddOrUpdate(id, current, (_, previous) => current with { Viewport = previous.Viewport });
-        var problem = WebViewDoctor.Diagnose(normalized, model);
+        var problem = WebViewDoctor.Diagnose(normalized, model, major);
         lock (WarningGate)
         {
             var prev = Warned.TryGetValue(id, out var old) ? old : null;

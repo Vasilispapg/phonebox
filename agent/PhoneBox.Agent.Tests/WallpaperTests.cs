@@ -98,10 +98,11 @@ public sealed class WallpaperTests : IDisposable
     public void ThePhoneGetsTheRevisionAndTheLookButNotTheUpload()
     {
         var path = Path.Combine(_dir, "config.json");
-        File.WriteAllText(path, """{"display":{"wallpaper":{"dim":200,"blur":-3}}}""");
+        File.WriteAllText(path, """{"display":{"wallpaper":{"dim":200,"blur":-3,"cropX":-1,"cropY":12.5,"cropZoom":9000}}}""");
         var cfg = new ConfigStore(path).Get();
         Assert.Equal(90, cfg.Display.Wallpaper.Dim); // normalized
         Assert.Equal(0, cfg.Display.Wallpaper.Blur);
+        Assert.Equal((0, 12.5, 400), (cfg.Display.Wallpaper.CropX, cfg.Display.Wallpaper.CropY, cfg.Display.Wallpaper.CropZoom));
 
         // a revision past 2^53 as text: as a JavaScript number its last digits would be lost
         var json = JsonSerializer.Serialize(cfg.ToPublic(wallpaperRev: 9019088123725100162), ConfigStore.WriteOpts);

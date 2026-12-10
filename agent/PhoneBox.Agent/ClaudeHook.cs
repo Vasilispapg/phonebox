@@ -209,7 +209,7 @@ public static class ClaudeHook
         SessionMonitor sessions, CancellationToken aborted, string source, string? sessionPrefix, bool allowQuestions,
         int? timeoutSec, WorkBuddyConfig? workBuddy, string? homeDir = null)
     {
-        if (Card(input, cfg, sessions, source, sessionPrefix, allowQuestions, timeoutSec) is not { } a) return null;
+        if (Card(input, cfg, sessions, source, sessionPrefix, allowQuestions, timeoutSec, homeDir: homeDir) is not { } a) return null;
         // the workspace exactly as sent: on Linux and macOS a trailing space is part of a folder's name
         var cwd = Str(input, "cwd") ?? "";
         var tool = Str(input, "tool_name") ?? "";
@@ -321,7 +321,7 @@ public static class ClaudeHook
     /// text either way, so the PostToolUse withdrawal (<see cref="Continued"/>) still finds it.
     /// </summary>
     private static Approval? Card(JsonElement input, ConfigStore cfg, SessionMonitor sessions, string source, string? sessionPrefix,
-        bool allowQuestions, int? timeoutSec, ApprovalOption[]? choices = null, bool typed = false)
+        bool allowQuestions, int? timeoutSec, ApprovalOption[]? choices = null, bool typed = false, string? homeDir = null)
     {
         if (input.ValueKind != JsonValueKind.Object) return null;
         var c = cfg.Get().Claude;
@@ -331,7 +331,11 @@ public static class ClaudeHook
         var cwd = (Str(input, "cwd") ?? "").Trim();
         var sessionId = Str(input, "session_id") ?? "";
         var session = sessionPrefix is null ? null : sessions.Snapshot().FirstOrDefault(s => s.Id == sessionPrefix + sessionId);
-        var project = session?.Name ?? ProjectName(cwd);
+        var project = session?.Name ?? ProjectName(cwd, homeDir);
+        // A WorkBuddy session row holds its workspace name even while its Name is a chat title. Keep that
+        // name on the card: if title sharing is switched off while the card waits, the title cannot be
+        // recovered from Project, so the phone must be given the name to fall back to now.
+        string? untitled = source == "WorkBuddy" ? session?.UntitledName ?? ProjectName(cwd, homeDir) : null;
         var now = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds();
         // AskUserQuestion is a question, not a permission: Allow would only open the same question in the terminal.
         var question = allowQuestions && tool == "AskUserQuestion";
@@ -339,7 +343,7 @@ public static class ClaudeHook
         return new Approval(ApprovalStore.NewId(), source, sessionId, project, shownCwd, ToolTitle(tool), question ? QuestionDetail(ti) : Detail(tool, ti),
             ti.ValueKind == JsonValueKind.Object ? Str(ti, "description") : null, now, now + Math.Clamp(timeoutSec ?? c.TimeoutSec, 10, 3600) * 1000L,
             question ? "question" : "permission", HighRisk: !question && IsHighRisk(tool),
-            Options: question ? choices : null, Custom: question && choices is not null && typed);
+            Options: question ? choices : null, Custom: question && choices is not null && typed, UntitledProject: untitled);
     }
 
     /// <summary>

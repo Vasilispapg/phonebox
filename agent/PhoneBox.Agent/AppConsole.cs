@@ -1,4 +1,3 @@
-using System.Diagnostics;
 using System.Runtime.InteropServices;
 
 namespace PhoneBox.Agent;
@@ -171,7 +170,7 @@ public sealed class AppConsole(ConfigStore config, ILogger<AppConsole> log)
     private static nint ForegroundNow()
     {
 #if WINDOWS
-        return GetForegroundWindow();
+        return FrontWindow.GetForegroundWindow();
 #else
         return 0;
 #endif
@@ -180,17 +179,7 @@ public sealed class AppConsole(ConfigStore config, ILogger<AppConsole> log)
     internal static FocusedApp? FocusedNow()
     {
 #if WINDOWS
-        var hwnd = GetForegroundWindow();
-        if (hwnd == 0) return null;
-        GetWindowThreadProcessId(hwnd, out var pid);
-        if (pid == 0) return null;
-        try
-        {
-            using var p = Process.GetProcessById((int)pid);
-            return new FocusedApp(p.ProcessName, Elevated(pid), hwnd);
-        }
-        catch (ArgumentException) { return null; } // gone
-        catch (InvalidOperationException) { return null; }
+        return FrontWindow.Current() is { } front ? new FocusedApp(front.Process, Elevated(front.Pid), front.Window) : null;
 #else
         return null;
 #endif
@@ -211,8 +200,6 @@ public sealed class AppConsole(ConfigStore config, ILogger<AppConsole> log)
         finally { CloseHandle(process); }
     }
 
-    [DllImport("user32.dll")] private static extern nint GetForegroundWindow();
-    [DllImport("user32.dll")] private static extern uint GetWindowThreadProcessId(nint hwnd, out uint pid);
     [DllImport("kernel32.dll", SetLastError = true)] private static extern nint OpenProcess(uint access, [MarshalAs(UnmanagedType.Bool)] bool inherit, uint pid);
     [DllImport("advapi32.dll", SetLastError = true)] [return: MarshalAs(UnmanagedType.Bool)] private static extern bool OpenProcessToken(nint process, uint access, out nint token);
     [DllImport("advapi32.dll", SetLastError = true)] [return: MarshalAs(UnmanagedType.Bool)] private static extern bool GetTokenInformation(nint token, int infoClass, out int info, int length, out int returned);

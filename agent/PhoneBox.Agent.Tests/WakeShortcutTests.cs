@@ -50,6 +50,17 @@ public sealed class WakeShortcutTests
         Assert.Null(Save("""{ "label": "Lock", "cmd": "builtin:mute", "toggle": true, "offCmd": "builtin:lock" }"""));
     }
 
+    [Theory]
+    [InlineData("not-a-mac", false)]
+    [InlineData("AA:BB:CC:DD:EE:02", true)]
+    [InlineData("   ", true)]
+    public void A_toggle_reusing_its_wake_command_validates_the_off_arguments(string args, bool valid)
+    {
+        var error = Save($$"""{ "label": "NAS", "cmd": "builtin:wake", "toggle": true, "args": "AA:BB:CC:DD:EE:01", "offArgs": "{{args}}" }""");
+        if (valid) Assert.Null(error);
+        else Assert.Contains("off action", error);
+    }
+
     [Fact]
     public void Running_a_wake_key_with_a_bad_mac_returns_the_error_instead_of_throwing()
     {

@@ -1,0 +1,8 @@
+[
+  {"id":"aaaaaaaaaaaaaaaaaaaaaaaa","name":"Pagar la factura\nde diciembre","desc":"secreto: el número de cuenta","due":"2026-12-07T10:00:00.000Z","dueComplete":false,"idBoard":"b00000000000000000000001","idList":"l00000000000000000000001","labels":[{"id":"x1","idBoard":"b00000000000000000000001","name":"Urgente","color":"red","uses":3},{"id":"x2","idBoard":"b00000000000000000000001","name":"","color":"green_dark","uses":1}],"shortUrl":"https://trello.com/c/AbCd1234"},
+  {"id":"bbbbbbbbbbbbbbbbbbbbbbbb","name":"Revisar el PR","due":"2026-12-08T18:00:00.000Z","dueComplete":false,"idBoard":"b00000000000000000000002","idList":"l00000000000000000000003","labels":[],"shortUrl":"https://trello.com/c/EfGh5678"},
+  {"id":"cccccccccccccccccccccccc","name":"Ya hecha","due":"2026-12-08T09:00:00.000Z","dueComplete":true,"idBoard":"b00000000000000000000001","idList":"l00000000000000000000002","labels":[],"shortUrl":"https://trello.com/c/IjKl9012"},
+  {"id":"dddddddddddddddddddddddd","name":"Sin fecha","due":null,"dueComplete":false,"idBoard":"b00000000000000000000002","idList":"l00000000000000000000003","labels":[{"id":"x3","name":"Idea","color":null}],"shortUrl":"https://trello.com/c/MnOp3456"},
+  {"id":"eeeeeeeeeeeeeeeeeeeeeeee","name":"La semana que viene","due":"2026-12-15T12:00:00.000Z","dueComplete":false,"idBoard":"b00000000000000000000001","idList":"l00000000000000000000001","labels":[{"id":"x4","name":"Raro","color":"\"><script>"}],"shortUrl":"https://evil.example/c/QrSt7890"},
+  {"id":"ffffffffffffffffffffffff","name":"En un tablero que ya no está","due":"2026-12-01T12:00:00.000Z","dueComplete":false,"idBoard":"b00000000000000000000009","idList":"l00000000000000000000009","labels":[],"shortUrl":"https://trello.com/c/UvWx1234"}
+]

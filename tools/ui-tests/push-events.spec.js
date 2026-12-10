@@ -122,3 +122,41 @@ test('an older /push answer does not undo an event applied while it was on its w
   });
   expect(out).toEqual({ kept: { fps: 99, step: 1 }, restarted: { fresh: 'r', fps: null, version: 1 } });
 });
+
+test('a saved initial value of zero is shown until a value arrives for that key', async ({ page }) => {
+  const [empty] = await showPushWidgets(page, ['initial-value', 'temperature']);
+  await expect(empty.locator('.push-empty')).toContainText('No data yet');
+  await page.goto('/settings/#pages');
+  await page.waitForFunction(() => cfg && cfg.pages);
+  await page.evaluate(() => {
+    selWidget = 0;
+    renderInspector();
+  });
+  const input = page.locator('#inspector .field', { hasText: 'Initial value (shown when no data is available)' }).locator('input');
+  await expect(input).toHaveValue('');
+  await input.fill('0');
+  await page.locator('#save').click();
+  await expect(page.locator('#save')).toBeDisabled();
+  const saved = await page.evaluate(async () => {
+    const config = await (await fetch('/api/settings')).json();
+    return config.pages[0].widgets[0].options.initialValue;
+  });
+  expect(saved).toBe('0');
+
+  await page.goto('/panel/');
+  const widget = page.locator('.w-push', { hasText: 'Key initial-value' });
+  await expect(widget.locator('.pv')).toHaveText('0');
+  await expect(widget.locator('.push-age')).toHaveCount(0);
+  await expect(page.locator('.w-push', { hasText: 'Key temperature' }).locator('.pv')).toContainText('21.5');
+
+  const push = (method, body) => page.evaluate(async ({ method, body }) => {
+    const response = await fetch('/api/push/initial-value', { method, body });
+    return response.ok;
+  }, { method, body });
+  expect(await push('POST', '{"value":42,"unit":"kg"}')).toBe(true);
+  await expect(widget.locator('.pv')).toHaveText('42kg');
+  await expect(widget.locator('.push-age')).toBeVisible();
+  expect(await push('DELETE')).toBe(true);
+  await expect(widget.locator('.pv')).toHaveText('0');
+  await expect(widget.locator('.push-age')).toHaveCount(0);
+});

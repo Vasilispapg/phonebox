@@ -1,0 +1,220 @@
+/* Depth theme (Settings › Display › Theme): the panel as frosted layers floating over a softly lit room. The room is a
+   near-black base lit by the accent, or by the album that is playing (--ambient). Cards are smoked glass with a
+   light top rim and a soft shadow under them; the cards you look at most (media, clock, sessions, calendar, GitHub)
+   sit a layer nearer, with a deeper shadow. While you swipe, the pages in view step back (theme-depth.js).
+   Like the Glass appearance, cards have no live backdrop blur: on a Helio P35 a page swipe took 93 ms a frame with it
+   (appearance.css). Only overlays that open over a still panel (the permission prompt, the page overview, sheets)
+   blur what is behind them.
+   The selectors sit on <html> because widgets read the metric colours with getComputedStyle(document.documentElement)
+   (see theme-instrument.css). This file targets Chromium 83 like the rest of the panel: no :is(), every color-mix() has
+   a plain colour before it, and container units have a pixel fallback. */
+
+html[data-theme="depth"] {
+  --bg: #0c0e11;
+  /* the faces are dark enough, and the room's light weak enough, that --muted text keeps 4.5:1 on a card where the
+     light is brightest, even with a white accent (album colours are capped at 220 a channel by averageColor) */
+  --card-rgb: 24, 26, 31;
+  --card-alpha: .78;
+  --card-hi: rgba(44, 47, 55, .84);
+  --line: rgba(255, 255, 255, .08);
+  --text: #f2f3f5;
+  --muted: #a9adb3;
+  --dim: #7a7e85;
+  /* the glass: a sheen down from the top, a bright top rim, a faint rim all round, and two depths of shadow */
+  --dp-near-rgb: 30, 33, 39;
+  --dp-near-alpha: .8;
+  --dp-sheen: rgba(255, 255, 255, .075);
+  --dp-rim-top: rgba(255, 255, 255, .22);
+  --dp-rim: rgba(255, 255, 255, .055);
+  --dp-fill: rgba(255, 255, 255, .07);
+  --dp-chip: rgba(36, 39, 46, .9);
+  --dp-window: rgba(40, 43, 50, .8);
+  --dp-sh-far: 0 1px 1px rgba(0, 0, 0, .14), 0 8px 18px -10px rgba(0, 0, 0, .45);
+  --dp-sh-near: 0 1px 1px rgba(0, 0, 0, .18), 0 12px 26px -12px rgba(0, 0, 0, .55), 0 30px 60px -30px rgba(0, 0, 0, .6);
+  --dp-glass: inset 0 1px 0 var(--dp-rim-top), inset 0 0 0 1px var(--dp-rim);
+}
+
+/* ---------- the room ---------- */
+html[data-theme="depth"] body::before {
+  background:
+    radial-gradient(55% 70% at 82% 16%, rgba(var(--ambient), .26), transparent 72%),
+    radial-gradient(48% 62% at 10% 96%, rgba(var(--ambient), .16), transparent 70%),
+    radial-gradient(70% 60% at 46% 48%, rgba(255, 255, 255, .035), transparent 76%),
+    var(--bg);
+}
+
+/* ---------- glass cards. Widgets keep a surface chosen in Appearance (Flat, Content only, Glass), their own look when it
+   carries meaning (Note, Image, the Discord bar), and Shortcuts, Processes and AI quotas are see-through holders whose
+   keys, rows and cards get the glass instead, as the Glass appearance does. A radius, border or shadow chosen in
+   Appearance still wins (appearance.css sets them with !important).
+   What a card is made of is set per widget, on .w where --tile-card and the widget's fill are known: the far layer by
+   default, the nearer layer for the cards you look at most, a hairline edge with Disable shadows (below). ---------- */
+html[data-theme="depth"] .w { --dp-face: var(--tile-card, var(--card)); --dp-shadow: var(--dp-sh-far); --dp-edge: transparent; }
+html[data-theme="depth"] .w-media,
+html[data-theme="depth"] .w-clock,
+html[data-theme="depth"] .w-sessions,
+html[data-theme="depth"] .w-github,
+html[data-theme="depth"] .w-calendar,
+html[data-theme="depth"] .w-agenda {
+  --dp-face: rgba(var(--dp-near-rgb), calc(var(--dp-near-alpha) * var(--tile-fill, 1)));
+  --dp-shadow: var(--dp-sh-near);
+}
+html[data-theme="depth"] .w.card:not([data-widget-surface="flat"]):not([data-widget-surface="borderless"]):not([data-widget-surface="glass"]):not(.w-shortcuts):not(.w-processes):not(.w-quotas):not(.w-note):not(.w-image):not(.w-discord-bar):not(.bare-html) {
+  background: linear-gradient(180deg, var(--dp-sheen) 0%, transparent 46%), var(--dp-face);
+  border-color: var(--dp-edge);
+  border-radius: 18px;
+  border-radius: clamp(14px, 9cqmin, 24px);
+  box-shadow: var(--dp-glass), var(--dp-shadow);
+}
+/* Shadow off in Appearance: the rim stays, so the card does not lose its edge (Disable shadows still clears it) */
+html[data-theme="depth"] body:not(.no-shadows) .w.card[data-widget-shadow="false"]:not([data-widget-surface="flat"]):not([data-widget-surface="borderless"]):not([data-widget-surface="glass"]) {
+  box-shadow: var(--dp-glass) !important;
+}
+
+/* keys, process rows and quota cards */
+html[data-theme="depth"] .key {
+  background: linear-gradient(180deg, var(--dp-sheen), transparent 50%), var(--card);
+  background: linear-gradient(160deg, color-mix(in srgb, var(--k) 22%, transparent), transparent 62%), linear-gradient(180deg, var(--dp-sheen), transparent 50%), var(--card);
+  border-color: transparent;
+  border-radius: 18px;
+  box-shadow: var(--dp-glass), var(--dp-sh-far);
+  box-shadow: inset 0 1px 0 var(--dp-rim-top), inset 0 0 0 1px color-mix(in srgb, var(--k) 32%, var(--dp-rim)), var(--dp-sh-far);
+  transition: transform .28s cubic-bezier(.3, 1.4, .45, 1), filter .2s;
+}
+html[data-theme="depth"] .key:active { transform: scale(.95); filter: brightness(1.12); }
+html[data-theme="depth"] .proc,
+html[data-theme="depth"] .q-card {
+  background: linear-gradient(180deg, var(--dp-sheen) 0%, transparent 46%), var(--card);
+  border-color: transparent;
+  box-shadow: var(--dp-glass), var(--dp-sh-far);
+}
+html[data-theme="depth"] .q-card { border-radius: 22px; }
+html[data-theme="depth"] .proc { border-radius: 14px; }
+html[data-theme="depth"] .proc:active { background: var(--card-hi); }
+/* shadow off: the rim stays, except on the Glass surface, whose shadow off clears it too (appearance.css) */
+html[data-theme="depth"] .w[data-widget-shadow="false"]:not([data-widget-surface="glass"]) .key,
+html[data-theme="depth"] .w[data-widget-shadow="false"]:not([data-widget-surface="glass"]) .proc,
+html[data-theme="depth"] .w[data-widget-shadow="false"]:not([data-widget-surface="glass"]) .q-card { box-shadow: var(--dp-glass); }
+
+/* ---------- type: tighter numbers, quieter labels; each reading keeps its colour in a dot by its name ---------- */
+html[data-theme="depth"] .clock { font-weight: 600; letter-spacing: -.035em; }
+html[data-theme="depth"] .w-title,
+html[data-theme="depth"] .t-label { letter-spacing: .06em; }
+html[data-theme="depth"] .t-label::before {
+  content: ""; display: inline-block; width: 6px; height: 6px; border-radius: 50%; background: currentColor;
+  margin-inline-end: 6px; vertical-align: 1.5px;
+}
+html[data-theme="depth"] .t-val b,
+html[data-theme="depth"] .g-val,
+html[data-theme="depth"] .q-pct { font-weight: 600; letter-spacing: -.025em; }
+html[data-theme="depth"] .w-stat .t-val,
+html[data-theme="depth"] .w-stat .t-sub { text-shadow: none; }
+html[data-theme="depth"] .g-dial .fg,
+html[data-theme="depth"] .q-dial .fg { filter: none; }
+html[data-theme="depth"] .m-title { letter-spacing: -.015em; }
+
+/* ---------- media: the cover casts a shadow, play is a solid disc ---------- */
+html[data-theme="depth"] .art-wrap {
+  border-radius: 12px;
+  border-radius: clamp(10px, 6cqh, 16px);
+  box-shadow: 0 14px 26px -12px rgba(0, 0, 0, .6), 0 2px 6px rgba(0, 0, 0, .2);
+}
+html[data-theme="depth"] .ic.play { background: var(--text); color: var(--bg); box-shadow: 0 6px 14px -8px rgba(0, 0, 0, .45); }
+html[data-theme="depth"] .ic:active { background: var(--dp-fill); }
+html[data-theme="depth"] .ic.play:active { background: var(--text); transform: scale(.92); }
+html[data-theme="depth"] .bar::before { background: var(--dp-fill); }
+
+/* ---------- sessions: the panel's colours, soft rather than glowing ---------- */
+html[data-theme="depth"] .sess { background: var(--dp-fill); border-radius: 12px; }
+html[data-theme="depth"] .sess.waiting { background: rgba(239, 68, 68, .13); border-color: rgba(239, 68, 68, .4); }
+html[data-theme="depth"] .sess .st { box-shadow: none; }
+
+/* ---------- page dots and the page bar: a small glass capsule under the pages; the page you are on is a pill ---------- */
+html[data-theme="depth"] #dots {
+  background: linear-gradient(180deg, var(--dp-sheen), transparent 60%), var(--dp-chip);
+  border-color: transparent;
+  box-shadow: var(--dp-glass), var(--dp-sh-far);
+}
+html[data-theme="depth"] #dots:not(.pagebar) { bottom: 4px; bottom: max(4px, env(safe-area-inset-bottom, 0px)); padding: 0 6px; }
+/* room under the cards for the capsule (style.css keeps 17px for bare dots); Page edge padding in Appearance still wins,
+   appearance.js sets it on the page itself */
+html[data-theme="depth"] body:not(.dots-hidden):not(.pagebar-docked) .page { padding-bottom: 32px; }
+/* style.css gives every .dot.on the status line's green glow; a page button must not take it */
+html[data-theme="depth"] #dots .dot { box-shadow: none; background: transparent; }
+html[data-theme="depth"] #dots i { background: var(--dim); transition: width .35s cubic-bezier(.3, 1.4, .45, 1), background .25s, transform .15s; }
+html[data-theme="depth"] #dots i.on { background: var(--text); }
+html[data-theme="depth"] #dots .dot.aim i { background: var(--text); }
+html[data-theme="depth"] #dots.pagebar .dot.on { background: var(--dp-fill); }
+html[data-theme="depth"] #dots.paused { box-shadow: var(--dp-glass), inset 0 0 0 1.5px var(--net), var(--dp-sh-far); }
+
+/* ---------- moving between pages: theme-depth.js scales the page you leave back and brings the next one forward ---------- */
+html[data-theme="depth"] .page > .grid { transform-origin: 50% 56%; }
+
+/* ---------- overlays: glass windows that come forward while the panel steps back ---------- */
+html[data-theme="depth"] #pager { transition: opacity .32s ease, filter .32s ease, transform .5s cubic-bezier(.2, .9, .25, 1); }
+html[data-theme="depth"] body:has(#approval:not([hidden])) #pager,
+html[data-theme="depth"] body:has(#overview:not([hidden])) #pager { transform: scale(.955); }
+html[data-theme="depth"] #approval { background: rgba(4, 6, 10, .5); }
+html[data-theme="depth"] .ap-card {
+  background: linear-gradient(180deg, var(--dp-sheen) 0%, transparent 40%), var(--dp-window);
+  border-color: transparent;
+  border-radius: 26px;
+  box-shadow: var(--dp-glass), 0 2px 4px rgba(0, 0, 0, .08), 0 30px 70px -20px rgba(0, 0, 0, .55);
+  -webkit-backdrop-filter: blur(30px) saturate(170%);
+  backdrop-filter: blur(30px) saturate(170%);
+  animation: depth-forward .5s cubic-bezier(.2, .9, .25, 1) both;
+}
+html[data-theme="depth"] .ap-btn { border-radius: 16px; }
+html[data-theme="depth"] .ap-btn.deny { background: var(--dp-fill); border-color: transparent; box-shadow: inset 0 0 0 1px var(--line); }
+html[data-theme="depth"] .toast,
+html[data-theme="depth"] #navCard,
+html[data-theme="depth"] #navChip,
+html[data-theme="depth"] .p-sheet,
+html[data-theme="depth"] #offline {
+  background: linear-gradient(180deg, var(--dp-sheen) 0%, transparent 50%), var(--dp-window);
+  border-color: transparent;
+  box-shadow: var(--dp-glass), var(--dp-sh-near);
+}
+html[data-theme="depth"] .p-sheet {
+  -webkit-backdrop-filter: blur(26px) saturate(170%);
+  backdrop-filter: blur(26px) saturate(170%);
+}
+html[data-theme="depth"] .toast { border-radius: 999px; }
+html[data-theme="depth"] #overview {
+  background: linear-gradient(180deg, var(--dp-sheen) 0%, transparent 40%), var(--dp-window);
+  -webkit-backdrop-filter: blur(30px) saturate(170%);
+  backdrop-filter: blur(30px) saturate(170%);
+}
+html[data-theme="depth"] .ov-tile { border-radius: 18px; background: var(--card); box-shadow: var(--dp-glass), var(--dp-sh-far); }
+/* "Computer not connected" over a card: a frosted panel rather than a dark veil */
+html[data-theme="depth"] .offline-msg { background: rgba(12, 14, 17, .82); color: var(--muted); }
+html[data-theme="depth"] .offline-msg b { color: var(--text); }
+
+@keyframes depth-forward { from { opacity: 0; transform: scale(.92) translateY(10px); } to { opacity: 1; transform: none; } }
+
+/* ---------- Disable shadows: the glass loses its rim with the shadows, so cards keep a hairline instead ---------- */
+html[data-theme="depth"] body.no-shadows .w { --dp-edge: rgba(255, 255, 255, .12); }
+html[data-theme="depth"] body.no-shadows .key,
+html[data-theme="depth"] body.no-shadows .q-card,
+html[data-theme="depth"] body.no-shadows .proc,
+html[data-theme="depth"] body.no-shadows #dots,
+html[data-theme="depth"] body.no-shadows .ap-card { border: 1px solid rgba(255, 255, 255, .12); }
+
+/* ---------- e-ink: no translucency, sheen or soft shadows on a screen that cannot draw greys smoothly ---------- */
+html[data-theme="depth"] body.e-ink::before { background: var(--bg); }
+html[data-theme="depth"] body.e-ink .card:not([data-widget-surface="borderless"]):not(.w-shortcuts):not(.w-processes):not(.w-quotas),
+html[data-theme="depth"] body.e-ink .key,
+html[data-theme="depth"] body.e-ink .q-card,
+html[data-theme="depth"] body.e-ink .proc,
+html[data-theme="depth"] body.e-ink #dots,
+html[data-theme="depth"] body.e-ink .ap-card { background: var(--bg) !important; box-shadow: none !important; border: 1px solid var(--muted) !important; }
+html[data-theme="depth"] body.e-ink .page > .grid { transform: none !important; }
+
+@media (prefers-reduced-motion: reduce) {
+  html[data-theme="depth"] #pager { transition: opacity .2s ease; }
+  html[data-theme="depth"] body:has(#approval:not([hidden])) #pager,
+  html[data-theme="depth"] body:has(#overview:not([hidden])) #pager { transform: none; }
+  html[data-theme="depth"] .ap-card { animation: none; }
+  html[data-theme="depth"] .key,
+  html[data-theme="depth"] #dots i { transition: none; }
+}

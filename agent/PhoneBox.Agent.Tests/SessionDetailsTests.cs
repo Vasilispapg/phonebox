@@ -17,7 +17,8 @@ public sealed class SessionDetailsTests : IDisposable
         File.WriteAllText(path, Line("session_meta", new { cwd = "/work/project" }));
         return path;
     }
-    private static string Line(string type, object payload) => JsonSerializer.Serialize(new { type, timestamp = DateTimeOffset.UtcNow, payload }) + "\n";
+    private static string Line(string type, object payload, DateTimeOffset? at = null) =>
+        JsonSerializer.Serialize(new { type, timestamp = at ?? DateTimeOffset.UtcNow, payload }) + "\n";
 
     [Fact]
     public void ResumedSessionIsFoundInAnOldDirectory()
@@ -48,6 +49,103 @@ public sealed class SessionDetailsTests : IDisposable
         Assert.Equal("completed", session.Outcome);
         Assert.Equal("idle", session.Status);
         Assert.Equal(123, session.TotalTokens);
+        Assert.True(session.CodexCompletedAt > 0); // old rollouts did not always supply a turn ID
+    }
+
+    [Fact]
+    public void CodexCompletionSurvivesTheNextTurnAndIgnoresAbortsErrorsAndDuplicateRecords()
+    {
+        var file = Rollout();
+        var start = DateTimeOffset.UtcNow.AddMinutes(-5);
+        string Event(int second, object payload) => Line("event_msg", payload, start.AddSeconds(second));
+
+        File.AppendAllText(file, Event(1, new { type = "task_started", turn_id = "first" }));
+        Assert.Equal(0L, Assert.Single(_monitor.ReadCodex(_root)).CodexCompletedAt);
+
+        File.AppendAllText(file, Event(2, new { type = "task_complete", turn_id = "first" })
+            + Event(3, new { type = "task_started", turn_id = "second" }));
+        var completedAt = start.AddSeconds(2).ToUnixTimeMilliseconds();
+        var busy = Assert.Single(_monitor.ReadCodex(_root));
+        Assert.Equal("busy", busy.Status);
+        Assert.Null(busy.Outcome);
+        Assert.Equal(completedAt, busy.CodexCompletedAt);
+
+        File.AppendAllText(file, Event(4, new { type = "turn_aborted", turn_id = "second" })
+            + Event(5, new { type = "task_complete", turn_id = "first" }));
+        Assert.Equal(completedAt, Assert.Single(_monitor.ReadCodex(_root)).CodexCompletedAt);
+        File.AppendAllText(file, Event(6, new { type = "task_started", turn_id = "third" })
+            + Event(7, new { type = "task_complete", turn_id = "third", error = new { message = "failed" } }));
+        Assert.Equal(completedAt, Assert.Single(_monitor.ReadCodex(_root)).CodexCompletedAt);
+
+        File.AppendAllText(file, Event(8, new { type = "task_started", turn_id = "fourth" })
+            + Event(9, new { type = "task_complete", turn_id = "fourth" })
+            + Event(10, new { type = "task_complete", turn_id = "first" }));
+        Assert.Equal(start.AddSeconds(9).ToUnixTimeMilliseconds(), Assert.Single(_monitor.ReadCodex(_root)).CodexCompletedAt);
+        using var rereader = new SessionMonitor(NullLogger<SessionMonitor>.Instance);
+        Assert.Equal(start.AddSeconds(9).ToUnixTimeMilliseconds(), Assert.Single(rereader.ReadCodex(_root)).CodexCompletedAt);
+    }
+
+    [Fact]
+    public void AStopHookCompletingAnEarlierCodexTurnDoesNotEndTheActiveTurn()
+    {
+        var file = Rollout();
+        var now = DateTimeOffset.UtcNow;
+        File.AppendAllText(file, Line("event_msg", new { type = "task_started", turn_id = "first" }, now.AddSeconds(-3))
+            + Line("event_msg", new { type = "task_started", turn_id = "second" }, now.AddSeconds(-2)));
+        Assert.Equal("busy", Assert.Single(_monitor.ReadCodex(_root)).Status);
+
+        File.AppendAllText(file, Line("event_msg", new { type = "task_complete", turn_id = "first" }, now.AddSeconds(-1)));
+        var session = Assert.Single(_monitor.ReadCodex(_root));
+        Assert.Equal("busy", session.Status);
+        Assert.Null(session.Outcome);
+        Assert.Equal(now.AddSeconds(-1).ToUnixTimeMilliseconds(), session.CodexCompletedAt);
+
+        File.AppendAllText(file, Line("event_msg", new { type = "task_complete", turn_id = "second", error = new { message = "failed" } }, now));
+        session = Assert.Single(_monitor.ReadCodex(_root));
+        Assert.Equal("failed", session.Outcome);
+        Assert.Equal(now.AddSeconds(-1).ToUnixTimeMilliseconds(), session.CodexCompletedAt);
+    }
+
+    [Fact]
+    public void AutoReviewRolloutsDoNotLookLikeCompletedChats()
+    {
+        var chat = Rollout();
+        var directory = Path.GetDirectoryName(chat)!;
+        File.WriteAllText(chat, Line("session_meta", new { cwd = "/work/codex-auto-review", source = "vscode" })
+            + Line("event_msg", new { type = "task_started" }));
+        var currentReview = Path.Combine(directory, "rollout-current-review-12345678.jsonl");
+        File.WriteAllText(currentReview, Line("session_meta", new { thread_source = "guardian_review" })
+            + Line("event_msg", new { type = "task_started" }));
+        var legacyReview = Path.Combine(directory, "rollout-legacy-review-12345678.jsonl");
+        File.WriteAllText(legacyReview, Line("session_meta", new { source = new { subagent = new { other = "guardian" } } })
+            + Line("event_msg", new { type = "task_started" }));
+
+        var session = Assert.Single(_monitor.ReadCodex(_root));
+        Assert.Equal("codex-auto-review", session.Project);
+        Assert.Equal("busy", session.Status);
+        foreach (var review in new[] { currentReview, legacyReview })
+            File.AppendAllText(review, Line("event_msg", new { type = "task_complete" }));
+        Assert.Equal("busy", Assert.Single(_monitor.ReadCodex(_root)).Status);
+
+        File.AppendAllText(chat, Line("event_msg", new { type = "task_complete" }));
+        var finished = Assert.Single(_monitor.ReadCodex(_root));
+        Assert.Equal("completed", finished.Outcome);
+        Assert.True(finished.CodexCompletedAt > 0);
+    }
+
+    [Theory]
+    [InlineData(0)]
+    [InlineData(512)]
+    public void ARewrittenReviewRolloutIsClassifiedAgain(int reviewPadding)
+    {
+        var file = Rollout();
+        File.WriteAllText(file, Line("session_meta", new { thread_source = "guardian_review", instructions = new string('x', reviewPadding) }));
+        var reviewLength = new FileInfo(file).Length;
+        Assert.Empty(_monitor.ReadCodex(_root));
+        File.WriteAllText(file, Line("session_meta", new { cwd = "/work/project", source = "vscode" })
+            + Line("event_msg", new { type = "task_started" }));
+        Assert.Equal(reviewPadding == 0, new FileInfo(file).Length > reviewLength);
+        Assert.Equal("busy", Assert.Single(_monitor.ReadCodex(_root)).Status);
     }
 
     [Fact]

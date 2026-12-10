@@ -7,6 +7,251 @@
   phone** lets the Finder Quick Action **Send to phone**, the app of the same name and the settings page's drop zone queue a file
   (kept up to one hour) for the phone to fetch into its gallery or Downloads. Each direction has its own switch on the phone's
   Phone bridge screen too; a file is at most 2 GiB.
+
+## 0.11.0 — 2026-12-09
+
+- **Custom fonts (#1405, #1495, [enesoglu](https://github.com/enesoglu))**: upload a TTF, OTF or WOFF2 file up to 4 MB
+  in **Settings › Appearance** and use it at the panel, page or widget level.
+- **Task board** widget (Web & data) and an **a Trello card is due** rule: the open Trello cards assigned to you by due
+  date, overdue in red and today's in the accent colour, with their board, list and labels; optionally only some
+  boards, done cards and cards without a due date. Read-only, with an API key and a read-only token kept write-only in
+  **Settings › General › Trello**: two GET requests to `api.trello.com` every 5 minutes, only while a widget or an
+  enabled rule uses them. The phone gets titles, dates, board, list and label names, never descriptions, comments,
+  members or links; **Open cards on the PC** (off by default, checked for the widget that asks) opens a card in the
+  computer's browser by its id. See
+  docs/TRELLO.md (#980, [Varucard](https://github.com/Varucard)).
+- **Wallpaper crop (#1399, #1400, [Rontaro](https://github.com/Rontaro))**: click the wallpaper's thumbnail in
+  **Settings › Display** to choose which part of the picture is shown and how far it is zoomed, like a page's own
+  picture; the crop dialog now frames a blurred picture the way the panel does, and a malformed crop value in
+  `config.json` reads as the default instead of failing the file.
+- **Network scale floor (#1422, #1448, [metergames](https://github.com/metergames))**: a **Minimum network chart scale
+  (KB/s, 0 = automatic)** option on the Metric tile (Network) and on the Chart widget's Download/Upload series, so a
+  quiet connection no longer fills the graph.
+- **macOS: lighter system readings (#1428, #1432, [oa1mgo](https://github.com/oa1mgo))**: GPU, memory, swap and network
+  counters are read in-process instead of starting `ioreg`, `vm_stat` and `sysctl`.
+- **macOS swap (#1506)**: read swap usage correctly when macOS reports fractional values with a decimal comma.
+- **Antigravity discovery backs off (#1428, #1436, [oa1mgo](https://github.com/oa1mgo))**: while Antigravity isn't
+  installed, the quota card looks for it every 5 minutes instead of every 30 s; a refresh still looks at once.
+- **Microphone icon in the widget picker (#1449, [metergames](https://github.com/metergames))**: the Microphone widget
+  has its icon again in Settings, and a missing icon falls back to a generic one instead of an empty box.
+- **Neumorphism and Disable shadows (#1466, [wesley-prado](https://github.com/wesley-prado))**: a transparent Custom
+  HTML widget gets no hairline border.
+- **Computer time** widget (System) (#1435, #1478, [Rontaro](https://github.com/Rontaro)): the time spent in each app
+  today and over the last 7 days, Windows first. Off by default in **Settings › General › Computer time**; it records
+  only app names and minutes (no window titles or paths), keeps 30 days on the computer, has an ignore list and a
+  Clear button, and stores nothing while off. See PRIVACY.md.
+- **Depth theme (#1453, [Aatif70](https://github.com/Aatif70))**: the panel as smoked-glass cards floating over a room
+  lit by the accent or the playing album, with the most-used cards a layer nearer; while you swipe, the pages in view
+  step back. Available in **Settings › Display › Theme**; Disable shadows, e-ink and reduced motion are respected.
+- **Pixel shift distance (#986, #1447, [metergames](https://github.com/metergames))**: OLED burn-in protection can move
+  the widgets 2, 4 or 8 px. 2 px stays the default and moves the whole panel as before; at 4 and 8 px only the widgets
+  move, inside the page margins, and the page dots and approval buttons stay in place.
+- **Pushed value initial value (#1419, #1443, [enesoglu](https://github.com/enesoglu))**: a Pushed value widget can show
+  a value of your choice, in its chosen style, until the first value arrives, and again after a DELETE.
+- **Media play/pause (#1427, [rshd123](https://github.com/rshd123))**: the button keeps the state you tapped until the
+  player reports it (if it never does, the button goes back after a short wait), instead of flipping back for a
+  second or two; a seek's position holds the same way.
+- **nvidia-smi only while needed (#1474, #1486, [betoavila92389-oss](https://github.com/betoavila92389-oss))**:
+  `nvidia-smi` runs only while a panel is reading and an enabled page shows GPU data. On Linux it also lets a laptop's
+  discrete GPU sleep where the kernel's runtime power management is on: after ten seconds at 0 % it stops asking, and while the GPU sleeps the panel shows it at 0 %
+  without waking it.
+- **WorkBuddy sessions (#1396, #1397, #1502)**: show the chat's own title when title sharing is enabled, mark finished
+  chats complete in Session Monitor, and keep chat titles out of new approval log entries while sharing is off.
+- **Now Playing artwork (#1484)**: choose whether to fit the full album cover in the widget.
+- **Session completion vibration (#1476)**: choose the vibration used by the Android app when an AI session finishes.
+- **Settings Revert (#1433)**: restore the previous image when discarding a replacement or removal.
+- **USB device discovery (#1428, #1441)**: listen for ADB device changes instead of polling continuously.
+- **Configuration reads (#1428, #1440)**: cache file metadata checks for frequently accessed settings.
+
+## 0.10.20 — 2026-12-08
+
+- **Microphone widget (#1408, #1423)**: added a mute-only layout to the Microphone widget.
+- **RAM stat tile (#1416)**: show RAM usage percentage as the main tile value, with used/total GB as the detail line.
+- **Android Lock Task mode (#1421)**: leave Device Owner-managed `LOCK_TASK_MODE_LOCKED` sessions alone when PhoneBox's own screen-pinning setting is disabled.
+- **Antigravity quota discovery (#1428)**: scan `Process.GetProcesses()` once per discovery pass instead of once per process name.
+
+## 0.10.19 — 2026-12-08
+
+- **Linux Now Playing cover art (#1414)**: decode `data:` base64 image URIs from `mpris:artUrl`, follow public HTTP redirects for album art URLs, and recognize Brave/Edge/Opera Chromium temp cover files.
+- **Codex completion chimes (#1410)**: fix false and missed completion chimes by tracking real turn boundaries and ignoring non-turn/stale state transitions.
+
+## 0.10.18 — 2026-12-07
+
+- **Top memory processes (#1409)**: `/api/procs` now always includes the highest-RAM process groups alongside the highest-CPU ones (and the panel requests `top=200`), so idle high-memory processes are never dropped on busy systems.
+- **Linux Now Playing cover art (#1407)**: include the local file's modification time and size in the `file://` artwork cache key so players like Firefox that overwrite the same `mpris:artUrl` file reload the new cover.
+
+## 0.10.17 — 2026-12-07
+
+- **Neumorphism theme (#1371)**: soft raised and inset surfaces lit from the top left, available in Display › Theme.
+- **Apps to show (#1404)**: optional package filter in the Apps (this device) widget so only chosen apps are shown.
+- **Session completion chimes (#1403)**: prevent duplicate completion notifications triggered by Codex automatic approval reviews.
+
+## 0.10.16 — 2026-12-07
+
+- **Android 5.0 x86 / WebView 86 crash (#1402)**: avoid in-place CSSOM edits on active `<link>` stylesheets in `cq-units.js` and `appearance.js` on older Android WebViews (replace with a `<style>` copy instead), preventing the renderer SIGSEGV a few seconds after launch.
+- **Open on phone device picker (#1320, #1395)**: choose which connected phones respond to *Open on phone* in Settings.
+- **macOS Now Playing helper (#695, #1391)**: read Now Playing from a persistent helper process (`MacMediaStream`) instead of spawning per-poll subprocesses.
+
+- **Crypto widget on a phone without its own internet**: the agent's feed proxy now sends a User-Agent. CoinGecko refused requests without one (403), so a phone that reaches the internet only through the computer (USB) kept showing the prices it cached days ago.
+- **Crypto, exchange and air quality widgets**: a panel that starts before its network is up no longer keeps showing the prices, rates or air reading it cached last time for the whole refresh interval (5 minutes for crypto, an hour for exchange rates). The widget shows the old copy and tries again within a minute.
+
+## 0.10.15 — 2026-12-07
+
+- **Claude quota card (#1386)**: only show the **Monthly spend** ring when window limits are empty (Enterprise / spend-limit accounts), so Pro and Max accounts with extra usage turned on no longer show a third spend ring.
+- **Agent update download stall timeout (#1389)**: abort release asset downloads if no bytes arrive for 60 seconds, delete the partial `.part` file on failure, and log download start and failure in `agent.log`.
+- **Antigravity quotas (#1387)**: keep native Antigravity Gemini limits when fresh CodexBar data omits them.
+- **Windows screen camera (#1385)**: opt-in option to show this computer's screen in a Camera widget on Windows.
+
+- Linux, Now Playing: the volume row now changes the playing app's own volume on Linux too, as it already did on Windows (#1178).
+  Before, Linux always changed the whole computer's volume, so turning down a YouTube video also turned down Discord. The agent now matches the MPRIS player
+  name (firefox, spotify, vlc) with the app's PulseAudio / PipeWire streams. For KDE's browser integration it uses
+  the browser that started it. If the browser was started through the desktop portal, it uses the one browser that has a
+  player of its own. A player with no stream of its own, or a browser that can't be told apart from another one, still changes the master volume.
+
+## 0.10.14 — 2026-12-07
+
+- **Custom notification sounds (#1339, #1355)**: upload MP3, WAV or OGG files in Settings and pick them as notification or chime sounds on the phone panel.
+- **Claude Enterprise spend-limit quotas (#1368)**: show the monthly spend vs. limit and percentage on the Claude quota card when window limits are empty, and show a clear limit-reached state when `spend_limit_reached` is set.
+- **CPU hardware details and GPU memory selection (#1348)**: fix CPU hardware detail reporting and GPU memory selection when multiple GPUs are present.
+- **Android WebView directional focus (#1356)**: disable the system default focus highlight on the panel WebView so directional navigation does not wash out the UI.
+- **Turkish translations (#1362)**: refine Turkish UI and tray strings across the agent and panel.
+
+- **WebView recovery (#1335)**: the panel no longer dies with its WebView renderer. When Android loses that process
+  (a crash, or the low-memory killer), the app replaces the view and loads the panel again instead of being killed with
+  it; the page restores its own night screen, and immersive mode and the standby screen hold are re-applied.
+- Power controls widget: optional **Hibernate** button (hidden by default; Windows only), completing #1308.
+- Mistral Vibe quotas (#1354): add Vibe as a quota provider to the AI quotas, CodexBar, Quota ring and Clock status line widgets, shown with its monthly budget percentage, plan name, reset time and pay-as-you-go flag. PhoneBox reads the Vibe CLI sign-in key (from `MISTRAL_API_KEY` env, `$VIBE_HOME/.env` or the OS keyring entry `ai.mistral.vibe`/`MISTRAL_API_KEY`) and asks `api.mistral.ai` for the plan and budget, only while an enabled page shows Vibe quotas. The key is never refreshed, logged or sent to the phone.
+- **GitHub Copilot CLI Remote Approval**: with Copilot CLI's `permissionRequest` hook running
+  `copilot-cli-bridge.py approve`, a permission request shows on the phone as the usual Allow / Deny card, and the
+  answer goes back to Copilot CLI. A decline, a timeout (120 seconds by default), an unreachable agent or an answer the
+  script cannot read all deny; arguments are redacted before they leave the script. The script reaches the agent over
+  the loopback or, from WSL2 with NAT, over the Wi-Fi port with the webhook key, which can register and read a request
+  but never decide it. See [docs/COPILOT-CLI.md](docs/COPILOT-CLI.md).
+- **WorkBuddy sessions**: a chat is found even when WorkBuddy writes no status file for it. WorkBuddy 5.12 runs its
+  daemon inside the desktop app instead of starting the CLI that maintains `~/.workbuddy/sessions`, so that folder can
+  be days old while chats are being answered, and the phone showed no WorkBuddy row at all — with the task progress
+  and the change summary having nothing to attach to. The agent now also reads the chat transcripts under
+  `~/.workbuddy/projects`, which keep moving, and shows a chat whose transcript was written in the last three hours.
+  A status row that is listed still wins, so a chat is never listed twice. A window at a transcript's
+  end (starting at 64 KiB, growing only while no complete record is in it, up to an 8 MiB tail cap) is
+  decoded into a temporary buffer — the tail's last record can hold message text or tool output, and only
+  the workspace's `cwd` and the file's own name are kept from it; the conversation is never shown, stored
+  or sent — and such a row stays *busy* while the transcript moves, because silence is never taken for a
+  finished turn. Turn off **Show WorkBuddy sessions** to stop it; `PRIVACY.md` names the folder.
+- Website status (#979): sites set in Settings › General › Website status (name and address, optionally an expected
+  status, a word the page must contain and, for a self-signed site, a pinned certificate) are checked by the agent with a
+  plain GET, only while a Website status widget or an enabled **a website is down** rule uses them, every 60 s by default
+  (at least 30 s). No cookies, at most 3 redirects, the certificate always checked. The phone gets the names and results,
+  never the addresses. The widget can hide itself while every site it shows is up. See docs/WEBSITES.md.
+- Phone app updates over Wi-Fi: on a phone that isn't on USB (one whose port only charges, say), the update notice
+  reads "tap to update". A tap gets the new app from the computer over the paired link and hands it to Android's
+  installer, which asks to confirm. The agent serves only the latest release's APK, verified against its SHA256SUMS,
+  only to an older app, and fetches it ahead while an app update is pending. The first time, Android 8 and later ask
+  to allow installs from PhoneBox; a pinned panel says to unpin it first. On USB nothing changes (#1274, #1277, by
+  [robsonbaioco](https://github.com/robsonbaioco)).
+- Page photo background (#1328): a page can have a picture of its own. In Settings › Pages, the photo background's new
+  **Picture** choice is either the Photo frame's pictures, as before, or **A picture for this page**: one JPEG, PNG or
+  WEBP (up to 4 MB) uploaded like the wallpaper. A page without one keeps the
+  wallpaper, and removing a page deletes its picture. The photo background also gets a **Blur** (0–20 px), like the
+  wallpaper's. Nothing new goes online: the pictures stay on the computer and go only to your phone.
+- Power controls widget: choose which of the sleep, restart and shutdown buttons it shows (part of #1308, request by
+  [muditdua](https://github.com/muditdua)).
+- Mistral Vibe approvals on the phone: the agent polls Vibe's local app server and shows open approval callbacks on the phone through the existing approvals card, answered via the same local API (approach B, off by default) (#1314, by [seguinGregory]).
+- Discord: a **Soundboard** tab in the Discord widget's Side by side layout. While you are in a voice channel it lists
+  the sounds Discord lets you play there (Discord's own first, then each server's) as keys with their emoji, and a tap
+  plays one in the call. It needs no new approval in Discord (it uses the voice permission PhoneBox already has), the
+  list is read only while the tab is on screen, and playing needs the widget's Control like mute and deafen; only a
+  sound from the list the agent read plays. Discord's cooldown and Nitro limits stay, with Discord's own message
+  (#922).
+
+## 0.10.13 — 2026-12-05
+
+**New widget:** OctoPrint printer, in the Web & data category: printers run by OctoPrint (OctoPi) on your network,
+with progress, time left, the file and the temperatures. Add it from the page editor's catalog.
+
+- Phone app, for a freeze after about an hour with the computer away (#1291, report by
+  [heysosa18](https://github.com/heysosa18)): while the computer can't be reached the panel no longer asks for
+  permission prompts every 5 seconds (it asks again once the computer answers, within a few seconds), which halves the connections the
+  app opens while it waits. If the app's main thread stops answering for 20 seconds, it now logs that thread's stack, the
+  page bridge's and its open file descriptors by kind (`adb logcat -s PhoneBox`), and before Android 10, where the
+  descriptor limit is about 1024, the descriptor count is logged from 400 instead of 1000.
+- AI quotas: **OpenCode** can be ticked in Settings › General › AI quotas & CodexBar. Its quota comes through CodexBar
+  (`codexbar usage --provider opencode`); the agent's settings check used to drop `opencode` from the shared list, so a
+  quotas widget following it showed "No quota providers enabled" (#1295, report by [sunmaxim](https://github.com/sunmaxim)).
+- AI sessions: **Mistral Vibe** sessions can be shown on the widget next to Claude Code, Codex, Grok and the others,
+  behind Settings › General › Vibe sessions (off by default; titles behind a switch of their own). The agent reads each
+  recent session's `listing-summary.json` (or `meta.json`) and lock file under `~/.vibe/logs/session` and keeps only the
+  session id, its times, the project folder, status, model, effort and token counters, plus the title while titles are
+  shared; the preview text and the journals are never kept or sent (#1296, by
+  [seguinGregory](https://github.com/seguinGregory)).
+- Sounds: a chime that plays after a quiet spell (a session finished, a permission prompt, a notification, a timer)
+  is no longer lost on slower phones. The panel lets its audio output sleep between chimes, and a phone can need
+  0.3–0.4 s after waking it before anything is heard; the tones now wait until it has woken and start 0.4 s later.
+  A wake that takes over 3 s drops the chime rather than ringing late (#1279, by [lshegll](https://github.com/lshegll)).
+- Night screen and AOD: the Wake button (shown while the computer can't be reached) wears the night screen's dim
+  colours instead of a bright pill, and drifts with the night clock when pixel shift is on, so it doesn't mark an OLED
+  screen over a night. It stays there to wake the computer (#1275, report by
+  [KaMilkshine233](https://github.com/KaMilkshine233)).
+- White theme: in the calendar, today's date on a Saturday or Sunday is readable again (light on the dark pill),
+  instead of grey on it.
+- **Discord** widget: the voice channels of a server open on screen (unfolded in the list, or chosen in Side by side)
+  show how many people are in them, not only favourites, and the server's 🔊 total counts them too. The panel names
+  the open servers (ids only) and the agent reads their channels for 30 s after the last call, at most 10 servers,
+  within the same 20 reads every 10 s as the favourites; only the counts reach the phone, and nothing is stored
+  (#1163, #1280, by [HighWolf](https://github.com/HighWolf)).
+- Wallpaper: a phone that starts before it can reach the computer (on Wi-Fi, often) shows the wallpaper once it can,
+  instead of a black background until the picture is changed. The panel loads the picture first, draws it once it
+  arrived, and tries again after 5 seconds, then later each time, up to every 5 minutes (#1266, report by
+  [xPach0](https://github.com/xPach0)).
+- **OctoPrint printer** widget (Web & data): printers run by OctoPrint, such as OctoPi on a Raspberry Pi, with the
+  state, progress, time left and finish time, the file and the temperatures, on the Klipper printer card. Up to four
+  printers in Settings › General › OctoPrint printers, on the local network only, each with an API key that never
+  reaches the phone. The agent only reads `/api/job` and `/api/printer`, every 5 seconds and only while a widget on an
+  enabled page shows the printer; it sends no command. Off by default, with a PRIVACY row and docs/OCTOPRINT.md
+  (#1264, #1265, by [yasinuruturk](https://github.com/yasinuruturk)).
+- Settings › Display › Theme: **Instrument**, a theme that makes the panel look like desk equipment: warm graphite
+  surfaces and cream text without glow, muted ink colours for the metrics with signal orange for what needs attention,
+  key caps with the shortcut's colour along the edge, and gauges that settle like a needle (no motion with reduced
+  motion on). With the accent left at the default teal it uses signal orange; a chosen accent is kept. The other themes
+  are unchanged (#1260, by [MarcozVD](https://github.com/MarcozVD)).
+- Settings › Display › Theme: **Terminal**, an old green-phosphor terminal: monospace type with a soft glow (JetBrains
+  Mono, VT323 and Share Tech Mono, bundled under the SIL Open Font License), static scanlines and a vignette, square
+  cards with corner ticks, segmented "loading" bars, `>` `$` `./` prompts and a blinking cursor after the date. The
+  metrics get their own phosphor shades, and status colours keep their meaning: amber for warnings, red for errors and
+  waiting sessions. Reduced motion stops the blinking and drops the scanlines; e-ink drops the scanlines, vignette and
+  glow. With the accent left at the default teal it uses phosphor green; a chosen accent is kept (finishes #1268, by
+  [DheerajPiduru52](https://github.com/DheerajPiduru52)).
+- **Checklist** widget: the items can be edited on the phone. The ✎ next to the count opens an editor with the list:
+  tap an item to rename it, ✕ removes it, and the field at the bottom adds one. Each change is saved on the computer at
+  once, through a narrow endpoint that changes only that widget's items, so every phone and Settings show the same
+  list; a list changed elsewhere in the meantime is reloaded instead of overwritten. Ticks stay on their items when
+  rows above them are removed or renamed, on this phone or elsewhere (#1252, request by [Maher-W](https://github.com/Maher-W)).
+- **AI quotas**: Ollama Cloud, a fifth provider. It reads `ollama.com/api/balance` with an API key saved in Settings ›
+  General › AI quotas & CodexBar (write-only, never sent to the phone) or, without one, `OLLAMA_API_KEY`, and asks only
+  while an enabled page shows Ollama: it is not ticked by default. Current plans show one **Monthly** limit with the
+  included dollars left; legacy plans show **Session** and **Weekly**. A PRIVACY row names the request (#1231, by
+  [bryan1993-HA](https://github.com/bryan1993-HA)).
+- Reply card (Reply from the phone when Claude Code finishes a turn): Claude's message fills the card and opens in
+  full, with the text field and Done at the bottom. A card with a text field but no answer buttons no longer keeps the
+  message to a quarter of the screen above an empty band (#1254, report by [tarmps](https://github.com/tarmps)).
+- WebView check: a phone whose WebView comes from its maker (Huawei's `com.huawei.webview` 15.0.4.326, Xiaomi's
+  `com.miui.webview`) is no longer reported as outdated from its own version number, which is not the Chromium version.
+  The phone app now also sends the Chromium version from its WebView's user agent, and the check uses that when it is
+  there; without it, only Google's, Chrome's and the open-source WebView's versions are read as Chromium versions
+  (#1255, report by [SKYL1NE-34](https://github.com/SKYL1NE-34)).
+- The macro help in Settings › Shortcuts mentions the `page:` step in every language, not only in English,
+  Portuguese (Brazil), Greek and Vietnamese (#1248).
+
+## 0.10.12 — 2026-12-04
+
+- Macros: a `page:` step switches the phone to a page: its id, its number (1 = first), `next` or `prev`. An id or a
+  number switches without the countdown and without the wait after a touch (the tap that ran the macro would otherwise
+  hold it back), and still waits while page switching is paused or a sheet or permission prompt is open; `next` and
+  `prev` step at once, as they do from `POST /api/goto/next`. The macro help in
+  Settings › Shortcuts lists each step on its own line (#1248, by [ferdau](https://github.com/ferdau)).
+- **AI quotas** and **CodexBar** widgets: **Show Codex's latest local session** in the widget editor. Turned off, the
+  Codex card shows only its limits, without the model, token and context-window block under them. It is on by default,
+  so a panel saved before keeps the block (#1247, by [gatikash](https://github.com/gatikash)).
 - Spotify: a refused request shows Spotify's own reason ("Premium required", for one), and an HTTP 403 says what
   usually causes it: since February 2026 a Spotify app in Development Mode needs an owner with Premium, and
   each account that connects listed under User Management in its dashboard (#1238, report by [Siddh-9595X](https://github.com/Siddh-9595X)).

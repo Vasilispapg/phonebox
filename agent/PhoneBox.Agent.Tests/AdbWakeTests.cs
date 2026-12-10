@@ -96,7 +96,11 @@ public sealed class AdbWakeTests : IDisposable
         File.WriteAllText(cfgPath, JsonSerializer.Serialize(settings));
         var store = new ConfigStore(cfgPath);
         Assert.Equal(fake, AdbReverse.FindAdb(store.Get().AdbPath)); // never reach the real adb
-        var adb = new AdbReverse(store, NullLogger<AdbReverse>.Instance);
+        var adb = new AdbReverse(store, NullLogger<AdbReverse>.Instance)
+        {
+            // fake adb script has no TCP server; never reach the host's real adb on 5037
+            UseTrackDevices = false,
+        };
         using var cts = new CancellationTokenSource();
         await adb.StartAsync(cts.Token);
         try

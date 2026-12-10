@@ -1,7 +1,4 @@
 using System.Diagnostics;
-#if WINDOWS
-using System.Runtime.InteropServices;
-#endif
 using System.Text.Json;
 
 namespace PhoneBox.Agent;
@@ -15,7 +12,7 @@ namespace PhoneBox.Agent;
 /// </summary>
 public sealed class RuleEngine(ConfigStore config, PushStore push, SessionMonitor sessions, MediaMonitor media, SystemMonitor system,
     PrivacyMonitor privacy, CalendarMonitor calendar, ObsMonitor obs, QuotaMonitor quotas, GitHubMonitor github, BatteryMonitor batteries,
-    PingMonitor ping, AudioControl audio, ILogger<RuleEngine> log) : BackgroundService
+    PingMonitor ping, AudioControl audio, ILogger<RuleEngine> log, WebsiteMonitor? websites = null, TrelloMonitor? trello = null) : BackgroundService
 {
     /// <summary>CPU spikes are normal; the CPU rule waits this long unless the rule sets its own "for" time.</summary>
     private const int CpuSustainSec = 15;
@@ -354,6 +351,19 @@ public sealed class RuleEngine(ConfigStore config, PushStore push, SessionMonito
                 if (p.Ms is null || p.LossPct >= 50) return (true, $"{p.Host} unreachable");
                 return p.Ms >= limit ? (true, $"{p.Host} {p.Ms:0} ms") : (false, "");
             }
+            case "trello-due":
+            {
+                // not done and due before the end of today, overdue ones included; names are part of a board's name. The
+                // number only: the detail is logged and can be pushed, and a card's title stays out of both
+                var due = trello?.Due(names) ?? [];
+                return due.Count == 0 ? (false, "") : (true, due.Count > 1 ? $"{due.Count} Trello cards due" : "1 Trello card due");
+            }
+            case "website-down":
+            {
+                // the name only: the address stays on this computer
+                var down = websites?.FirstDown(names);
+                return down is null ? (false, "") : (true, $"{down.Name} is down");
+            }
             case "always":
                 return (true, "");
             case "push":
@@ -485,15 +495,7 @@ public sealed class RuleEngine(ConfigStore config, PushStore push, SessionMonito
     }
 
 #if WINDOWS
-    private static string? FrontAppOs()
-    {
-        var hwnd = GetForegroundWindow();
-        if (hwnd == 0 || GetWindowThreadProcessId(hwnd, out var pid) == 0) return null;
-        try { using var p = Process.GetProcessById((int)pid); return p.ProcessName; } catch { return null; }
-    }
-
-    [DllImport("user32.dll")] private static extern nint GetForegroundWindow();
-    [DllImport("user32.dll")] private static extern uint GetWindowThreadProcessId(nint hwnd, out uint processId);
+    private static string? FrontAppOs() => FrontWindow.Current()?.Process;
 #else
     /// <summary>KDE Plasma under Wayland: KWin reports the window in front. Made on an ask; while this isn't (yet) such a
     /// session it is looked for again every 30 s, since an agent started at login can see the session only later.</summary>

@@ -302,6 +302,8 @@ public sealed class AdbReverseTests : IDisposable
         // cancelled for the rule to come off in time, and still plenty for a busy machine to end the fake adb.
         using var adb = new AdbReverse(new ConfigStore(path), NullLogger<AdbReverse>.Instance, lifetime: life)
         {
+            // fake adb script has no TCP server; never reach the host's real adb on 5037
+            UseTrackDevices = false,
             RoundStopWait = TimeSpan.FromSeconds(7),
             StopBudget = TimeSpan.FromSeconds(60),
         };
@@ -324,6 +326,8 @@ public sealed class AdbReverseTests : IDisposable
             NullLogger<Microsoft.Extensions.Hosting.Internal.ApplicationLifetime>.Instance);
         using var adb = new AdbReverse(new ConfigStore(path), NullLogger<AdbReverse>.Instance, lifetime: life)
         {
+            // fake adb script has no TCP server; never reach the host's real adb on 5037
+            UseTrackDevices = false,
             RoundStopWait = TimeSpan.FromSeconds(30),
             StopBudget = TimeSpan.FromSeconds(60),
         };
@@ -1020,7 +1024,11 @@ public sealed class AdbReverseTests : IDisposable
         File.WriteAllText(cfgPath, JsonSerializer.Serialize(settings));
         var store = new ConfigStore(cfgPath);
         Assert.Equal(fake, AdbReverse.FindAdb(store.Get().AdbPath)); // never reach the real adb
-        var adb = new AdbReverse(store, NullLogger<AdbReverse>.Instance, endpoint, usb);
+        var adb = new AdbReverse(store, NullLogger<AdbReverse>.Instance, endpoint, usb)
+        {
+            // fake adb script has no TCP server; never reach the host's real adb on 5037
+            UseTrackDevices = false,
+        };
         using var cts = new CancellationTokenSource();
         await adb.StartAsync(cts.Token);
         try

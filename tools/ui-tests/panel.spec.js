@@ -706,7 +706,7 @@ test('clicking a RAM widget navigates to the Processes page sorted by RAM', asyn
   await expect.poll(() => page.locator('#dots i').count()).toBeGreaterThan(10);
   const ramLabel = page.locator('.w .t-label', { hasText: /^RAM/ }).first();
   await expect(ramLabel).toBeVisible();
-  await expect(ramLabel).toContainText('%');
+  await expect(ramLabel).toHaveText('RAM');
   await ramLabel.locator('..').click();
   const procHead = page.locator('.w .p-head');
   await expect(procHead).toBeVisible();

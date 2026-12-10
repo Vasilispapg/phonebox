@@ -18,6 +18,10 @@
     condensed: '"Roboto Condensed", "Arial Narrow", "Liberation Sans Narrow", sans-serif',
     serif: 'Georgia, "Times New Roman", "Noto Serif", serif',
     mono: '"Roboto Mono", "Cascadia Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace',
+    // the font file uploaded under Appearance › Font, which main.js registers under this name. It applies only once
+    // the font has loaded (appearance.css): until then, and without one, the widget keeps its own and the theme's
+    // font. For the characters it lacks, the theme's font (--theme-font) or the panel's.
+    custom: '"PB Custom", var(--theme-font, Roboto, "Segoe UI", system-ui, sans-serif)',
   });
   const limits = { radius: 32, gap: 24, padding: 24, pagePadding: 32 };
   const scaledSheets = new WeakSet();
@@ -37,6 +41,9 @@
 
   function scalePanelSheets() {
     if (typeof document === 'undefined' || !document.styleSheets) return;
+    // Chromium 86 on x86 Android 5 crashes its renderer a few seconds after the rules of an active <link> sheet are
+    // edited. WebViews without container units (before Chromium 105) skip it: cq-units.js scales the sizes it rewrites.
+    if (/Android/.test(navigator.userAgent) && window.CSS && CSS.supports && !CSS.supports('width', '1cqw')) return;
     for (const sheet of document.styleSheets) {
       if (scaledSheets.has(sheet)) continue;
       const href = sheet.href || '';
@@ -53,8 +60,16 @@
     window.addEventListener('load', scalePanelSheets, { once: true });
   }
 
+  const paletteColors = ['textColor', 'elementColor', 'controlColor', 'sliderColor'];
+  const paletteOpacities = ['controlFill', 'sliderFill'];
+  const color = value => typeof value === 'string' && /^#[0-9a-f]{6}$/i.test(value) ? value : null;
+  const percent = value => typeof value === 'number' && Number.isFinite(value)
+    ? Math.max(0, Math.min(100, value)) : null;
+  const colorChannels = value => value ? value.slice(1).match(/../g).map(part => parseInt(part, 16)).join(', ') : null;
+
   function resolve(...layers) {
     let result = {};
+    const palette = {};
     for (const layer of layers) {
       if (!layer || typeof layer !== 'object') continue;
       if (typeof layer.style === 'string' && Object.prototype.hasOwnProperty.call(presets, layer.style)) {
@@ -72,13 +87,24 @@
       for (const [key, max] of Object.entries(limits))
         if (typeof layer[key] === 'number' && Number.isFinite(layer[key])) result[key] = Math.max(0, Math.min(max, Math.round(layer[key])));
       for (const key of ['border', 'shadow']) if (typeof layer[key] === 'boolean') result[key] = layer[key];
+      for (const key of paletteColors) {
+        const value = color(layer[key]);
+        if (value != null) palette[key] = value;
+      }
+      for (const key of paletteOpacities) {
+        const value = percent(layer[key]);
+        if (value != null) palette[key] = value;
+      }
     }
-    return result;
+    return { ...result, ...palette };
   }
-  function widget(element, appearance = {}) {
+  function widget(element, appearance = {}, own = {}) {
+    own = own || {};
     scalePanelSheets();
     const fontStack = appearance.font ? fonts[appearance.font] : '';
-    element.classList.toggle('has-widget-font', Boolean(fontStack));
+    const custom = appearance.font === 'custom';
+    element.classList.toggle('has-widget-font', Boolean(fontStack) && !custom);
+    element.classList.toggle('has-custom-font', custom);
     if (fontStack) element.style.setProperty('--widget-font', fontStack);
     else element.style.removeProperty('--widget-font');
     const scaled = appearance.fontScale != null && appearance.fontScale !== 100;
@@ -97,12 +123,28 @@
     }
     if (appearance.style && appearance.style !== 'default') element.dataset.widgetSurface = appearance.style;
     else delete element.dataset.widgetSurface;
+    const vars = {
+      '--tile-fill': own.useGlobalFill === false ? String((percent(own.widgetFill) ?? 100) / 100) : 'var(--global-tile-fill, 1)',
+      '--widget-control-rgb': colorChannels(appearance.controlColor),
+      '--widget-control-alpha': appearance.controlFill == null ? null : String(appearance.controlFill / 100),
+      '--widget-slider-rgb': colorChannels(appearance.sliderColor),
+      '--widget-slider-alpha': appearance.sliderFill == null ? null : String(appearance.sliderFill / 100),
+      '--widget-ink': appearance.textColor,
+      '--widget-element-color': appearance.elementColor,
+    };
+    for (const [name, value] of Object.entries(vars)) {
+      if (value == null) element.style.removeProperty(name);
+      else element.style.setProperty(name, value);
+    }
+    element.toggleAttribute('data-widget-controls', appearance.controlColor != null || appearance.controlFill != null);
+    element.toggleAttribute('data-widget-sliders', appearance.sliderColor != null || appearance.sliderFill != null);
+    element.toggleAttribute('data-widget-elements', appearance.elementColor != null);
   }
   function page(element, grid, appearance = {}) {
     grid.style.gap = appearance.gap != null ? appearance.gap + 'px' : '';
     if (appearance.pagePadding != null) {
-      const n = appearance.pagePadding + 'px';
-      element.style.padding = 'max(' + n + ', env(safe-area-inset-top)) max(' + n + ', env(safe-area-inset-right)) max(' + n + ', 17px, env(safe-area-inset-bottom)) max(' + n + ', env(safe-area-inset-left))';
+      const padding = (edge, min = 0) => `max(${appearance.pagePadding}px, ${min}px, env(safe-area-inset-${edge}), var(--shift-clear-${edge}, var(--page-shift-margin, 0px)))`;
+      element.style.padding = [padding('top'), padding('right'), padding('bottom', 17), padding('left')].join(' ');
     } else element.style.padding = '';
   }
   globalThis.PhoneBoxAppearance = Object.freeze({ presets, fonts, resolve, widget, page });

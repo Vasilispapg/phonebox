@@ -19,10 +19,14 @@ namespace PhoneBox.Agent;
 /// the phone asks for a second tap before allowing such a card.</param>
 /// <param name="Reply">A question that is a reply to a finished Claude Code turn (Reply from the phone): besides the
 /// typed answer it takes "skip" (Done), which ends the turn at once, and the phone does not point to the terminal.</param>
+/// <param name="UntitledProject">The name a card must show when WorkBuddy chat-title sharing is off, captured when
+/// the card is created: once <see cref="Project"/> holds a chat title the title cannot be taken back out of it.
+/// Only WorkBuddy cards carry one; other sources keep their project as before.</param>
 public sealed record Approval(string Id, string Source, string Session, string Project, string Cwd, string Tool, string Detail,
     string? Description, long CreatedAt, long ExpiresAt, string Kind = "permission",
     ApprovalOption[]? Options = null, bool Custom = false, bool Always = false,
-    long AlwaysNotBefore = 0, string? AlwaysPattern = null, bool HighRisk = false, bool Reply = false);
+    long AlwaysNotBefore = 0, string? AlwaysPattern = null, bool HighRisk = false, bool Reply = false,
+    string? UntitledProject = null);
 
 /// <summary>One answer an agent question can be answered with.</summary>
 public sealed record ApprovalOption(string Value, string Label, string? Description);
@@ -32,10 +36,10 @@ public sealed record ApprovalOption(string Value, string Label, string? Descript
 /// phone shows Allow / Deny and posts the decision back. If no phone is around, or nobody answers in time, the request
 /// ends without a decision and the coding agent asks in its normal UI as usual.
 /// </summary>
-public sealed class ApprovalStore(PushStore events, ILogger<ApprovalStore> log)
+public sealed class ApprovalStore(PushStore events, ILogger<ApprovalStore> log, ConfigStore? config = null)
 {
     private readonly TimeProvider _clock = TimeProvider.System;
-    internal ApprovalStore(PushStore events, ILogger<ApprovalStore> log, TimeProvider clock) : this(events, log) => _clock = clock;
+    internal ApprovalStore(PushStore events, ILogger<ApprovalStore> log, TimeProvider clock, ConfigStore? config = null) : this(events, log, config) => _clock = clock;
 
     private sealed record Pending(Approval Approval, TaskCompletionSource<string?> Decision);
     private readonly ConcurrentDictionary<string, Pending> _pending = new();
@@ -50,11 +54,18 @@ public sealed class ApprovalStore(PushStore events, ILogger<ApprovalStore> log)
     /// all go by this, so none of them says "waiting for phone" while the panel runs over Wi-Fi (#1161).</summary>
     public static string? LinkVia(bool usb) => usb ? "USB" : PhoneConnected ? "Wi-Fi" : null;
 
-    /// <summary>The requests the phone can still answer; one past its expiry is left out even before it is cleaned up.</summary>
+    /// <summary>The requests the phone can still answer; one past its expiry is left out even before it is cleaned up.
+    /// A WorkBuddy card's project is read through today's title switch: the chat title is only sent while sharing is
+    /// on, and the workspace name captured when the card was created takes its place the moment it is off (even
+    /// for a card that was opened before the switch changed). Other sources' projects are unchanged.</summary>
     public IReadOnlyList<Approval> Snapshot()
     {
         var now = _clock.GetUtcNow().ToUnixTimeMilliseconds();
-        return _pending.Values.Select(p => p.Approval).Where(a => a.ExpiresAt > now).OrderBy(a => a.CreatedAt).ToList();
+        // Read the switch on every poll, not when the card was made: turning sharing off takes effect at once.
+        var shareTitles = config?.Get().WorkBuddy.ShareSessionTitles ?? false;
+        return _pending.Values.Select(p => p.Approval).Where(a => a.ExpiresAt > now).OrderBy(a => a.CreatedAt)
+            .Select(a => a.Source == "WorkBuddy" && !shareTitles && a.UntitledProject is { } plain
+                ? a with { Project = plain } : a).ToList();
     }
 
     /// <summary>This agent's clock in epoch milliseconds; the phone's countdown is corrected by
@@ -93,7 +104,11 @@ public sealed class ApprovalStore(PushStore events, ILogger<ApprovalStore> log)
         var pending = new Pending(a, new TaskCompletionSource<string?>(TaskCreationOptions.RunContinuationsAsynchronously));
         _pending[a.Id] = pending;
         events.Emit("approval", JsonSerializer.SerializeToElement(new { id = a.Id }));
-        log.LogInformation("approval {Id}: {Tool} in {Project} sent to the phone", a.Id, a.Tool, a.Project);
+        // the log follows the card's read path: with title sharing off, the workspace name is logged
+        // instead of the chat title, so logs people attach to bug reports keep prompt-derived text out
+        var loggedProject = a.Source == "WorkBuddy" && a.UntitledProject is { } plain
+            && !(config?.Get().WorkBuddy.ShareSessionTitles ?? false) ? plain : a.Project;
+        log.LogInformation("approval {Id}: {Tool} in {Project} sent to the phone", a.Id, a.Tool, loggedProject);
         try
         {
             // exactly the time left: Decide refuses an answer from the expiry on, so waiting longer only delays the terminal

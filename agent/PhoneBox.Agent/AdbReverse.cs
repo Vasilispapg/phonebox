@@ -1,4 +1,7 @@
 using System.Diagnostics;
+using System.Net;
+using System.Net.Sockets;
+using System.Text;
 using System.Text.Json;
 
 namespace PhoneBox.Agent;
@@ -56,6 +59,7 @@ public sealed class AdbReverse(ConfigStore cfg, ILogger<AdbReverse> log, AgentEn
     /// <summary>All attached devices, before the deviceSerial filter (for the settings page).</summary>
     public string[] AllDevices => _all;
     public event Action? StateChanged;
+    private static readonly byte[] TrackDevicesRequest = "0012host:track-devices"u8.ToArray();
 
     /// <summary>
     /// True for a minute after Windows starts ending the session (shutdown, restart, sign-out). A process started then
@@ -74,6 +78,13 @@ public sealed class AdbReverse(ConfigStore cfg, ILogger<AdbReverse> log, AgentEn
     internal static void ResetSessionEnding() => Interlocked.Exchange(ref _endingSince, 0); // tests
     private static long _endingSince;
 
+    internal bool UseTrackDevices { get; init; } = true;
+    internal TimeSpan PollInterval { get; init; } = TimeSpan.FromSeconds(4);
+    internal TimeSpan TrackHandshakeTimeout { get; init; } = TimeSpan.FromSeconds(8);
+    internal TimeSpan TrackHealthInterval { get; init; } = TimeSpan.FromMinutes(1);
+    internal Func<IPEndPoint?> ResolveTrackEndpoint { get; init; } = AdbServerEndpoint;
+    internal Func<IPEndPoint, CancellationToken, Task<Stream>>? ConnectTrackServer { get; init; }
+
     protected override async Task ExecuteAsync(CancellationToken ct)
     {
 #if WINDOWS
@@ -85,25 +96,294 @@ public sealed class AdbReverse(ConfigStore cfg, ILogger<AdbReverse> log, AgentEn
         _rounds = rounds;
         lifetime?.ApplicationStopping.Register(RemoveBeforeThePortCloses);
         TakeHandoff(DateTimeOffset.UtcNow.ToUnixTimeMilliseconds());
-        while (!ct.IsCancellationRequested && !_stopping)
+
+        Stream? trackStream = null;
+        CancellationTokenSource? trackCts = null;
+        Task<string[]?>? pendingTrackRead = null;
+        string[]? trackedDevices = null;
+        long validateTrackerAt = 0;
+
+        async Task CloseTrackerAsync()
         {
-            // while the session is ending nothing is started; the loop goes on, for a shutdown that is cancelled
-            if (SessionEnding) { await Task.Delay(TimeSpan.FromSeconds(4), ct); continue; }
-            try { await _round.WaitAsync(ct); }
-            catch (OperationCanceledException) { return; }
+            try { trackCts?.Cancel(); }
+            catch (ObjectDisposedException) { }
+            trackStream?.Dispose();
+            if (pendingTrackRead is { } read)
+            {
+                try { await read; }
+                catch (Exception) { }
+            }
+            trackCts?.Dispose();
+            trackStream = null;
+            trackCts = null;
+            pendingTrackRead = null;
+            trackedDevices = null;
+        }
+
+        async Task<bool> RunRoundAsync(string[]? prelisted)
+        {
+            await _round.WaitAsync(ct);
             try
             {
-                try { if (!_stopping) await Ensure(rounds.Token); }
-                catch (OperationCanceledException) { return; }
-                catch (Exception ex) { Report($"adb error: {ex.Message}"); }
+                if (_stopping) return false;
+                bool done;
+                try { done = await EnsureCoreAsync(rounds.Token, prelisted); }
+                catch (OperationCanceledException) when (SessionEnding && !ct.IsCancellationRequested
+                    && !rounds.IsCancellationRequested && !_stopping)
+                {
+                    return false;
+                }
+                catch (TimeoutException ex) when (prelisted is not null)
+                {
+                    Report($"adb error: {ex.Message}");
+                    done = false;
+                }
+                catch (Exception ex) when (ex is not OperationCanceledException)
+                {
+                    Report($"adb error: {ex.Message}");
+                    done = true;
+                }
                 // a failure above (keep awake, one phone's reverse rule) must not keep the helper from starting on any phone
-                try { if (!_stopping) await EnsureHelperAsync(rounds.Token); }
-                catch (OperationCanceledException) { return; }
-                catch (Exception ex) { log.LogWarning("the clipboard helper round failed: {Error}", ex.GetType().Name); }
+                try { if (!_stopping && !SessionEnding) await EnsureHelperAsync(rounds.Token); }
+                catch (Exception ex) when (ex is not OperationCanceledException)
+                {
+                    log.LogWarning("the clipboard helper round failed: {Error}", ex.GetType().Name);
+                }
+                return done;
             }
             finally { _round.Release(); }
-            await Task.Delay(TimeSpan.FromSeconds(4), ct);
         }
+
+        async Task DelayNextRoundAsync() => await Task.Delay(PollInterval, rounds.Token);
+
+        bool TryFindAdb(out string? adbExe)
+        {
+            try
+            {
+                adbExe = FindAdb(cfg.Get().AdbPath);
+                return true;
+            }
+            catch (Exception ex) when (ex is not OperationCanceledException)
+            {
+                adbExe = null;
+                Report($"adb error: {ex.Message}");
+                return false;
+            }
+        }
+
+        try
+        {
+            while (!ct.IsCancellationRequested && !_stopping)
+            {
+                // while the session is ending nothing is started; the loop goes on, for a shutdown that is cancelled
+                if (SessionEnding)
+                {
+                    await CloseTrackerAsync();
+                    await DelayNextRoundAsync();
+                    continue;
+                }
+
+                var endpoint = UseTrackDevices ? ResolveTrackEndpoint() : null;
+                if (endpoint is null)
+                {
+                    await CloseTrackerAsync();
+                    await RunRoundAsync(prelisted: null);
+                    await DelayNextRoundAsync();
+                    continue;
+                }
+
+                if (!TryFindAdb(out var preflightAdb))
+                {
+                    await CloseTrackerAsync();
+                    await DelayNextRoundAsync();
+                    continue;
+                }
+
+                if (preflightAdb is null)
+                {
+                    await CloseTrackerAsync();
+                    await RunRoundAsync(prelisted: null);
+                    await DelayNextRoundAsync();
+                    continue;
+                }
+
+                if (trackStream is null)
+                {
+                    try
+                    {
+                        (trackStream, trackCts, trackedDevices) = await OpenTrackerAsync(endpoint, rounds.Token);
+                        Watchdog.Answered();
+                        validateTrackerAt = Environment.TickCount64 + (long)TrackHealthInterval.TotalMilliseconds;
+                    }
+                    catch (TimeoutException ex)
+                    {
+                        await CloseTrackerAsync();
+                        await _round.WaitAsync(ct);
+                        try
+                        {
+                            if (_stopping) return;
+                            if (_restarted) { _restarted = false; log.LogWarning("adb server still does not answer after the restart"); }
+                            if (TryFindAdb(out var adbExe) && adbExe is not null && RestartDue(Environment.TickCount64))
+                                await RestartAdbServerAsync(adbExe, rounds.Token);
+                            Report($"adb error: {ex.Message}");
+                        }
+                        finally { _round.Release(); }
+                        await DelayNextRoundAsync();
+                        continue;
+                    }
+                    catch (Exception ex) when (ex is IOException or SocketException)
+                    {
+                        await CloseTrackerAsync();
+                        await RunRoundAsync(prelisted: null);
+                        await DelayNextRoundAsync();
+                        continue;
+                    }
+                }
+
+                if (!await RunRoundAsync(trackedDevices))
+                {
+                    await CloseTrackerAsync();
+                    await DelayNextRoundAsync();
+                    continue;
+                }
+
+                pendingTrackRead ??= ReadTrackFrameAsync(trackStream, trackCts!.Token);
+                var emptySnapshot = trackedDevices!.Length == 0;
+                string[]? nextDevices;
+                using var delayCts = CancellationTokenSource.CreateLinkedTokenSource(rounds.Token);
+                var delayTask = Task.Delay(emptySnapshot
+                    ? TimeSpan.FromMilliseconds(Math.Clamp(validateTrackerAt - Environment.TickCount64, 0, int.MaxValue))
+                    : PollInterval, delayCts.Token);
+                if (await Task.WhenAny(pendingTrackRead, delayTask) == delayTask)
+                {
+                    await delayTask;
+                    // Selected phones answer maintenance calls below; an empty or filtered cache must periodically prove the tracker still answers.
+                    if (emptySnapshot || (Environment.TickCount64 >= validateTrackerAt
+                        && !Connected
+                        && !trackedDevices.Any(d => Originals.ContainsKey(d) && !StandbyOn(d))))
+                        await CloseTrackerAsync();
+                    continue;
+                }
+                delayCts.Cancel();
+                try { await delayTask; }
+                catch (OperationCanceledException) when (!rounds.IsCancellationRequested) { }
+                var completedRead = pendingTrackRead;
+                pendingTrackRead = null;
+                try { nextDevices = await completedRead; }
+                catch (Exception ex) when (ex is IOException or SocketException)
+                {
+                    Report($"adb error: {ex.Message}");
+                    await CloseTrackerAsync();
+                    await DelayNextRoundAsync();
+                    continue;
+                }
+
+                if (nextDevices is not null)
+                {
+                    Watchdog.Answered();
+                    validateTrackerAt = Environment.TickCount64 + (long)TrackHealthInterval.TotalMilliseconds;
+                    trackedDevices = nextDevices;
+                    continue;
+                }
+
+                // Keep the last snapshot until a new connection reports its first frame, avoiding a false unplug/replug.
+                await CloseTrackerAsync();
+                await DelayNextRoundAsync();
+            }
+        }
+        catch (OperationCanceledException) when (ct.IsCancellationRequested || rounds.IsCancellationRequested || _stopping) { }
+        finally { await CloseTrackerAsync(); }
+    }
+
+    private async Task<(Stream Stream, CancellationTokenSource Cts, string[] Devices)> OpenTrackerAsync(
+        IPEndPoint endpoint, CancellationToken ct)
+    {
+        var tracker = CancellationTokenSource.CreateLinkedTokenSource(ct);
+        using var handshake = CancellationTokenSource.CreateLinkedTokenSource(tracker.Token);
+        handshake.CancelAfter(TrackHandshakeTimeout);
+        Stream? stream = null;
+        try
+        {
+            stream = await (ConnectTrackServer ?? ConnectTrackServerAsync)(endpoint, handshake.Token);
+            await stream.WriteAsync(TrackDevicesRequest, handshake.Token);
+            await stream.FlushAsync(handshake.Token);
+
+            var status = new byte[4];
+            await ReadRequiredAsync(stream, status, "track-devices status", handshake.Token);
+            var answer = Encoding.ASCII.GetString(status);
+            if (answer == "FAIL")
+            {
+                var lengthBytes = new byte[4];
+                await ReadRequiredAsync(stream, lengthBytes, "track-devices error length", handshake.Token);
+                if (!TryParseHexLength(lengthBytes, out var length)) throw new IOException("ADB returned an invalid error length");
+                var message = new byte[length];
+                await ReadRequiredAsync(stream, message, "track-devices error", handshake.Token);
+                throw new IOException($"ADB track-devices failed: {Encoding.UTF8.GetString(message)}");
+            }
+            if (answer != "OKAY") throw new IOException($"ADB returned an invalid track-devices status: {answer}");
+            var devices = await ReadTrackFrameAsync(stream, handshake.Token)
+                ?? throw new IOException("ADB closed track-devices before the first snapshot");
+            return (stream, tracker, devices);
+        }
+        catch (OperationCanceledException ex) when (handshake.IsCancellationRequested && !tracker.IsCancellationRequested)
+        {
+            stream?.Dispose();
+            tracker.Dispose();
+            throw new TimeoutException("ADB track-devices handshake timed out", ex);
+        }
+        catch
+        {
+            stream?.Dispose();
+            tracker.Dispose();
+            throw;
+        }
+    }
+
+    private static async Task<Stream> ConnectTrackServerAsync(IPEndPoint endpoint, CancellationToken ct)
+    {
+        var socket = new Socket(endpoint.AddressFamily, SocketType.Stream, ProtocolType.Tcp) { NoDelay = true };
+        try
+        {
+            await socket.ConnectAsync(endpoint, ct);
+            return new NetworkStream(socket, ownsSocket: true);
+        }
+        catch
+        {
+            socket.Dispose();
+            throw;
+        }
+    }
+
+    private static async Task<string[]?> ReadTrackFrameAsync(Stream stream, CancellationToken ct)
+    {
+        var lengthBytes = new byte[4];
+        if (!await ReadExactlyOrEofAsync(stream, lengthBytes, ct)) return null;
+        if (!TryParseHexLength(lengthBytes, out var length)) throw new IOException("ADB returned an invalid track-devices length");
+        var payload = new byte[length];
+        if (length > 0 && !await ReadExactlyOrEofAsync(stream, payload, ct))
+            throw new IOException("ADB closed track-devices in the middle of a snapshot");
+        return ParseTrackedDevices(Encoding.UTF8.GetString(payload));
+    }
+
+    private static async Task ReadRequiredAsync(Stream stream, Memory<byte> buffer, string part, CancellationToken ct)
+    {
+        if (!await ReadExactlyOrEofAsync(stream, buffer, ct)) throw new IOException($"ADB closed while reading {part}");
+    }
+
+    private static async Task<bool> ReadExactlyOrEofAsync(Stream stream, Memory<byte> buffer, CancellationToken ct)
+    {
+        var read = 0;
+        while (read < buffer.Length)
+        {
+            var count = await stream.ReadAsync(buffer[read..], ct);
+            if (count == 0)
+            {
+                if (read == 0) return false;
+                throw new IOException("ADB closed in the middle of a track-devices frame");
+            }
+            read += count;
+        }
+        return true;
     }
 
     private volatile bool _stopping;
@@ -250,7 +530,7 @@ public sealed class AdbReverse(ConfigStore cfg, ILogger<AdbReverse> log, AgentEn
         _quietUntil = Environment.TickCount64 + (handoff.Until - nowUnixMs);
     }
 
-    private readonly AdbWatchdog _watchdog = new();
+    internal AdbWatchdog Watchdog { get; init; } = new();
 
     /// <summary>
     /// The adb server took the "devices" call but never answered it for a minute: it is hung (an agent that was killed
@@ -329,6 +609,39 @@ public sealed class AdbReverse(ConfigStore cfg, ILogger<AdbReverse> log, AgentEn
             System.Globalization.CultureInfo.InvariantCulture, out var p) && p is > 0 and < 65536 ? p : 5037;
     }
 
+    internal static IPEndPoint? AdbServerEndpoint()
+    {
+        if (AdbServerPort() is not { } port) return null;
+        var address = Environment.GetEnvironmentVariable("ANDROID_ADB_SERVER_ADDRESS")?.Trim();
+        return new IPEndPoint(address is "::1" or "[::1]" ? IPAddress.IPv6Loopback : IPAddress.Loopback, port);
+    }
+
+    internal static bool TryParseHexLength(ReadOnlySpan<byte> hex, out int length)
+    {
+        length = 0;
+        if (hex.Length != 4) return false;
+        foreach (var b in hex)
+        {
+            var digit = b switch
+            {
+                >= (byte)'0' and <= (byte)'9' => b - '0',
+                >= (byte)'a' and <= (byte)'f' => b - 'a' + 10,
+                >= (byte)'A' and <= (byte)'F' => b - 'A' + 10,
+                _ => -1,
+            };
+            if (digit < 0) { length = 0; return false; }
+            length = length * 16 + digit;
+        }
+        return true;
+    }
+
+    internal static string[] ParseTrackedDevices(string payload) => payload
+        .Split('\n')
+        .Select(line => line.Trim().Split('\t'))
+        .Where(parts => parts.Length == 2 && parts[1] == "device")
+        .Select(parts => parts[0])
+        .ToArray();
+
     private bool _restarted; // the next "devices" answer (or its absence) is logged: did the restart help?
 
     // Phones attached when the adb server was restarted: their rule is set again without waking them (an automatic
@@ -367,11 +680,11 @@ public sealed class AdbReverse(ConfigStore cfg, ILogger<AdbReverse> log, AgentEn
         {
             if (!_heldForInstall) log.LogInformation("adb server does not answer, but an app install is running: not restarting it meanwhile");
             _heldForInstall = true;
-            _watchdog.Answered(); // time spent installing doesn't count: the minute starts again after the install
+            Watchdog.Answered(); // time spent installing doesn't count: the minute starts again after the install
             return false;
         }
         _heldForInstall = false;
-        return _watchdog.Silent(now);
+        return Watchdog.Silent(now);
     }
 
     /// <summary>Finds the adb server's process (the tests replace it, so they never touch a real adb server).</summary>
@@ -678,9 +991,9 @@ public sealed class AdbReverse(ConfigStore cfg, ILogger<AdbReverse> log, AgentEn
         return false;
     }
 
-    private async Task RestoreStayOn(string adb, string d, CancellationToken ct)
+    private async Task<bool> RestoreStayOn(string adb, string d, CancellationToken ct)
     {
-        if (!Originals.TryGetValue(d, out var v)) return;
+        if (!Originals.TryGetValue(d, out var v)) return true;
         _awakeSet.RemoveWhere(
             k => k.StartsWith(d + ":", StringComparison.Ordinal));
         try
@@ -690,10 +1003,12 @@ public sealed class AdbReverse(ConfigStore cfg, ILogger<AdbReverse> log, AgentEn
                 : ["-s", d, "shell", "settings", "put", "global", "stay_on_while_plugged_in", v];
             await Adb(adb, restore, ct);
         }
-        catch (Exception ex) when (ex is IOException or TimeoutException) { return; }   // keep the entry, try next round
+        catch (IOException) { return true; }   // keep the entry, try next round
+        catch (TimeoutException) { return false; }
         Originals.Remove(d);
         SaveOriginals();
         log.LogInformation("{Device}: stay_on_while_plugged_in restored", d);
+        return true;
     }
 
     /// <summary>
@@ -717,7 +1032,9 @@ public sealed class AdbReverse(ConfigStore cfg, ILogger<AdbReverse> log, AgentEn
     private ClipHelperLauncher Launcher => _launcher ??= new((args, ct) =>
         SessionEnding ? throw new IOException("the session is ending") : Adb(_adbPath!, args, ct), () => Environment.TickCount64, log);
 
-    private async Task Ensure(CancellationToken ct)
+    private Task Ensure(CancellationToken ct) => EnsureCoreAsync(ct, prelisted: null);
+
+    private async Task<bool> EnsureCoreAsync(CancellationToken ct, string[]? prelisted)
     {
         var adb = FindAdb(cfg.Get().AdbPath);
         if (adb is null)
@@ -725,27 +1042,33 @@ public sealed class AdbReverse(ConfigStore cfg, ILogger<AdbReverse> log, AgentEn
             SetDevices([]);
             Report("adb not found: " + (OperatingSystem.IsWindows() ? "run 'winget install Google.PlatformTools'"
                 : OperatingSystem.IsMacOS() ? "run 'brew install android-platform-tools'" : "run 'sudo apt install adb' (or your distribution's package)") + " or set adbPath in the settings");
-            return;
+            return false;
         }
 
         _adbPath = adb;
-        string listed;
-        try { listed = await Adb(adb, ["devices"], ct); }
-        catch (TimeoutException)
+        string[] devices;
+        if (prelisted is null)
         {
-            if (_restarted) { _restarted = false; log.LogWarning("adb server still does not answer after the restart"); }
-            if (RestartDue(Environment.TickCount64)) await RestartAdbServerAsync(adb, ct);
-            throw;
+            string listed;
+            try { listed = await Adb(adb, ["devices"], ct); }
+            catch (TimeoutException)
+            {
+                if (_restarted) { _restarted = false; log.LogWarning("adb server still does not answer after the restart"); }
+                if (RestartDue(Environment.TickCount64)) await RestartAdbServerAsync(adb, ct);
+                throw;
+            }
+            devices = listed
+                .Split('\n').Skip(1)
+                .Select(l => l.Trim().Split('\t'))
+                .Where(p => p.Length == 2 && p[1] == "device")
+                .Select(p => p[0])
+                .ToArray();
+            Watchdog.Answered();
         }
+        else devices = prelisted;
         if (_restarted) { _restarted = false; log.LogInformation("adb server answers again after the restart"); }
-        _watchdog.Answered();
-        var devices = listed
-            .Split('\n').Skip(1)
-            .Select(l => l.Trim().Split('\t'))
-            .Where(p => p.Length == 2 && p[1] == "device")
-            .Select(p => p[0])
-            .ToArray();
         _all = devices;
+        usb?.Attached(devices); // before Retain below drops an unchosen Wireless-debugging phone's key
         foreach (var gone in _setHere.Keys.Except(devices).ToList()) _setHere.Remove(gone); // unplugged: adb dropped its rule
         var settings = cfg.Get();
         var serial = settings.DeviceSerial;
@@ -775,16 +1098,17 @@ public sealed class AdbReverse(ConfigStore cfg, ILogger<AdbReverse> log, AgentEn
         _missingApp = _missingApp.Where(devices.Contains).ToArray();
 
         var unreachable = _unreachable = new HashSet<string>();
+        var keepTracker = true;
 
         // Restore every attached phone that is no longer in standby.
         // Use _all, not devices: devices has the selected-phone filter.
         foreach (var d in _all.Where(d => Originals.ContainsKey(d) && !StandbyOn(d)))
-            await RestoreStayOn(adb, d, ct);
+            if (!await RestoreStayOn(adb, d, ct)) keepTracker = false;
 
         if (devices.Length == 0)
         {
             Report("no phone connected, waiting...");
-            return;
+            return keepTracker;
         }
 
         // A phone that did not answer "reverse --list" sits out the rest of this round (home screen, keep awake): one
@@ -805,6 +1129,7 @@ public sealed class AdbReverse(ConfigStore cfg, ILogger<AdbReverse> log, AgentEn
                 catch (Exception ex) when (ex is IOException or TimeoutException)
                 {
                     log.LogWarning("{Device}: could not read the Android version ({Message})", d, ex.Message);
+                    if (ex is TimeoutException) keepTracker = false;
                     unreachable.Add(d);
                     continue;
                 }
@@ -817,6 +1142,7 @@ public sealed class AdbReverse(ConfigStore cfg, ILogger<AdbReverse> log, AgentEn
                 catch (Exception ex) when (ex is IOException or TimeoutException)
                 {
                     log.LogWarning("{Device}: could not list adb reverse rules ({Message})", d, ex.Message);
+                    if (ex is TimeoutException) keepTracker = false;
                     unreachable.Add(d);
                     continue;
                 }
@@ -825,7 +1151,12 @@ public sealed class AdbReverse(ConfigStore cfg, ILogger<AdbReverse> log, AgentEn
             {
                 // A phone unplugged and plugged in again between two rounds keeps its serial but loses its rule (adb binds
                 // reverse rules to the connection). adb gives each connection a new transport id: a new one means set it again.
-                transports ??= await Transports(adb, ct);
+                if (transports is null)
+                {
+                    var found = await Transports(adb, ct);
+                    transports = found.Map;
+                    if (found.TimedOut) keepTracker = false;
+                }
                 // no id on record (adb could not say when the rule was set): set it once more to have one
                 if (transports.TryGetValue(d, out var now) && (!_transport.TryGetValue(d, out var then) || now != then))
                 {
@@ -850,7 +1181,7 @@ public sealed class AdbReverse(ConfigStore cfg, ILogger<AdbReverse> log, AgentEn
             if (ruled) { await LightIfNew(d, adb, "phone reconnected", ct); continue; }
             // the phone had a rule already: this agent restarted (its USB port changed), the phone was not plugged in now
             var moved = HasAnyRule(list);
-            if (_stopping) return; // the agent is closing: a rule set now would be left behind (RemoveBeforeThePortCloses)
+            if (_stopping) return false; // the agent is closing: a rule set now would be left behind (RemoveBeforeThePortCloses)
             // noted before it is sent: a stop that cancels it may come after the adb server applied it
             _pending.Add(d);
             try { await Adb(adb, ["-s", d, "reverse", Rule, TargetRule], ct); }
@@ -951,6 +1282,7 @@ public sealed class AdbReverse(ConfigStore cfg, ILogger<AdbReverse> log, AgentEn
         else _awakeSet.Clear();
         _awakeSet.IntersectWith(devices.Select(d => $"{d}:{stayOn}:{(keepAwake ? "on" : "off")}"));
         Report($"phone connected: {Devices}");
+        return keepTracker;
     }
 
     /// <summary>
@@ -1068,7 +1400,7 @@ public sealed class AdbReverse(ConfigStore cfg, ILogger<AdbReverse> log, AgentEn
     }
 
     /// <summary>serial -> transport id from "adb devices -l" (adb 1.0.40 and later); empty when adb does not say.</summary>
-    private static async Task<Dictionary<string, string>> Transports(string adb, CancellationToken ct)
+    private static async Task<(Dictionary<string, string> Map, bool TimedOut)> Transports(string adb, CancellationToken ct)
     {
         var map = new Dictionary<string, string>();
         try
@@ -1080,8 +1412,9 @@ public sealed class AdbReverse(ConfigStore cfg, ILogger<AdbReverse> log, AgentEn
                     map[parts[0]] = id["transport_id:".Length..];
             }
         }
-        catch (Exception ex) when (ex is IOException or TimeoutException) { }
-        return map;
+        catch (IOException) { }
+        catch (TimeoutException) { return (map, true); }
+        return (map, false);
     }
 
     internal static Task<string> Adb(string adb, string args, CancellationToken ct, bool anyExit = false) =>

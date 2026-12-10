@@ -11,7 +11,7 @@ This document tracks implementation and evidence; a catalog entry or demo is not
 | Microphone / devices | Microphone volume/mute, input/output selection, push-to-talk, audio scenes, ducking | Implemented; lease expiry/overlap/restoration tests pass; physical microphone/default-device mutations deliberately not exercised during active work |
 | Music | Player selection, transport, seek, shuffle/repeat, playlists, queue/favorites, soundboard, sleep timer | Implemented; Spotify PKCE, disconnect, rate-limit and URI tests pass; actual Spotify account connection remains user setup |
 | Application controls | Running application dock, keys, macros, window layouts, desktops, projects/folders, snippets, presentations | Implemented with computer-configured bindings; foreground/window/presentation actions need the corresponding running application |
-| Display / system | Brightness, display profiles, power plans, work/focus profiles, lock/display off, sleep/restart | Implemented; destructive power actions require opt-in and a single-use hold nonce; power and display mutations not executed during active work |
+| Display / system | Brightness, display profiles, power plans, work/focus profiles, lock/display off, sleep/hibernate/restart/shutdown | Implemented; destructive power actions require opt-in and a single-use hold nonce; power and display mutations not executed during active work |
 | OBS | Input mixer, scenes, source visibility, recording/streaming, replay buffer, transitions, virtual camera | Implemented; WebSocket fixture verifies native protocol requests and resource validation; browser mute interaction passes |
 | Meetings | Meeting shortcuts, Discord shortcuts, microphone/camera indicators, meeting profiles/timers | Implemented; timer persistence browser test passes; app shortcuts require user-specific bindings |
 | Development / automation | Build/test tasks, dev servers, services, Docker, GitHub workflows, scripts, Home Assistant scenes | Implemented, reusing existing Docker/HA widgets; owned-process stop test preserves unrelated processes; workflow dispatch and service mutations require configured targets |
@@ -101,6 +101,26 @@ manifests on Windows, not playlist webpages.
 | Services | Configure the actual Windows service name and start/stop/restart | Reads real service state; restart waits for stop/start state transitions. Permission failures are reported. |
 | Docker / Home Assistant | Configure their existing integrations and widget control permissions | Existing container and entity/scene controls remain available; no duplicate daemon or account is introduced. |
 
+### Spotify library
+
+The Spotify library widget (off until you add it) shows your playlists and your liked songs. Tap a playlist to see its
+tracks and **Play playlist** to start it; tap a track to play it inside that playlist, so the rest of the playlist follows.
+A liked song plays with the liked songs after it on the same page.
+
+- Access: the widget needs three more Spotify scopes, `playlist-read-private`, `playlist-read-collaborative` and
+  `user-library-read`. They are asked for only while a Spotify library widget is on an enabled page, so an account
+  connected before shows "Reconnect Spotify to allow playlists" on the widget and in **Control Deck › Spotify connection**:
+  press **Connect Spotify** once more. A Spotify connection without the widget keeps its old scopes.
+- What reaches the phone: an id, a name, the artist (or the playlist's owner) and a cover from `i.scdn.co`, 50 items a
+  page, at most 250 playlists and 500 tracks in a list. The agent reuses a page for a minute and keeps it in memory for
+  up to 15 minutes for the play check below (less if the cache fills up or the account changes); nothing is written to
+  disk.
+- Playing: the phone sends back only ids. The agent plays a playlist or track only if it handed it out in the last
+  15 minutes, for the account connected now.
+- Since February 2026 Spotify lists the tracks only of playlists you own or collaborate on. Other playlists (such as the
+  ones made by Spotify) open with a note and can still be played as a whole.
+- No search yet.
+
 ### Plex (Caldera Amp)
 
 The Plex queue and Plex playlists widgets show what is playing on a Plex Companion player and start Plex playlists on it.
@@ -186,3 +206,28 @@ loses its response, the app reports an unknown result rather than retrying a pos
 - Destructive power actions require an explicit hold/confirmation interaction. Device controls use the actual
   selected device identity. Push-to-talk must restore the previous microphone state after release, disconnect or timeout.
 - Live validation must preserve the user's active work and restore temporary audio changes.
+
+## Equalizer (Linux)
+
+The **Equalizer** widget is a ten-band graphic equalizer (31, 62, 125, 250, 500 Hz, 1, 2, 4, 8 and 16 kHz) for everything
+the computer plays. It needs PipeWire with `pw-cli`, `pw-dump` and `pactl` (the package that provides `pactl` is
+`pipewire-pulse` or `pulseaudio-utils`); without them, and on Windows and macOS, the widget says it is unavailable.
+
+- **Turn on** starts a PipeWire filter chain of peaking filters (one octave wide) as an output named "PhoneBox EQ". It
+  plays into the output that was the default and becomes the default, so every application goes through it.
+- **Turn off** makes the previous output the default again and stops the chain. The PhoneBox agent only ever stops
+  the process it started itself.
+- A fader changes its band while the sound plays; it sends once the finger lifts, in half-dB steps within ±12 dB.
+  **Reset** sets every band to 0 dB. The curve and the on/off choice are kept in `equalizer.json` next to `agent.log`,
+  and the agent turns the equalizer on again at start when it was on.
+- Playing into another output later (a Bluetooth headset, say) is not equalized: the chain plays into the output it
+  started with. To move it to another output, turn the equalizer **off** first (that gives the old output back), pick the
+  new output as the default, then turn the equalizer **on** again. Turning it off and on after picking the output would
+  only bring the old output back and capture it again.
+- If the computer cannot say which output is the default, the equalizer does not start rather than risk playing into
+  itself; and if it cannot switch to its own output, the start is undone and reported as failed.
+- The phone only sends a band number and a gain; the agent runs no command the phone supplies.
+- Like the other widgets that control the computer, the phone may turn it on, move a band or **Reset** only while an
+  Equalizer widget on an enabled page has **Allow turning the equalizer on and changing it from the phone** ticked (off by
+  default). Removing or hiding the widget, or unticking the option, takes that control away; turning it off always
+  works, and a restart brings the equalizer back only while such a widget is on a page.

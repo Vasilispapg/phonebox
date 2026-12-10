@@ -33,6 +33,7 @@ public sealed record QuotaProvider(string Id, string Name, string Plan, IReadOnl
 ///  - Antigravity: a running local server, or the signed-in agy CLI's structured /usage command.
 ///  - Grok: cli-chat-proxy.grok.com with the bearer from ~/.grok/auth.json (GROK_HOME overrides that folder).
 ///    The token is only read and never refreshed; the Grok CLI refreshes it itself.
+///  - Ollama: ollama.com/api/balance with the API key in OLLAMA_API_KEY, only while a page shows Ollama quotas.
 /// </summary>
 public sealed partial class QuotaMonitor(ConfigStore config, ILogger<QuotaMonitor> log) : BackgroundService
 {
@@ -256,11 +257,14 @@ public sealed partial class QuotaMonitor(ConfigStore config, ILogger<QuotaMonito
     private volatile QuotaOverview? _overview;
 
     /// <summary>Seeds quota state in unit tests without running background loops.</summary>
-    internal void SetStateForTest(QuotaProvider? claude = null, IReadOnlyList<QuotaProvider>? external = null, QuotaProvider? grok = null)
+    internal void SetStateForTest(QuotaProvider? claude = null, IReadOnlyList<QuotaProvider>? external = null, QuotaProvider? grok = null,
+        QuotaProvider? ollama = null, QuotaProvider? vibe = null)
     {
         _claude = claude;
         if (external is not null) _external = external;
         if (grok is not null) _grok = grok;
+        if (ollama is not null) _ollama = ollama;
+        if (vibe is not null) _vibe = vibe;
     }
 
     public IReadOnlyList<QuotaProvider> Snapshot() => Snapshot(DateTimeOffset.UtcNow.ToUnixTimeMilliseconds());
@@ -277,20 +281,50 @@ public sealed partial class QuotaMonitor(ConfigStore config, ILogger<QuotaMonito
         return CodexBar.Select(local, external, now);
     }
 
+    /// <summary>
+    /// Like <see cref="CodexBar.Select"/>, but keeps a healthy native Antigravity reading when CodexBar's fresh
+    /// Antigravity output omits Gemini limits (for example when CodexBar's OAuth probe only returns Claude/GPT windows),
+    /// while preserving richer plan or credit metadata from CodexBar when the native CLI lacks it.
+    /// </summary>
+    internal static QuotaProvider? AntigravitySelect(QuotaProvider? local, QuotaProvider? external, long now)
+    {
+        var freshExternal = external is { Error: null, Limits.Count: > 0, UpdatedAt: { } updated }
+            && now - updated <= CodexBar.FreshExternalMs;
+        if (freshExternal && local is { Error: null, Limits.Count: > 0 }
+            && HasGeminiLimit(local) && !HasGeminiLimit(external!))
+        {
+            var plan = IsGenericAntigravityPlan(local.Plan) && !IsGenericAntigravityPlan(external!.Plan)
+                ? external.Plan
+                : local.Plan;
+            return local with { Plan = plan, Extra = local.Extra ?? external!.Extra };
+        }
+        return CodexBar.Select(local, external, now);
+    }
+
+    private static bool HasGeminiLimit(QuotaProvider provider) =>
+        provider.Limits.Any(l => l.Label.Contains("gemini", StringComparison.OrdinalIgnoreCase));
+
+    private static bool IsGenericAntigravityPlan(string? plan) =>
+        string.IsNullOrWhiteSpace(plan) || string.Equals(plan.Trim(), "antigravity", StringComparison.OrdinalIgnoreCase);
+
     internal IReadOnlyList<QuotaProvider> Snapshot(long now)
     {
         var external = _external;
-        var core = new[] { "claude", "codex", "antigravity", "grok" }
+        var core = new[] { "claude", "codex", "antigravity", "grok", "ollama", "vibe" }
             .Select(id => id switch
             {
                 "codex" => CodexSnapshot(now, external.FirstOrDefault(p => p.Id == id)),
                 "claude" => CodexBar.Select(_claude, external.FirstOrDefault(p => p.Id == id), now),
                 "grok" => GrokSelect(_grok, external.FirstOrDefault(p => p.Id == id), now),
-                _ => CodexBar.Select(_antigravity, external.FirstOrDefault(p => p.Id == id), now),
+                // the same rule as Grok: a purchased-only reading (a balance, no limits) is a good reading
+                "ollama" => GrokSelect(_ollama, external.FirstOrDefault(p => p.Id == id), now),
+                "vibe" => GrokSelect(_vibe, external.FirstOrDefault(p => p.Id == id), now),
+                "antigravity" => AntigravitySelect(_antigravity, external.FirstOrDefault(p => p.Id == id), now),
+                _ => CodexBar.Select(null, external.FirstOrDefault(p => p.Id == id), now),
             })
             .OfType<QuotaProvider>();
         var extra = external
-            .Where(p => p.Id is not ("claude" or "codex" or "antigravity" or "grok"))
+            .Where(p => p.Id is not ("claude" or "codex" or "antigravity" or "grok" or "ollama" or "vibe"))
             .Select(p => CodexBar.Select(null, p, now))
             .OfType<QuotaProvider>();
         return core.Concat(_extraClaudeView).Concat(extra).Select(p => Rolled(p, now)).ToList();
@@ -514,13 +548,15 @@ public sealed partial class QuotaMonitor(ConfigStore config, ILogger<QuotaMonito
                 try
                 {
                     var ok = await RefreshAntigravity(ct);
-                    _nextAntigravity = Environment.TickCount64 + (ok ? 60_000 : 30_000);
+                    _nextAntigravity = Environment.TickCount64
+                        + NextAntigravityDelayMs(ok, _antigravityLastPresent, ref _antigravityAbsentMisses);
                 }
                 catch (OperationCanceledException) when (ct.IsCancellationRequested) { return; }
                 catch (Exception ex)
                 {
-                    log.LogWarning("antigravity quota: {Msg}", ex.Message); // never end the loop for Claude, Codex and Grok
-                    _nextAntigravity = Environment.TickCount64 + 30_000;
+                    log.LogWarning("antigravity quota: {Msg}", ex.Message); // never end the loop for Claude, Codex, Grok and Ollama
+                    _nextAntigravity = Environment.TickCount64
+                        + NextAntigravityDelayMs(false, _antigravityLastPresent, ref _antigravityAbsentMisses);
                 }
             }
 
@@ -530,10 +566,16 @@ public sealed partial class QuotaMonitor(ConfigStore config, ILogger<QuotaMonito
                 await ExtraClaudeTickAsync(config?.Get().Claude.ExtraCredentialDirs ?? [], DateTimeOffset.UtcNow.ToUnixTimeMilliseconds(), ct);
             }
             catch (OperationCanceledException) when (ct.IsCancellationRequested) { return; }
-            catch (Exception ex) { log.LogWarning("claude quota: {Msg}", ex.Message); } // never end the loop for Codex, Antigravity and Grok
+            catch (Exception ex) { log.LogWarning("claude quota: {Msg}", ex.Message); } // never end the loop for Codex, Antigravity, Grok and Ollama
             try { await GrokTickAsync(DateTimeOffset.UtcNow.ToUnixTimeMilliseconds(), ct); }
             catch (OperationCanceledException) when (ct.IsCancellationRequested) { return; }
             catch (Exception ex) { log.LogWarning("grok quota: {Msg}", ex.Message); }
+            try { await OllamaTickAsync(DateTimeOffset.UtcNow.ToUnixTimeMilliseconds(), ct); }
+            catch (OperationCanceledException) when (ct.IsCancellationRequested) { return; }
+            catch (Exception ex) { log.LogWarning("ollama quota: {Msg}", ex.Message); }
+            try { await VibeTickAsync(DateTimeOffset.UtcNow.ToUnixTimeMilliseconds(), ct); }
+            catch (OperationCanceledException) when (ct.IsCancellationRequested) { return; }
+            catch (Exception ex) { log.LogWarning("vibe quota: {Msg}", ex.Message); }
             // Zero when the CodexBar deadline has already passed (do not sleep another 30 s); otherwise min(30 s, remaining).
             var untilCodex = Math.Max(0L, _nextCodexBar - Environment.TickCount64);
             var wait = TimeSpan.FromMilliseconds(Math.Min(30_000L, untilCodex));
@@ -940,7 +982,7 @@ public sealed partial class QuotaMonitor(ConfigStore config, ILogger<QuotaMonito
         _claude is { Limits.Count: > 0 } prev ? prev with { Plan = plan, Error = error }
             : new QuotaProvider("claude", "Claude", plan, [], null, null, error);
 
-    private static List<QuotaLimit> ParseClaudeLimits(JsonElement root)
+    internal static List<QuotaLimit> ParseClaudeLimits(JsonElement root)
     {
         var list = new List<QuotaLimit>();
         if (root.TryGetProperty("limits", out var limits) && limits.ValueKind == JsonValueKind.Array)
@@ -968,14 +1010,58 @@ public sealed partial class QuotaMonitor(ConfigStore config, ILogger<QuotaMonito
                 if (root.TryGetProperty(key, out var o) && o.ValueKind == JsonValueKind.Object)
                     list.Add(new QuotaLimit(label, Num(o, "utilization") ?? 0, Iso(Str(o, "resets_at")), window, "normal"));
         }
+        if (list.Count == 0 && root.TryGetProperty("spend", out var spend) && spend.ValueKind == JsonValueKind.Object
+            && (!spend.TryGetProperty("enabled", out var spendEn) || spendEn.ValueKind != JsonValueKind.False))
+        {
+            var used = MoneyValue(spend, "used");
+            var limit = MoneyValue(spend, "limit");
+            var pct = Num(spend, "percent")
+                ?? (used is { Amount: var u } && limit is { Amount: var lim } && lim > 0 ? u / lim * 100 : (double?)null);
+            if (pct is { } p)
+            {
+                var clamped = Math.Clamp(p, 0, 100);
+                var sev = Str(spend, "severity") ?? (clamped >= 80 ? "warning" : "normal");
+                var desc = used is { } uv && limit is { } lv ? $"{FormatMoney(uv)} / {FormatMoney(lv)}" : null;
+                list.Add(new QuotaLimit("Monthly spend", clamped, null, null, sev, desc));
+            }
+        }
         return list;
     }
 
-    private static string? ClaudeExtra(JsonElement root)
+    private static (double Amount, string Currency)? MoneyValue(JsonElement parent, string key)
     {
-        if (root.TryGetProperty("extra_usage", out var x) && x.ValueKind == JsonValueKind.Object
-            && x.TryGetProperty("is_enabled", out var en) && en.ValueKind == JsonValueKind.True)
-            return $"Extra usage on · {Num(x, "utilization") ?? 0:0}%";
+        if (!parent.TryGetProperty(key, out var o) || o.ValueKind != JsonValueKind.Object) return null;
+        if (Long(o, "amount_minor") is not { } minor) return null;
+        var exp = (int)Math.Clamp(Long(o, "exponent") ?? 2, 0, 6);
+        var currency = Str(o, "currency") ?? "USD";
+        return (minor / Math.Pow(10, exp), currency);
+    }
+
+    private static string FormatMoney((double Amount, string Currency) money)
+    {
+        var sym = money.Currency.ToUpperInvariant() switch
+        {
+            "USD" => "$",
+            "EUR" => "€",
+            "GBP" => "£",
+            _ => money.Currency.ToUpperInvariant() + " ",
+        };
+        return string.Format(CultureInfo.InvariantCulture, "{0}{1:0.00}", sym, money.Amount);
+    }
+
+    internal static string? ClaudeExtra(JsonElement root)
+    {
+        if (root.TryGetProperty("extra_usage", out var x) && x.ValueKind == JsonValueKind.Object)
+        {
+            var reached = x.TryGetProperty("spend_limit_reached", out var r) && r.ValueKind == JsonValueKind.True;
+            var enabled = x.TryGetProperty("is_enabled", out var en) && en.ValueKind == JsonValueKind.True;
+            if (reached && enabled)
+                return $"Limit reached · Extra usage on · {Num(x, "utilization") ?? 0:0}%";
+            if (reached)
+                return "Limit reached";
+            if (enabled)
+                return $"Extra usage on · {Num(x, "utilization") ?? 0:0}%";
+        }
         return null;
     }
 

@@ -58,6 +58,43 @@ test('the finished toast can be turned off, and the needs-input toast still show
   expect(r.text).toContain('permission prompt');
 });
 
+for (const [name, display, hasStrengthBridge, expected] of [
+  ['the default', {}, true, [['0,70,110,70']]],
+  ['a single pulse at 35%', { finishVibrationPattern: 'single', finishVibrationStrength: 'soft' }, true, [['0,70', 35]]],
+  ['a long pulse on an older app', { finishVibrationPattern: 'long', finishVibrationStrength: 'strong' }, false, [['0,240']]],
+  ['vibration disabled', { vibrate: false, finishVibrationPattern: 'long', finishVibrationStrength: 'medium' }, true, []],
+]) {
+  test(`completion vibration uses ${name}`, async ({ page }) => {
+    await page.addInitScript((strength) => {
+      window.__vibrations = [];
+      window.Android = { buzz: (key, pattern) => window.__vibrations.push([pattern]) };
+      if (strength) window.Android.buzzAtStrength = (key, pattern, percent) => window.__vibrations.push([pattern, percent]);
+    }, hasStrengthBridge);
+    await load(page, display);
+    await run(page, 'busy', 'idle', 'idle');
+    const read = () => page.evaluate(() => window.__vibrations);
+    expect(await read()).toEqual(expected);
+    await run(page, 'waiting');
+    expect(await read()).toEqual(display.vibrate === false ? expected : [...expected, ['0,90,90,90,90,160']]);
+  });
+}
+
+test('Display saves and reloads completion vibration options', async ({ page }) => {
+  await page.goto('/settings/#s/device/display');
+  const pattern = page.getByLabel('Completion vibration pattern');
+  const strength = page.getByLabel('Completion vibration strength');
+  await page.waitForFunction(() => typeof document.getElementById('finishVibrationPattern')?.onchange === 'function');
+  await expect(pattern).toHaveValue('default');
+  await expect(strength).toHaveValue('default');
+  await pattern.selectOption('long');
+  await strength.selectOption('medium');
+  await page.locator('#save').click();
+  await expect(page.locator('#save')).toBeDisabled();
+  await page.reload();
+  await expect(pattern).toHaveValue('long');
+  await expect(strength).toHaveValue('medium');
+});
+
 // #1164: the finished toast stays as long as Settings › Display says (3 s by default, up to 30 s, or until tapped). The
 // needs-input toast keeps its own timing.
 const toastOn = (page) => page.evaluate(() => document.getElementById('toast').classList.contains('on'));
@@ -131,6 +168,63 @@ test('without finishSound a finished session stays silent', async ({ page }) => 
   await load(page, {});
   await run(page, 'busy', 'idle');
   expect(await tones(page)).toEqual([]);
+});
+
+const codexFrames = (page, ...frames) => page.evaluate(async (updates) => {
+  const { applyWork } = await import('/panel/main.js');
+  const toast = document.getElementById('toast');
+  toast.className = 'toast';
+  for (const sessions of updates) {
+    applyWork({ sessions: sessions.map(s => ({ id: 'codex:toast', name: 'Build', tool: 'codex', ...s })) });
+  }
+  return { notes: window.__tones.length, toast: toast.classList.contains('on'), text: toast.textContent };
+}, frames);
+
+test('Codex chimes for a completion even when the next turn already started', async ({ page }) => {
+  await load(page, { finishSound: true });
+  const busy = { status: 'busy', codexCompletedAt: 0 };
+  await codexFrames(page, [busy]);
+  const next = { status: 'busy', codexCompletedAt: Date.now() + 1000 };
+  const completed = await codexFrames(page, [next]);
+  expect(completed.notes).toBe(3);
+  expect(completed.text).toContain('Build finished');
+  expect((await codexFrames(page, [], [busy], [next])).notes).toBe(3);
+  expect((await codexFrames(page, [{ ...next, codexCompletedAt: next.codexCompletedAt + 1 }])).notes).toBe(6);
+});
+
+test('Codex stays silent on inactivity and cancellation, then chimes for a late completion', async ({ page }) => {
+  await load(page, { finishSound: true });
+  const busy = { status: 'busy', codexCompletedAt: 0 };
+  const idle = { ...busy, status: 'idle' };
+  const quiet = await codexFrames(page, [busy], [{ ...idle, outcome: 'aborted' }], [busy], [idle]);
+  expect(quiet.notes).toBe(0);
+  expect(quiet.toast).toBe(false);
+  expect((await codexFrames(page, [{ ...idle, outcome: 'completed', codexCompletedAt: Date.now() + 1000 }])).notes).toBe(3);
+});
+
+test('Codex ignores old completions and chimes for a new session that finishes between updates', async ({ page }) => {
+  await load(page, { finishSound: true });
+  const now = Date.now();
+  const old = { status: 'idle', codexCompletedAt: now - 60_000 };
+  expect((await codexFrames(page, [old], [{ ...old, id: 'codex:old' }])).notes).toBe(0);
+  expect((await codexFrames(page, [{ ...old, id: 'codex:new', codexCompletedAt: now + 1_000 }])).notes).toBe(3);
+});
+
+test('older Codex feeds still chime when a busy turn reports completion', async ({ page }) => {
+  await load(page, { finishSound: true });
+  const busy = { status: 'busy' };
+  const aborted = { status: 'idle', outcome: 'aborted' };
+  expect((await codexFrames(page, [busy], [aborted])).notes).toBe(0);
+  expect((await codexFrames(page, [busy], [{ ...aborted, outcome: 'completed' }])).notes).toBe(3);
+});
+
+test('upgrading the agent does not replay a Codex completion already delivered by the old agent', async ({ page }) => {
+  await load(page, { finishSound: true });
+  const busy = { status: 'busy' };
+  const done = { status: 'idle', outcome: 'completed', since: Date.now() + 1000 };
+  expect((await codexFrames(page, [busy], [done])).notes).toBe(3);
+  expect((await codexFrames(page, [{ ...done, codexCompletedAt: done.since }])).notes).toBe(3);
+  expect((await codexFrames(page, [{ ...busy, codexCompletedAt: done.since + 1000 }])).notes).toBe(6);
 });
 
 test('the night screen keeps the chime silent', async ({ page }) => {
@@ -373,4 +467,90 @@ test('a completed WorkBuddy turn follows the finished toast time too', async ({ 
   expect((await runWorkBuddy(page, 'busy', 'completed')).on).toBe(true);
   await page.clock.runFor(60_000);
   expect(await toastOn(page), 'EXPECTED: still up after a minute').toBe(true);
+});
+
+test('custom uploaded notification sound plays on the panel and falls back to the built-in tone when unavailable (#1339)', async ({ page }) => {
+  await load(page, { finishSound: true, finishSoundVolume: 80, finishTone: 'rising', notifySound: true, notifyTone: 'bell' });
+  await page.evaluate(async () => {
+    window.__decoded = [];
+    window.__playedBuf = 0;
+    window.AudioContext.prototype.decodeAudioData = function (ab) {
+      window.__decoded.push(ab.byteLength);
+      return Promise.resolve({ duration: 0.42 });
+    };
+    window.AudioContext.prototype.createBufferSource = function () {
+      return { buffer: null, connect() {}, start() { window.__playedBuf += 1; } };
+    };
+    const real = window.fetch;
+    window.fetch = (url, opts) => {
+      const target = String(url);
+      if (target.includes('/api/sound/finish')) {
+        return Promise.resolve(new Response(new Uint8Array([82, 73, 70, 70, 36, 0, 0, 0, 87, 65, 86, 69, 102, 109, 116, 32]), { status: 200, headers: { 'Content-Type': 'audio/wav' } }));
+      }
+      if (target.includes('/api/sound/notify')) {
+        return Promise.resolve(new Response('', { status: 404 }));
+      }
+      return real(url, opts);
+    };
+    const { cfg } = await import('/panel/main.js');
+    cfg.soundRevs = { finish: '123', approval: null, notify: '456' };
+  });
+
+  await run(page, 'busy', 'idle');
+  await expect.poll(() => page.evaluate(() => window.__playedBuf)).toBe(1);
+  expect(await page.evaluate(() => window.__decoded)).toEqual([16]);
+
+  // If the custom sound cannot be fetched for another kind, it falls back to the built-in tone
+  await page.evaluate(async () => {
+    window.__tones = [];
+    const { playConfiguredSound } = await import('/panel/main.js');
+    playConfiguredSound('notify', 70);
+  });
+  await expect.poll(async () => (await tones(page)).map((x) => x.freq)).toEqual([1047]);
+});
+
+test('Settings allows uploading, previewing, and clearing a custom notification sound (#1339)', async ({ page }) => {
+  await page.goto('/panel/style.css');
+  await page.evaluate(() => {
+    localStorage.clear();
+    localStorage.setItem('pb-demo-config', JSON.stringify({
+      night: { enabled: false }, rules: [], shortcuts: [], pages: [{ id: 'p', title: 'P', widgets: [] }],
+      display: { finishSound: true, approvalSound: false, notifySound: false, finishTone: 'rising' },
+    }));
+  });
+  await page.goto('/settings/#general');
+  await page.evaluate(() => {
+    window.__soundDeleted = false;
+    window.__soundUploaded = null;
+    const real = window.fetch;
+    window.fetch = (url, opts) => {
+      const target = String(url);
+      if (target.includes('/api/settings/sound')) {
+        if (opts?.method === 'DELETE') {
+          window.__soundDeleted = true;
+          return Promise.resolve(new Response(JSON.stringify({ version: '3' }), { status: 200, headers: { 'Content-Type': 'application/json' } }));
+        }
+        window.__soundUploaded = opts?.headers?.['Content-Type'] || '';
+        return Promise.resolve(new Response(JSON.stringify({ version: '2', rev: '999' }), { status: 200, headers: { 'Content-Type': 'application/json' } }));
+      }
+      return real(url, opts);
+    };
+  });
+
+  await expect(page.locator('#finishToneUpload')).toBeEnabled();
+  await expect(page.locator('#finishToneClear')).toBeHidden();
+
+  await page.locator('#finishToneFile').setInputFiles({
+    name: 'chime.wav',
+    mimeType: 'audio/wav',
+    buffer: Buffer.from('RIFF\x24\0\0\0WAVEfmt '),
+  });
+  await expect.poll(() => page.evaluate(() => window.__soundUploaded)).toBe('audio/wav');
+  await expect(page.locator('#finishToneClear')).toBeVisible();
+  await expect(page.locator('#finishToneCustom')).toBeVisible();
+
+  await page.locator('#finishToneClear').click();
+  await expect.poll(() => page.evaluate(() => window.__soundDeleted)).toBe(true);
+  await expect(page.locator('#finishToneClear')).toBeHidden();
+  await expect(page.locator('#finishToneCustom')).toBeHidden();
 });

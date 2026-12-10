@@ -65,6 +65,7 @@ h2 { font-size: 20px; margin: 0 0 4px; }
 /* a widget's options in groups: an option with a "section" starts a new one under a small heading */
 .opt-section { margin: 18px 0 10px; padding-top: 12px; border-top: 1px solid var(--line, #e5e7eb); font-size: 11px; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); font-weight: 700; }
 .field .hint { font-size: 12px; color: var(--muted); }
+.field .hint.macro-help { white-space: pre-line; font-family: ui-monospace, Consolas, monospace; line-height: 1.5; padding: 8px 10px; background: rgba(255, 255, 255, .04); border-radius: 8px; }
 #adbFound { overflow-wrap: anywhere; }
 input[type=text], input[type=number], input[type=time], select, textarea {
   background: var(--panel-2); border: 1px solid var(--line); border-radius: 8px; padding: 7px 10px; outline: none; min-width: 0;
@@ -79,7 +80,7 @@ input:focus, select:focus, textarea:focus { border-color: var(--accent); }
 .tone-row .btn:disabled { opacity: .55; }
 .ha-row { padding: 8px 0; border-bottom: 1px solid var(--line, rgba(255,255,255,.08)); }
 .ha-row input[type=text] { min-width: 0; }
-.klipper-printer input[type=password] { background: var(--panel-2); border: 1px solid var(--line); border-radius: 8px; padding: 7px 10px; outline: none; }
+.klipper-printer input[type=password], .octoprint-printer input[type=password] { background: var(--panel-2); border: 1px solid var(--line); border-radius: 8px; padding: 7px 10px; outline: none; }
 #mqttSubs input[aria-invalid="true"] { border-color: var(--danger); }
 
 /* switch */
@@ -138,6 +139,18 @@ input:focus, select:focus, textarea:focus { border-color: var(--accent); }
 .pal-cat { font-size: 11px; letter-spacing: .1em; text-transform: uppercase; color: var(--muted); font-weight: 700; margin: 10px 0 2px 8px; }
 .pal-cat:first-child { margin-top: 0; }
 input[type=search] { background: var(--panel-2); border: 1px solid var(--line); border-radius: 8px; padding: 6px 10px; outline: none; }
+/* the installed fonts under Font › Custom font: one row per family, drawn in the family itself */
+.local-fonts { display: flex; flex-direction: column; gap: 6px; margin-top: 8px; }
+.local-fonts[hidden] { display: none; }
+.local-font-list { max-height: 260px; overflow-y: auto; border: 1px solid var(--line); border-radius: 8px; background: var(--panel-2); }
+.local-font-row { display: flex; width: 100%; align-items: baseline; justify-content: space-between; gap: 10px; padding: 6px 10px; border: 0; border-bottom: 1px solid var(--line); background: none; text-align: start; cursor: pointer; content-visibility: auto; contain-intrinsic-size: auto 36px; }
+.local-font-row:last-child { border-bottom: 0; }
+.local-font-row:hover:not(:disabled), .local-font-row:focus-visible { background: var(--panel); }
+.local-font-row:disabled { cursor: default; }
+.local-font-row:disabled .local-font-name { opacity: .45; }
+.local-font-name { font-size: 17px; line-height: 1.35; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.local-font-note { flex: none; font-size: 11.5px; color: var(--muted); white-space: nowrap; }
+.local-font-list > .hint { margin: 8px 10px; }
 .pal { display: flex; gap: 10px; align-items: center; text-align: start; padding: 6px 8px; border-radius: 9px; border: 1px solid transparent; background: none; cursor: pointer; }
 .pal:hover { background: var(--panel-2); border-color: var(--line); }
 .pal-ico { font-size: 20px; width: 28px; text-align: center; }
@@ -151,6 +164,13 @@ input[type=search] { background: var(--panel-2); border: 1px solid var(--line); 
 textarea { width: 100%; resize: vertical; }
 [hidden] { display: none !important; }
 .modal { position: fixed; inset: 0; z-index: 40; background: rgba(0,0,0,.45); display: flex; align-items: center; justify-content: center; padding: 24px; }
+.pic-crop { position: relative; overflow: hidden; background: #000; }
+.pic-crop img { position: absolute; left: 0; top: 0; max-width: none; width: 100%; height: 100%; object-fit: cover; pointer-events: none; }
+button.pic-crop { padding: 0; height: 54px; border-radius: 6px; border: 1px solid var(--line); cursor: pointer; flex: none; }
+button.pic-crop:hover { border-color: var(--accent); }
+#picCrop { margin: 12px auto; border-radius: 10px; cursor: grab; touch-action: none; user-select: none; }
+#picCrop:active { cursor: grabbing; }
+#picCrop:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .pair-qrs { display: flex; flex-wrap: wrap; gap: 18px; margin: 12px 0; }
 .pair-qr { flex: 1 1 260px; display: flex; flex-direction: column; align-items: center; gap: 8px; text-align: center; }
 .pair-qr img { width: min(260px, 100%); aspect-ratio: 1; background: #fff; border-radius: 12px; padding: 6px; }
@@ -366,6 +386,16 @@ dd { margin: 0; word-break: break-all; }
 .dirty { display: none; align-items: center; gap: 7px; font-size: 12px; color: var(--muted); white-space: nowrap; }
 .is-dirty .dirty { display: inline-flex; animation: pb-in .18s var(--ease) backwards; }
 @media (max-width: 1000px) { .dirty span { display: none; } }
+.split { position: relative; display: inline-flex; }
+.split #openPhonePick { padding-inline: 8px; margin-inline-start: -1px; border-start-start-radius: 0; border-end-start-radius: 0; }
+.split:has(#openPhonePick:not([hidden])) #openPhone { border-start-end-radius: 0; border-end-end-radius: 0; }
+.split #openPhonePick[hidden] { display: none; }
+.split-menu { position: absolute; top: calc(100% + 6px); inset-inline-end: 0; z-index: 20; min-width: 220px; padding: 10px 12px;
+  display: flex; flex-direction: column; gap: 8px; background: var(--panel); border: 1px solid var(--line); border-radius: 10px;
+  box-shadow: 0 8px 24px rgba(0,0,0,.25); }
+.split-menu[hidden] { display: none; }
+.split-menu .check { margin: 0; }
+.split-menu .hint { margin: 0; font-size: 12px; }
 /* a waiting update sits in the header, seen from every section: the Updates card is far down General */
 .upd-top { display: inline-flex; align-items: center; color: var(--accent); background: color-mix(in srgb, var(--accent) 12%, var(--panel)); border-color: color-mix(in srgb, var(--accent) 60%, var(--line)); font-weight: 600; }
 .upd-top[hidden] { display: none; }
@@ -563,7 +593,11 @@ body.solo #general > h2, body.solo #general > .lead { display: none; }
   <select id="langSel" data-i18n-title="lang.label" title="Language" aria-label="Language" style="padding:5px 8px;border-radius:8px;border:1px solid var(--line);background:var(--panel-2);color:var(--text);font-size:12.5px;max-width:160px"></select>
   <span class="dirty" role="status" data-i18n-title="s.unsavedChanges" title="Unsaved changes"><i class="dirty-dot"></i><span data-i18n="s.unsavedChanges">Unsaved changes</span></span>
   <button class="btn primary" id="restartBtn" hidden title="Wi-Fi settings change after a restart" data-i18n="s.restartApply" data-i18n-title="s.restartApplyTitle">Restart to apply</button>
-  <button class="btn" id="openPhone" data-i18n="s.openOnPhone">Open on phone</button>
+  <span class="split" id="openPhoneSplit">
+    <button class="btn" id="openPhone" data-i18n="s.openOnPhone">Open on phone</button>
+    <button class="btn" id="openPhonePick" hidden aria-haspopup="true" aria-expanded="false" aria-controls="openPhoneMenu" data-i18n-title="s.openOnPhone.pick" data-i18n-aria="s.openOnPhone.pick" title="Choose phones" aria-label="Choose phones"></button>
+    <div class="split-menu" id="openPhoneMenu" role="group" data-i18n-aria="s.openOnPhone.pick" aria-label="Choose phones" hidden></div>
+  </span>
   <button class="btn" id="revert" disabled data-i18n="s.revert">Revert</button>
   <button class="btn primary" id="save" disabled data-i18n="s.save">Save</button>
 </header>
@@ -650,6 +684,7 @@ body.solo #general > h2, body.solo #general > .lead { display: none; }
     <section id="general">
       <h2 data-i18n="s.nav.general">General</h2>
       <div class="card" data-area="system" id="appearanceSettings"></div>
+      <input type="file" id="customFontFile" accept=".ttf,.otf,.woff2,font/ttf,font/otf,font/woff2" style="display:none">
       <div class="card" data-area="system" id="controlSettings"></div>
       <p class="lead" data-i18n="s.general.lead">Weather, night mode, display behaviour and the phone connection.</p>
 
@@ -748,6 +783,12 @@ body.solo #general > h2, body.solo #general > .lead { display: none; }
           <input type="text" data-bind="cameras.ffmpeg" placeholder="C:\ffmpeg\bin\ffmpeg.exe" spellcheck="false" autocomplete="off"></div>
         <div id="cameraList"></div>
         <button class="btn sm" id="cameraAdd" data-i18n="s.camera.add">＋ Add a camera</button>
+        <div id="cameraScreen" hidden style="margin-top:16px">
+          <div class="row" style="margin-bottom:4px"><label class="switch"><input type="checkbox" data-bind="cameras.desktop" aria-labelledby="cameraDesktopLabel"><span></span></label> <span id="cameraDesktopLabel" data-i18n="s.camera.desktop">Show this computer’s screen in Camera widgets</span></div>
+          <p class="hint" style="margin:0 0 8px" data-i18n="s.camera.desktopHint">Everything on the screen reaches the phone while a Camera widget shows it: messages, passwords, notifications. The panel marks it with a pulsing “Screen” sign. Sound stays on this computer.</p>
+          <label class="check" style="margin-bottom:8px"><input type="checkbox" data-bind="cameras.desktopOverWifi"> <span data-i18n="s.camera.desktopWifi">Also to a phone over Wi-Fi (otherwise over USB only)</span></label>
+          <button class="btn sm" id="cameraAddScreen" data-i18n="s.camera.addScreen">＋ Add this computer’s screen</button>
+        </div>
       </div>
 
       <div class="card" data-area="connections">
@@ -854,6 +895,18 @@ body.solo #general > h2, body.solo #general > .lead { display: none; }
         <p id="slackScopes" hidden role="status" style="margin:8px 0 0;font-size:13px;color:var(--warn)"></p>
       </div>
 
+      <div class="card" data-status="trello.enabled" data-area="connections">
+        <h3 data-i18n="s.trello.title">Trello</h3>
+        <div class="row" style="margin-bottom:8px"><label class="switch"><input type="checkbox" data-bind="trello.enabled" aria-labelledby="trelloEnabledLabel"><span></span></label> <span id="trelloEnabledLabel" data-i18n="s.trello.enable">Connect Trello (for the Task board widget and the "a Trello card is due" rule)</span></div>
+        <p class="hint" style="margin:0 0 12px" data-i18n="s.trello.hint">Read-only: the agent reads the open cards assigned to you every 5 minutes, only while a Task board widget or an enabled rule uses them, and never changes anything in Trello. Paste the API key of a Power-Up of your own and a read-only token. They are write-only: this page never shows them again, and they go only to api.trello.com, never to the phone or the log. Step by step: docs/TRELLO.md.</p>
+        <div class="grid2">
+          <div class="field"><label for="trelloKey" data-i18n="s.trello.key">API key</label><input id="trelloKey" type="password" autocomplete="new-password" spellcheck="false">
+            <button class="btn sm" id="trelloKeyRemove" data-i18n="s.trello.removeKey" hidden>Remove the saved key</button></div>
+          <div class="field"><label for="trelloToken" data-i18n="s.trello.token">Token</label><input id="trelloToken" type="password" autocomplete="new-password" spellcheck="false">
+            <button class="btn sm" id="trelloTokenRemove" data-i18n="s.trello.removeToken" hidden>Remove the saved token</button></div>
+        </div>
+      </div>
+
       <div class="card" data-status="klipper.enabled" data-area="connections" id="klipperCard">
         <h3 data-i18n="s.klipper.title">Klipper printers</h3>
         <div class="row" style="margin-bottom:8px"><label class="switch"><input type="checkbox" data-bind="klipper.enabled" aria-labelledby="klipperEnabledLabel"><span></span></label> <span id="klipperEnabledLabel" data-i18n="s.klipper.enable">Read Klipper printers (for the Klipper printer widget)</span></div>
@@ -868,6 +921,35 @@ body.solo #general > h2, body.solo #general > .lead { display: none; }
         <p class="hint" style="margin:0 0 12px" data-i18n="s.bambu.hint">The agent reads each printer's reports over your local network. It never starts, stops or changes a print, and nothing goes to Bambu's cloud. Enter the IP address, the serial number and the LAN access code from the printer's screen, then press Test to pin the printer's certificate. The access code never reaches the phone. See docs/BAMBU.md.</p>
         <div id="bambuPrinters"></div>
         <button class="btn sm" id="bambuAdd" data-i18n="s.bambu.add">＋ Add a printer</button>
+      </div>
+
+      <div class="card" data-status="octoPrint.enabled" data-area="connections" id="octoprintCard">
+        <h3 data-i18n="s.octoprint.title">OctoPrint printers</h3>
+        <div class="row" style="margin-bottom:8px"><label class="switch"><input type="checkbox" data-bind="octoPrint.enabled" aria-labelledby="octoprintEnabledLabel"><span></span></label> <span id="octoprintEnabledLabel" data-i18n="s.octoprint.enable">Read OctoPrint printers (for the OctoPrint printer widget)</span></div>
+        <p class="hint" style="margin:0 0 12px" data-i18n="s.octoprint.hint">For printers run by OctoPrint, such as OctoPi on a Raspberry Pi. The agent only reads the job and the temperatures over your local network, only while a widget shows it; it never sends a command, so it cannot start, stop or change a print. Enter the IP address (port 80 on OctoPi, 5000 for a hand install) and an API key from OctoPrint › Settings › Application Keys, then press Test. The key never reaches the phone. See docs/OCTOPRINT.md.</p>
+        <div id="octoprintPrinters"></div>
+        <button class="btn sm" id="octoprintAdd" data-i18n="s.klipper.add">＋ Add a printer</button>
+      </div>
+
+      <div class="card" data-status="websites.enabled" data-area="connections" id="websitesCard">
+        <h3 data-i18n="s.websites.title">Website status</h3>
+        <div class="row" style="margin-bottom:8px"><label class="switch"><input type="checkbox" data-bind="websites.enabled" aria-labelledby="websitesEnabledLabel"><span></span></label> <span id="websitesEnabledLabel" data-i18n="s.websites.enable">Check websites (for the Website status widget and the "a website is down" rule)</span></div>
+        <p class="hint" style="margin:0 0 12px" data-i18n="s.websites.hint">Checked from this computer with a plain GET, only while a Website status widget or an enabled rule uses the site: no cookies, at most 3 redirects, the certificate always checked. Up means a 2xx or 3xx answer (or the status you expect) and the word you enter, if any. For a self-signed site press Test, then Pin this certificate. The addresses never reach the phone. See docs/WEBSITES.md.</p>
+        <div class="field" style="max-width:220px"><label for="websitesEvery" data-i18n="s.websites.every">Check every (seconds, at least 30)</label><input id="websitesEvery" type="number" min="30" max="3600" data-bind="websites.everySec" data-type="int"></div>
+        <div id="websitesSites"></div>
+        <button class="btn sm" id="websitesAdd" data-i18n="s.websites.add">＋ Add a site</button>
+      </div>
+
+      <div class="card" data-status="computerTime.enabled" data-area="data" id="computerTimeCard">
+        <h3 data-i18n="s.computerTime.title">Computer time</h3>
+        <div class="row" style="margin-bottom:8px"><label class="switch"><input type="checkbox" data-bind="computerTime.enabled" aria-labelledby="computerTimeEnabledLabel"><span></span></label> <span id="computerTimeEnabledLabel" data-i18n="s.computerTime.enable">Record how long each app is in front (for the Computer time widget)</span></div>
+        <p class="hint" style="margin:0 0 12px" data-i18n="s.computerTime.hint">Only app names and the time per day are kept, on this computer, for 30 days: no window titles, addresses or documents. Time counts while the computer is in use, not while it is idle, locked or asleep. The phone gets only the totals and the top apps its widget shows. Turning this off stops the recording; Clear deletes what was recorded.</p>
+        <div class="field" style="max-width:420px"><label for="computerTimeIdle" data-i18n="s.computerTime.idle">Stop counting after (minutes without the keyboard or the mouse)</label><input id="computerTimeIdle" type="number" min="1" max="60" data-bind="computerTime.idleMin" data-type="int"></div>
+        <div class="field"><label for="computerTimeIgnore" data-i18n="s.computerTime.ignore">Apps to ignore, one per line</label>
+          <textarea id="computerTimeIgnore" data-bind="computerTime.ignore" data-type="lines" rows="3" spellcheck="false" placeholder="chrome&#10;Visual Studio Code"></textarea></div>
+        <p class="hint" style="margin:0 0 8px" data-i18n="s.computerTime.ignoreHint">An ignored app is not recorded at all, and what was recorded of it is deleted when you save. Click a recorded app to ignore it:</p>
+        <div class="row" id="computerTimeApps" style="flex-wrap:wrap;gap:6px;margin-bottom:12px"></div>
+        <button class="btn sm" id="computerTimeClear" data-i18n="s.computerTime.clear">Clear recorded times</button>
       </div>
 
       <div class="card" data-status="obs.enabled" data-area="connections">
@@ -915,14 +997,19 @@ body.solo #general > h2, body.solo #general > .lead { display: none; }
           <div class="field" style="margin:0"><label data-i18n="lang.label">Language</label>
             <select data-bind="display.language" id="displayLangSel"></select></div>
           <div class="field" style="margin:0"><label data-i18n="s.display.theme">Theme</label>
-            <select data-bind="display.theme"><option value="default" data-i18n="s.display.theme.default">Default</option><option value="amoled" data-i18n="s.display.theme.amoled">AMOLED black</option><option value="midnight" data-i18n="s.display.theme.midnight">Midnight blue</option><option value="warm" data-i18n="s.display.theme.warm">Warm</option><option value="graphite" data-i18n="s.display.theme.graphite">Graphite</option><option value="white" data-i18n="s.display.theme.white">White</option></select></div>
+            <select data-bind="display.theme"><option value="default" data-i18n="s.display.theme.default">Default</option><option value="amoled" data-i18n="s.display.theme.amoled">AMOLED black</option><option value="midnight" data-i18n="s.display.theme.midnight">Midnight blue</option><option value="warm" data-i18n="s.display.theme.warm">Warm</option><option value="graphite" data-i18n="s.display.theme.graphite">Graphite</option><option value="white" data-i18n="s.display.theme.white">White</option><option value="instrument" data-i18n="s.display.theme.instrument">Instrument</option><option value="terminal" data-i18n="s.display.theme.terminal">Terminal</option><option value="neumorphism" data-i18n="s.display.theme.neumorphism">Neumorphism</option><option value="depth" data-i18n="s.display.theme.depth">Depth</option></select></div>
           <div class="field" style="margin:0"><label data-i18n="s.display.accent">Accent colour</label><input type="color" data-bind="display.accent" style="width:56px;height:36px;padding:2px"></div>
           <label class="check" style="margin-bottom:8px"><input type="checkbox" data-bind="display.artTint"> <span data-i18n="s.display.artTint">Tint the background with the album art</span></label>
         </div>
         <label class="check" style="margin-bottom:12px"><input type="checkbox" data-bind="display.eInk"> <span data-i18n="s.display.eInk">E-ink screen</span></label>
+        <label class="check" style="margin-bottom:12px"><input type="checkbox" data-bind="display.noShadows"> <span data-i18n="s.display.noShadows">Disable shadows</span></label>
+        <div class="field" style="max-width:420px">
+          <label for="widgetFill"><span data-i18n="s.display.widgetFill">Widget background fill</span> <output id="widgetFillValue" for="widgetFill">100%</output></label>
+          <input id="widgetFill" type="range" min="0" max="100" value="100" data-bind="display.widgetFill" data-type="int">
+        </div>
         <div class="field" style="max-width:640px"><label data-i18n="s.display.wallpaper">Wallpaper</label>
           <div class="row" style="align-items:center;gap:8px;flex-wrap:wrap">
-            <img id="wallpaperPreview" alt="" style="width:96px;height:54px;object-fit:cover;border-radius:6px;border:1px solid var(--line);display:none">
+            <button class="pic-crop" type="button" id="wallpaperCrop" data-i18n-title="s.js.photoBgCrop" title="Choose the crop" hidden><img id="wallpaperPreview" alt=""></button>
             <input type="file" id="wallpaperFile" accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp" style="display:none">
             <button class="btn sm" type="button" id="wallpaperUpload" data-i18n="s.display.wallpaperUpload">Choose a picture…</button>
             <button class="btn sm" type="button" id="wallpaperRemove" data-i18n="s.k.remove" style="display:none">Remove</button>
@@ -955,18 +1042,48 @@ body.solo #general > h2, body.solo #general > .lead { display: none; }
           <select data-bind="display.hour12" data-type="hour12"><option value="false" data-i18n="s.display.h24">24-hour (14:05)</option><option value="true" data-i18n="s.display.h12">12-hour (2:05 PM)</option><option value="auto" data-i18n="s.display.orientation.auto">Follow the phone</option></select></div>
         <label class="check"><input type="checkbox" data-bind="display.showSeconds"> <span data-i18n="s.display.showSeconds">Show seconds on the clock</span></label>
         <label class="check"><input type="checkbox" data-bind="display.vibrate"> <span data-i18n="s.display.vibrate">Vibrate when a session finishes or needs input</span></label>
+        <div class="field" style="max-width:420px">
+          <label for="finishVibrationPattern" data-i18n="s.display.finishVibrationPattern">Completion vibration pattern</label>
+          <select id="finishVibrationPattern" data-bind="display.finishVibrationPattern">
+            <option value="default" data-i18n="s.display.theme.default">Default</option>
+            <option value="single" data-i18n="s.display.finishVibrationSingle">Single pulse</option>
+            <option value="long" data-i18n="s.display.finishVibrationLong">Long pulse</option>
+          </select>
+        </div>
+        <div class="field" style="max-width:420px">
+          <label for="finishVibrationStrength" data-i18n="s.display.finishVibrationStrength">Completion vibration strength</label>
+          <select id="finishVibrationStrength" data-bind="display.finishVibrationStrength" aria-describedby="finishVibrationHint">
+            <option value="default" data-i18n="s.display.theme.default">Default</option>
+            <option value="soft">35%</option>
+            <option value="medium">65%</option>
+            <option value="strong">100%</option>
+          </select>
+          <span class="hint" id="finishVibrationHint" data-i18n="s.display.finishVibrationHint">Adjustable strength requires a compatible Android phone.</span>
+        </div>
         <label class="check"><input type="checkbox" data-bind="display.finishToast"> <span data-i18n="s.display.finishToast">Show a message when a session finishes</span></label>
         <div class="field" style="max-width:420px"><label data-i18n="s.display.finishToastSec">How long the finished message stays (seconds)</label>
           <select data-bind="display.finishToastSec" data-type="int"><option value="3">3</option><option value="5">5</option><option value="10">10</option><option value="20">20</option><option value="30">30</option><option value="0" data-i18n="s.display.finishToastSec.tap">Until tapped</option></select></div>
         <div class="row tone-row"><label class="check"><input type="checkbox" data-bind="display.finishSound"> <span id="finishSoundLbl" data-i18n="s.display.finishSound">Sound when a session finishes</span></label>
           <select id="finishTone" data-bind="display.finishTone" aria-label="Tone" data-i18n-aria="s.display.tone" aria-describedby="finishSoundLbl"><option value="beeps" data-i18n="s.display.tone.beeps">Two beeps</option><option value="rising" data-i18n="s.display.tone.rising">Rising</option><option value="falling" data-i18n="s.display.tone.falling">Falling</option><option value="dingdong" data-i18n="s.display.tone.dingdong">Ding-dong</option><option value="bell" data-i18n="s.display.tone.bell">Soft bell</option></select>
-          <button type="button" class="btn sm" id="finishTonePlay" aria-describedby="finishSoundLbl" onclick="playTone('finish')" data-i18n="s.display.tone.play">Play</button></div>
+          <button type="button" class="btn sm" id="finishTonePlay" aria-describedby="finishSoundLbl" onclick="playTone('finish')" data-i18n="s.display.tone.play">Play</button>
+          <span class="hint" id="finishToneCustom" hidden data-i18n="s.display.tone.custom">Custom</span>
+          <button type="button" class="btn sm" id="finishToneUpload" aria-describedby="finishSoundLbl" onclick="$('finishToneFile').click()" data-i18n="s.display.tone.upload">Upload</button>
+          <button type="button" class="btn sm" id="finishToneClear" hidden aria-describedby="finishSoundLbl" onclick="clearTone('finish')" data-i18n="s.display.tone.clear">Clear</button>
+          <input type="file" id="finishToneFile" hidden accept=".mp3,.wav,.ogg,audio/mpeg,audio/wav,audio/ogg" onchange="uploadTone('finish', this)"></div>
         <div class="row tone-row"><label class="check"><input type="checkbox" data-bind="display.approvalSound"> <span id="approvalSoundLbl" data-i18n="s.display.approvalSound">Sound when a permission prompt appears</span></label>
           <select id="approvalTone" data-bind="display.approvalTone" aria-label="Tone" data-i18n-aria="s.display.tone" aria-describedby="approvalSoundLbl"><option value="beeps" data-i18n="s.display.tone.beeps">Two beeps</option><option value="rising" data-i18n="s.display.tone.rising">Rising</option><option value="falling" data-i18n="s.display.tone.falling">Falling</option><option value="dingdong" data-i18n="s.display.tone.dingdong">Ding-dong</option><option value="bell" data-i18n="s.display.tone.bell">Soft bell</option></select>
-          <button type="button" class="btn sm" id="approvalTonePlay" aria-describedby="approvalSoundLbl" onclick="playTone('approval')" data-i18n="s.display.tone.play">Play</button></div>
+          <button type="button" class="btn sm" id="approvalTonePlay" aria-describedby="approvalSoundLbl" onclick="playTone('approval')" data-i18n="s.display.tone.play">Play</button>
+          <span class="hint" id="approvalToneCustom" hidden data-i18n="s.display.tone.custom">Custom</span>
+          <button type="button" class="btn sm" id="approvalToneUpload" aria-describedby="approvalSoundLbl" onclick="$('approvalToneFile').click()" data-i18n="s.display.tone.upload">Upload</button>
+          <button type="button" class="btn sm" id="approvalToneClear" hidden aria-describedby="approvalSoundLbl" onclick="clearTone('approval')" data-i18n="s.display.tone.clear">Clear</button>
+          <input type="file" id="approvalToneFile" hidden accept=".mp3,.wav,.ogg,audio/mpeg,audio/wav,audio/ogg" onchange="uploadTone('approval', this)"></div>
         <div class="row tone-row"><label class="check"><input type="checkbox" data-bind="display.notifySound"> <span id="notifySoundLbl" data-i18n="s.display.notifySound">Sound when a notification arrives</span></label>
           <select id="notifyTone" data-bind="display.notifyTone" aria-label="Tone" data-i18n-aria="s.display.tone" aria-describedby="notifySoundLbl"><option value="beeps" data-i18n="s.display.tone.beeps">Two beeps</option><option value="rising" data-i18n="s.display.tone.rising">Rising</option><option value="falling" data-i18n="s.display.tone.falling">Falling</option><option value="dingdong" data-i18n="s.display.tone.dingdong">Ding-dong</option><option value="bell" data-i18n="s.display.tone.bell">Soft bell</option></select>
-          <button type="button" class="btn sm" id="notifyTonePlay" aria-describedby="notifySoundLbl" onclick="playTone('notify')" data-i18n="s.display.tone.play">Play</button></div>
+          <button type="button" class="btn sm" id="notifyTonePlay" aria-describedby="notifySoundLbl" onclick="playTone('notify')" data-i18n="s.display.tone.play">Play</button>
+          <span class="hint" id="notifyToneCustom" hidden data-i18n="s.display.tone.custom">Custom</span>
+          <button type="button" class="btn sm" id="notifyToneUpload" aria-describedby="notifySoundLbl" onclick="$('notifyToneFile').click()" data-i18n="s.display.tone.upload">Upload</button>
+          <button type="button" class="btn sm" id="notifyToneClear" hidden aria-describedby="notifySoundLbl" onclick="clearTone('notify')" data-i18n="s.display.tone.clear">Clear</button>
+          <input type="file" id="notifyToneFile" hidden accept=".mp3,.wav,.ogg,audio/mpeg,audio/wav,audio/ogg" onchange="uploadTone('notify', this)"></div>
         <div class="field" style="max-width:420px"><label data-i18n="s.display.finishSoundVolume">Sound volume (% of the phone's media volume)</label><input type="number" min="10" max="100" data-bind="display.finishSoundVolume" data-type="int"></div>
         <label class="check"><input type="checkbox" data-bind="display.volumeKeys"> <span data-i18n="s.display.volumeKeys">The phone's volume keys switch pages</span></label>
         <label class="check"><input type="checkbox" data-bind="display.autoBrightness"> <span data-i18n="s.display.autoBrightness">Brightness follows the room (light sensor)</span></label>
@@ -991,8 +1108,17 @@ body.solo #general > h2, body.solo #general > .lead { display: none; }
         <h3 data-i18n="s.oled.title">OLED burn-in protection</h3>
         <p class="hint" style="margin:0 0 12px" data-i18n="s.oled.lead">For OLED screens that show the same page for hours. The AMOLED black theme and the night screen help too.</p>
         <label class="check"><input type="checkbox" data-bind="display.pixelShift"> <span data-i18n="s.oled.pixelShift">Move the panel by a few pixels every 2 minutes, and the night clock around the screen</span></label>
+        <div class="field" style="max-width:200px">
+          <label for="pixelShiftDistance" data-i18n="s.oled.pixelShiftDistance">Pixel shift distance</label>
+          <select id="pixelShiftDistance" data-bind="display.pixelShiftDistance" data-type="int">
+            <option value="2">2 px</option>
+            <option value="4">4 px</option>
+            <option value="8">8 px</option>
+          </select>
+        </div>
         <div class="field" style="max-width:420px;margin-top:8px"><label data-i18n="s.oled.idleDim">Dim the panel after (minutes without a touch, 0 = never)</label><input type="number" min="0" max="1440" data-bind="display.idleDimMin" data-type="int">
           <span class="hint" data-i18n="s.oled.idleDimHint">A touch brightens it again without pressing anything; so do a page switch, a notification and a permission prompt.</span></div>
+        <span class="hint" style="display:block;margin-top:6px" data-i18n="s.oled.perDeviceHint">Set pixel shift on or off and change the idle dim time for each device in Settings › Phones.</span>
       </div>
 
       <div class="card" data-area="device">
@@ -1084,6 +1210,13 @@ body.solo #general > h2, body.solo #general > .lead { display: none; }
         <label class="check"><input type="checkbox" data-bind="antigravity.shareSessionTitles"> <span data-i18n="s.antigravity.shareSessionTitles">Show Antigravity chat titles on the phone (Antigravity draws them from the conversation)</span></label>
       </div>
 
+      <div class="card" data-status="vibe.sessions" data-area="ai">
+        <h3 data-i18n="s.vibe.title">Vibe sessions</h3>
+        <p class="hint" style="margin:0 0 12px" data-i18n="s.vibe.hint">Show recent Mistral Vibe sessions on the AI sessions widget (off by default). Vibe keeps its sessions under ~/.vibe/logs/session (or $VIBE_HOME/logs/session). Only session metadata and token counters are kept; prompts, replies and tool arguments are never shown, stored or sent.</p>
+        <div class="row" style="margin-bottom:8px"><label class="switch"><input type="checkbox" data-bind="vibe.sessions" aria-labelledby="vibeSessionsLabel"><span></span></label> <span id="vibeSessionsLabel" data-i18n="s.vibe.sessions">Show Vibe sessions</span></div>
+        <label class="check"><input type="checkbox" data-bind="vibe.shareSessionTitles"> <span data-i18n="s.vibe.shareSessionTitles">Show Vibe session titles on the phone (Vibe writes a title for each session)</span></label>
+      </div>
+
       <div class="card" data-area="device" id="bridgeCard" style="display:none">
         <h3 data-i18n="s.bridge.title">Phone bridge</h3>
         <p class="hint" style="margin:0 0 12px" data-i18n="s.bridge.hint">Share what you copy between this Mac and the paired phone (off by default). The text goes only to your own phone over the PhoneBox link and is not stored. The PhoneBox app has its own Phone bridge switch, and both must be on.</p>
@@ -1143,7 +1276,7 @@ body.solo #general > h2, body.solo #general > .lead { display: none; }
         </div>
         <label class="check"><input type="checkbox" data-bind="workBuddy.sessions"> <span data-i18n="s.workbuddy.sessions">Show WorkBuddy sessions</span></label>
         <label class="check"><input type="checkbox" data-bind="workBuddy.showProgress"> <span data-i18n="s.workbuddy.showProgress">Show task progress and what the last turn changed</span></label>
-        <label class="check"><input type="checkbox" data-bind="workBuddy.shareSessionTitles"> <span data-i18n="s.workbuddy.shareSessionTitles">Show step and file names (they are read from your chat)</span></label>
+        <label class="check"><input type="checkbox" data-bind="workBuddy.shareSessionTitles"> <span data-i18n="s.workbuddy.shareSessionTitles">Show step, file and chat names (they are read from your chat)</span></label>
         <div class="field" style="max-width:280px;margin-top:8px"><label for="workBuddyProgressDetail" data-i18n="s.workbuddy.progressDetail">Steps on the session row itself</label>
           <select id="workBuddyProgressDetail" data-bind="workBuddy.progressDetail">
             <option value="off" data-i18n="s.workbuddy.progressDetail.off">Off — only the count and the running step</option>
@@ -1160,6 +1293,12 @@ body.solo #general > h2, body.solo #general > .lead { display: none; }
         <div class="row" style="margin-bottom:8px"><label class="switch"><input type="checkbox" data-bind="opencode.watchWsl"><span></span></label> <span data-i18n="s.opencode.watchWsl">Also watch OpenCode in WSL</span></div>
         <div class="field" style="max-width:260px"><label data-i18n="s.opencode.countdown">Seconds before Allow always can be pressed (0 = at once)</label><input type="number" min="0" max="60" data-bind="opencode.alwaysCountdownSec" data-type="int"></div>
 
+        <div class="row" style="margin:14px 0 8px"><b style="min-width:92px">Vibe</b></div>
+        <p class="hint" style="margin:-2px 0 12px" data-i18n="s.vibe.approvalsHint">Mistral Vibe permission prompts reach the phone through the agent's loopback connection to the local Vibe app server. Off until you turn it on here. The same per-widget gate as the other approvals applies.</p>
+        <div class="row" style="margin-bottom:8px"><label class="switch"><input type="checkbox" data-bind="vibe.phoneApprovals" aria-labelledby="vibeAskOnPhoneLabel"><span></span></label> <span id="vibeAskOnPhoneLabel" data-i18n="s.vibe.askOnPhone">Ask on the phone for Vibe</span></div>
+        <div class="field" style="max-width:260px"><label for="vibeTimeout" data-i18n="s.vibe.timeout">Seconds to answer before the terminal takes over</label><input id="vibeTimeout" type="number" min="10" max="3600" data-bind="vibe.timeoutSec" data-type="int"></div>
+        <p class="hint" style="margin:4px 0 0" data-i18n="s.vibe.timeoutReinstall">Changing this takes effect for new prompts; existing prompts use the value when they appeared.</p>
+
         <div class="row" style="margin:14px 0 8px"><b style="min-width:92px">Pi</b><button class="btn" id="piHookBtn" data-i18n="s.claude.installHook">Install hook</button><span class="hint" id="piHookState"></span></div>
         <p class="hint" style="margin:-2px 0 12px" data-i18n="s.pi.approvalsHint">Every bash, write and edit tool call reaches the phone, a read-only command like pwd included. With no phone, no answer, or PhoneBox closed, the call goes ahead as usual. Install hook writes a small Pi extension into each agent folder it finds; Remove hook deletes it.</p>
         <div class="row" style="margin-bottom:8px"><label class="switch"><input type="checkbox" data-bind="pi.phoneApprovals" aria-labelledby="piAskOnPhoneLabel"><span></span></label> <span id="piAskOnPhoneLabel" data-i18n="s.pi.askOnPhone">Ask on the phone for Pi</span></div>
@@ -1175,9 +1314,18 @@ body.solo #general > h2, body.solo #general > .lead { display: none; }
             <label class="check"><input type="checkbox" id="cb_codex"> Codex</label>
             <label class="check"><input type="checkbox" id="cb_antigravity"> Antigravity</label>
             <label class="check"><input type="checkbox" id="cb_grok"> Grok</label>
+            <label class="check"><input type="checkbox" id="cb_ollama"> Ollama</label>
+            <label class="check"><input type="checkbox" id="cb_vibe" checked> Mistral Vibe</label>
+            <label class="check"><input type="checkbox" id="cb_opencode"> OpenCode</label>
           </div>
           <span class="hint" data-i18n="s.quotas.sharedHint">Clock, AI quotas and CodexBar widgets follow this list unless a widget has its own Providers list. The Quota ring picker offers only these (plus Cursor), and a ring keeps the provider it already shows.</span>
           <span class="hint" data-i18n="s.quotas.grokHint">Grok uses the Grok CLI sign-in on this computer (grok login). PhoneBox reads that token without refreshing it, and asks Grok only while an enabled page shows Grok quotas.</span>
+          <span class="hint" data-i18n="s.quotas.vibeHint">Mistral Vibe uses the Vibe CLI sign-in on this computer (vibe --setup or MISTRAL_API_KEY). PhoneBox reads that key without refreshing it, and asks api.mistral.ai only while an enabled page shows Vibe quotas.</span>
+          <span class="hint" data-i18n="s.quotas.ollamaHint">Ollama (off by default) needs an API key: create one at ollama.com/settings/keys and paste it below, or set the OLLAMA_API_KEY environment variable. The key is write-only: this page never shows it again. PhoneBox asks ollama.com only while an enabled page shows Ollama quotas, and never sends the key to the phone or the log.</span>
+        </div>
+        <div class="grid2" style="margin-top:8px">
+          <div class="field"><label for="ollamaKey" data-i18n="s.quotas.ollamaKey">Ollama API key</label><input id="ollamaKey" type="password" autocomplete="new-password" spellcheck="false">
+            <button class="btn sm" id="ollamaKeyRemove" data-i18n="s.quotas.ollamaRemoveKey" hidden>Remove the saved key</button></div>
         </div>
         <div class="field" style="margin-top:10px">
           <label class="check"><input type="checkbox" data-bind="codexBar.rotate"> <span data-i18n="s.quotas.rotate">Rotate providers automatically</span></label>
@@ -1319,17 +1467,34 @@ body.solo #general > h2, body.solo #general > .lead { display: none; }
 <script src="../panel/locale-zh-Hant.js"></script>
 <script src="../panel/locale-workbuddy.js"></script>
 <script src="../panel/locale-zz-night.js"></script>
+<script src="../panel/locale-zz-finish-vibration.js"></script>
+<script src="../panel/locale-zz-network-scale.js"></script>
+<script src="../panel/locale-zz-pixel-shift.js"></script>
+<script src="../panel/locale-zz-artwork-fit.js"></script>
 <script src="../panel/locale-zz-prayer.js"></script>
 <script src="../panel/locale-zz-bambu.js"></script>
 <script src="../panel/locale-zz-torch.js"></script>
 <script src="../panel/locale-zz-klipper.js"></script>
+<script src="../panel/locale-zz-octoprint.js"></script>
+<script src="../panel/locale-zz-websites.js"></script>
+<script src="../panel/locale-zz-trello.js"></script>
+<script src="../panel/locale-zz-computertime.js"></script>
+<script src="../panel/locale-zz-pagepicture.js"></script>
 <script src="../panel/locale-zz-changelog.js"></script>
 <script src="../panel/locale-zz-ghstars.js"></script>
+<script src="../panel/locale-zz-spectrum-source.js"></script>
 <script src="../panel/locale-zz-clipboard.js"></script>
 <script src="../panel/locale-zz-ghnotes.js"></script>
 <script src="../panel/locale-zz-phoneapps.js"></script>
 <script src="../panel/locale-zz-wifiadb.js"></script>
 <script src="../panel/locale-zz-tones.js"></script>
+<script src="../panel/locale-zz-appupdate.js"></script>
+<script src="../panel/locale-zz-microphone-mute.js"></script>
+<script src="../panel/locale-zz-pet.js"></script>
+<script src="../panel/locale-zz-spotify.js"></script>
+<script src="../panel/locale-zz-phone-oled.js"></script>
+<script src="../panel/locale-zz-screen-camera.js"></script>
+<script src="../panel/locale-zz-customfont.js"></script>
 <script src="../panel/i18n.js"></script>
 <script src="../panel/appearance.js"></script>
 <script src="../panel/tones.js"></script>
@@ -1374,6 +1539,7 @@ const ICONS = {
   x: '<path d="M18 6 6 18"/><path d="m6 6 12 12"/>',
   plus: '<path d="M5 12h14"/><path d="M12 5v14"/>',
   play: '<polygon points="6 3 20 12 6 21 6 3"/>',
+  pause: '<path d="M6 4h4v16H6zM14 4h4v16h-4z"/>',
   'alarm-clock': '<path d="M4 13a8 8 0 1 0 16 0a8 8 0 1 0 -16 0"/><path d="M12 9v4l2 2"/><path d="M5 3 2 6"/><path d="m22 6-3-3"/><path d="M6.38 18.7 4 21"/><path d="M17.64 18.67 20 21"/>',
   'app-window': '<path d="M4 4h16a2 2 0 0 1 2 2v12a2 2 0 0 1 -2 2h-16a2 2 0 0 1 -2 -2v-12a2 2 0 0 1 2 -2z"/><path d="M10 4v4"/><path d="M2 8h20"/><path d="M6 4v4"/>',
   'arrow-left-right': '<path d="M8 3 4 7l4 4"/><path d="M4 7h16"/><path d="m16 21 4-4-4-4"/><path d="M20 17H4"/>',
@@ -1394,6 +1560,9 @@ const ICONS = {
   'chart-column': '<path d="M3 3v16a2 2 0 0 0 2 2h16"/><path d="M18 17V9"/><path d="M13 17V5"/><path d="M8 17v-3"/>',
   'circle-check': '<path d="M2 12a10 10 0 1 0 20 0a10 10 0 1 0 -20 0"/><path d="m9 12 2 2 4-4"/>',
   'circle-dot': '<path d="M2 12a10 10 0 1 0 20 0a10 10 0 1 0 -20 0"/><path d="M11 12a1 1 0 1 0 2 0a1 1 0 1 0 -2 0"/>',
+  mic: '<path d="M12 2a3 3 0 0 0-3 3v6a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3zM19 10v1a7 7 0 0 1-14 0v-1M12 18v4M8 22h8"/>',
+  monitor: '<path d="M2 3h20v14H2zM8 21h8M12 17v4"/>',
+  hourglass: '<path d="M5 22h14M5 2h14M17 22v-4.172a2 2 0 0 0-.586-1.414L12 12l-4.414 4.414A2 2 0 0 0 7 17.828V22M7 2v4.172a2 2 0 0 0 .586 1.414L12 12l4.414-4.414A2 2 0 0 0 17 6.172V2"/>',
   'circle-x': '<path d="M2 12a10 10 0 1 0 20 0a10 10 0 1 0 -20 0"/><path d="m15 9-6 6"/><path d="m9 9 6 6"/>',
   'clapperboard': '<path d="M20.2 6 3 11l-.9-2.4c-.3-1.1.3-2.2 1.3-2.5l13.5-4c1.1-.3 2.2.3 2.5 1.3Z"/><path d="m6.2 5.3 3.1 3.9"/><path d="m12.4 3.4 3.1 4"/><path d="M3 11h18v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2Z"/>',
   'clock': '<path d="M2 12a10 10 0 1 0 20 0a10 10 0 1 0 -20 0"/><path d="M12 6L12 12L16 14"/>',
@@ -1499,10 +1668,11 @@ const ICONS = {
 };
 // icon('download') → an inline <svg> in currentColor, sized in em so it follows text and theme.
 const icon = (name, cls = '') => {
+  const resolved = Object.hasOwn(ICONS, name) ? name : 'circle-dot';
   const t = document.createElement('template');
-  t.innerHTML = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="ico${cls ? ' ' + cls : ''}" aria-hidden="true">${ICONS[name]}</svg>`;
+  t.innerHTML = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="ico${cls ? ' ' + cls : ''}" aria-hidden="true">${ICONS[resolved]}</svg>`;
   const s = t.content.firstElementChild;
-  s.dataset.icon = name;
+  s.dataset.icon = resolved;
   return s;
 };
 
@@ -1573,6 +1743,11 @@ const PRESETS = [
 
 let cfg = null;        // settings being edited
 let saved = '';        // last saved JSON (dirty check)
+// the pictures replaced or removed since the last save (or since the page was opened): page id ('' for the wallpaper) -> the picture it
+// had, or null. They are saved at once, so Revert has to send them back.
+const picsBefore = new Map();
+let picBusy = Promise.resolve(); // picture changes, Save and Revert run one at a time
+const pagePics = new Map(); // page id -> { url, shown, refresh }: a page's own picture, for the preview and the thumbnail
 let cfgVersion = null; // version of the settings file this page loaded; a save over a newer one is refused
 let spotifyOpen = false; // the Spotify connection section stays open across the re-render a save does
 let selKey = 0;
@@ -1598,10 +1773,11 @@ function changed() {
   if (page) fitLandscapeFallbacks(page);
   const dirty = JSON.stringify(cfg) !== saved;
   $('save').disabled = !dirty;
-  $('revert').disabled = !dirty;
+  $('revert').disabled = !dirty && !picsBefore.size;
   $('hdr').classList.toggle('is-dirty', dirty);
   $('json').value = JSON.stringify(cfg, null, 2);
   refreshIndexStatus();
+  drawWallpaperCrop();
   queuePreview();
 }
 
@@ -1719,6 +1895,14 @@ const gridCols = () => editorScreen().cols;
 const gridRows = () => editorScreen().rows;
 let selPage = 0;
 let selWidget = -1;
+let widgetTab = 'settings';
+/** Switch the inspector's settings/appearance tab and keep focus on the selected tab. */
+function selectWidgetTab(tab) {
+  if (widgetTab === tab) return;
+  widgetTab = tab;
+  renderInspector();
+  $('widget-tab-' + tab)?.focus();
+}
 let activeStackSubIdx = -1;
 const widgetDef = (type) => catalog.widgets.find((w) => w.type === type) || { type, name: type, icon: '◻', options: [], minW: 1, minH: 1, w: 2, h: 2 };
 const curPage = () => cfg.pages[selPage];
@@ -1731,8 +1915,11 @@ function deckCols() {
 // A Clock or AI quotas widget without a Providers list of its own follows the shared one in AI quotas › Tracked AI
 // services (#351): new widgets and templates are saved without one, and the panel and the agent read it the same way.
 const FOLLOWS_SHARED = new Set(['clock', 'quotas', 'codexbar']);
-const ALL_PROVIDERS = ['claude', 'codex', 'antigravity', 'grok'];
-const sharedProviders = () => Array.isArray(cfg.codexBar?.providers) ? cfg.codexBar.providers : ALL_PROVIDERS;
+// The providers ticked when nothing is saved yet. Ollama and OpenCode are known but not among them: Ollama needs an API key,
+// and OpenCode needs an active session, so they are off until someone ticks them (Config.cs keeps the same default).
+const DEFAULT_PROVIDERS = ['claude', 'codex', 'antigravity', 'grok', 'vibe'];
+const ALL_PROVIDERS = [...DEFAULT_PROVIDERS, 'ollama', 'opencode'];
+const sharedProviders = () => Array.isArray(cfg.codexBar?.providers) ? cfg.codexBar.providers : DEFAULT_PROVIDERS;
 const followsShared = (w) => FOLLOWS_SHARED.has(w.type) && !Array.isArray(w.options?.providers);
 function optVal(w, o) {
   if (o.key === 'providers' && followsShared(w)) return sharedProviders();
@@ -1740,12 +1927,15 @@ function optVal(w, o) {
   // The previous Clock alignment value is an alias for the logical start.
   return w.type === 'clock' && o.key === 'align' && value === 'left' ? 'start' : value;
 }
-/** An option with showWhen {key, not} is drawn only while the widget's option <key> is not set to <not> (an option that does nothing while another is off is not offered). */
+/** An option can depend on a sibling's value (is / not) or on what's selected in a multi-choice list (includesAny). */
 function optionShown(w, d, o) {
   if (!o.showWhen) return true;
-  const driver = d.options.find((x) => x.key === o.showWhen.key);
+  const { key, is, not, includesAny } = o.showWhen;
+  const driver = d.options.find((x) => x.key === key);
   const v = driver ? optVal(w, driver) : undefined;
-  return v !== o.showWhen.not;
+  if (includesAny) return Array.isArray(v) && includesAny.some((choice) => v.includes(choice));
+  if (is !== undefined) return v === is;
+  return v !== not;
 }
 function optionLabel(w, d, o) {
   if (!o.labelWhen) return o.label;
@@ -2003,6 +2193,9 @@ function renderPageEditor() {
   const pbDim = pb?.dim ?? 45;
   const pbOutput = h('output', { style: { fontVariantNumeric: 'tabular-nums' } }, pbDim + '%');
   const pbRange = h('input', { type: 'range', min: 0, max: 90, step: 5, value: pbDim, 'aria-label': t('s.js.photoBgDim'), style: { flex: '1', minWidth: '120px' }, oninput: (e) => { p.photoBg.dim = Number(e.target.value); pbOutput.textContent = e.target.value + '%'; changed(); } });
+  const pbBlur = pb?.blur ?? 0;
+  const pbBlurOutput = h('output', { style: { fontVariantNumeric: 'tabular-nums' } }, pbBlur + ' px');
+  const pbBlurRange = h('input', { type: 'range', min: 0, max: 20, step: 1, value: pbBlur, 'aria-label': t('s.js.photoBgBlur'), style: { flex: '1', minWidth: '120px' }, oninput: (e) => { p.photoBg.blur = Number(e.target.value); pbBlurOutput.textContent = e.target.value + ' px'; changed(); const thumb = $('pagePicCrop')?.firstChild; if (thumb) drawCrop(thumb, cropOf(p.photoBg), p.photoBg.blur, previewViewport(editorScreen())); } });
   $('peHead').replaceChildren(
     h('div', { class: 'card' },
       h('div', { class: 'row', style: { gap: '10px' } },
@@ -2035,10 +2228,19 @@ function renderPageEditor() {
       h('div', { class: 'row', style: { gap: '10px', alignItems: 'center', marginTop: '10px' } },
         h('label', { class: 'check', title: t('s.js.photoBgHint') }, h('label', { class: 'switch' },
           h('input', { type: 'checkbox', checked: pbEnabled, 'aria-label': t('s.js.photoBg'), onchange: (e) => {
-            p.photoBg = { enabled: e.target.checked, dim: pb?.dim ?? 45 };
+            p.photoBg = { ...pb, enabled: e.target.checked, dim: pb?.dim ?? 45, blur: pb?.blur ?? 0, source: pb?.source === 'image' ? 'image' : 'photos' };
+            // the agent keeps a page picture's options while it is off, so they come back when it is turned on
             changed(); renderPageEditor();
           } }), h('span')), t('s.js.photoBg')),
-        ...(pbEnabled ? [h('span', { class: 'spacer' }), h('label', {}, t('s.js.photoBgDim')), pbRange, pbOutput] : []))));
+        ...(pbEnabled ? [h('span', { class: 'spacer' }), h('label', {}, t('s.js.photoBgDim')), pbRange, pbOutput] : [])),
+      ...(pbEnabled ? [
+        h('div', { class: 'row', style: { gap: '10px', alignItems: 'center', marginTop: '10px' } },
+          h('label', {}, t('s.js.photoBgSource')),
+          h('select', { 'aria-label': t('s.js.photoBgSource'), onchange: (e) => { p.photoBg.source = e.target.value; changed(); renderPageEditor(); } },
+            h('option', { value: 'photos', selected: pb.source !== 'image' }, t('s.js.photoBgPhotos')),
+            h('option', { value: 'image', selected: pb.source === 'image' }, t('s.js.photoBgImage'))),
+          h('span', { class: 'spacer' }), h('label', {}, t('s.js.photoBgBlur')), pbBlurRange, pbBlurOutput),
+        ...(pb.source === 'image' ? [pagePictureRow(p)] : [])] : [])));
   $('peHead').append(appearanceEditor(p, () => [cfg.display?.appearance], t('s.js.pageAppearance')));
   $('peRest').replaceChildren(
     h('p', { class: 'hint layout-hint', style: { margin: '6px 0 14px' } }, t('s.js.layoutHint')),
@@ -2095,6 +2297,16 @@ function sendPreview() {
   // the settings file has no wallpaper revision (the agent adds it for the phone): the preview gets the picture shown
   // here, so the darkening and blur being edited can be seen on it
   config.wallpaperRev = wallpaperShown;
+  // and the custom font the same way (the agent adds it for the phone)
+  config.customFont = customFontShown;
+  // and each page's own picture the same way (the agent adds pictureRev for the phone)
+  const known = savedPageIds();
+  for (const page of config.pages || []) {
+    // a page's picture is fetched the first time the preview needs it; it calls back here when it arrives
+    if (page.photoBg?.source === 'image' && known.has(page.id) && pagePictureStale(page.id)) refreshPagePicture(page.id);
+    const shown = pagePics.get(page.id)?.shown;
+    if (shown) page.pictureRev = shown; else delete page.pictureRev;
+  }
   if (previewFrame && previewReady && stageMode === 'live')
     previewFrame.contentWindow.postMessage({ type: 'phonebox-preview', config, page: selPage }, location.origin);
   if (appearancePreviewFrame && appearancePreviewReady)
@@ -2403,10 +2615,25 @@ function renderInspector() {
           p.widgets.splice(selWidget, 1); tidyUpright(p); selWidget = -1; changed(); renderCanvas(); renderInspector();
         } }, t('s.js.remove')))),
     h('p', { class: 'hint', style: { margin: '0 0 12px' } }, d.desc),
-    ...d.options.filter((o) => optionShown(w, d, o)).flatMap((o) => [...(o.section ? [h('h4', { class: 'opt-section' }, o.section)] : []), optionField(w, o)]),
-    appearanceEditor(w, () => [cfg.display?.appearance, p.appearance], t('s.js.widgetAppearance'), true),
-    h('div', { class: 'row', style: { gap: '8px' } }, num('x', t('s.js.col'), 0, gridCols() - 1), num('y', t('s.js.row'), 0, gridRows() - 1),
-      num('w', t('s.js.width'), d.minW, gridCols()), num('h', t('s.js.height'), d.minH, gridRows())));
+    h('div', { class: 'row', role: 'tablist', 'aria-label': t('s.js.widget'), style: { gap: '6px', marginBottom: '12px' } },
+      ...[['settings', t('s.ap.widgetSettingsTab')], ['appearance', t('s.ap.widgetAppearanceTab')]].map(([tab, title]) =>
+        h('button', { type: 'button', role: 'tab', class: 'btn sm' + (widgetTab === tab ? ' primary' : ''),
+          id: 'widget-tab-' + tab, 'aria-selected': String(widgetTab === tab), 'aria-controls': 'widget-panel-' + tab,
+          tabindex: widgetTab === tab ? '0' : '-1',
+          onclick: () => selectWidgetTab(tab),
+          onkeydown: (e) => {
+            const tabs = ['settings', 'appearance'], at = tabs.indexOf(tab);
+            const next = e.key === 'ArrowRight' || e.key === 'ArrowDown' ? tabs[(at + 1) % tabs.length]
+              : e.key === 'ArrowLeft' || e.key === 'ArrowUp' ? tabs[(at - 1 + tabs.length) % tabs.length]
+              : e.key === 'Home' ? tabs[0] : e.key === 'End' ? tabs[tabs.length - 1] : null;
+            if (next) { e.preventDefault(); selectWidgetTab(next); }
+          } }, title))),
+    h('div', { role: 'tabpanel', id: 'widget-panel-' + widgetTab, 'aria-labelledby': 'widget-tab-' + widgetTab },
+      ...(widgetTab === 'appearance'
+        ? [appearanceEditor(w, () => [cfg.display?.appearance, p.appearance], t('s.js.widgetAppearance'), true)]
+        : [...d.options.filter((o) => optionShown(w, d, o)).flatMap((o) => [...(o.section ? [h('h4', { class: 'opt-section' }, o.section)] : []), optionField(w, o)]),
+          h('div', { class: 'row', style: { gap: '8px' } }, num('x', t('s.js.col'), 0, gridCols() - 1), num('y', t('s.js.row'), 0, gridRows() - 1),
+            num('w', t('s.js.width'), d.minW, gridCols()), num('h', t('s.js.height'), d.minH, gridRows()))])))
 }
 
 function renderStackWidgetsOption(w, o) {
@@ -2657,21 +2884,29 @@ function optionField(w, o, onValChange) {
     case 'multi': {
       // read the stored value on every change: the inspector is not rebuilt between two ticks
       const cur = () => { const x = optVal(w, o); return Array.isArray(x) ? x : []; };
-      const optsBox = h('div', { class: 'opts' });
+      const optsBox = h('div', { class: 'opts', 'data-multi-option': o.key });
+      const drives = d?.options?.some((x) => x.showWhen?.key === o.key);
       const canFollow = o.key === 'providers' && FOLLOWS_SHARED.has(w.type);
       const following = () => canFollow && followsShared(w);
       let currentChoices = [...(o.choices || [])];
       const renderChoices = (choices) => {
         currentChoices = choices;
         const selected = cur();
-        optsBox.replaceChildren(...choices.map(([k, l]) => h('label', { class: 'check' }, h('input', { type: 'checkbox', checked: selected.includes(k), disabled: following(), onchange: (e) => {
+        optsBox.replaceChildren(...choices.map(([k, l]) => h('label', { class: 'check' }, h('input', { type: 'checkbox', value: k, checked: selected.includes(k), disabled: following(), onchange: (e) => {
           const picked = new Set(cur());
           if (e.target.checked) picked.add(k); else picked.delete(k);
           const knownOrder = currentChoices.map((c) => c[0]).filter((x) => picked.has(x));
           const preservedUnknown = [...picked].filter((x) => !knownOrder.includes(x));
           const next = [...knownOrder, ...preservedUnknown];
           if (!next.length) { e.target.checked = true; toast(t('s.js.keepOne'), true); return; }
+          const keepFocus = e.target === document.activeElement;
           set(o.key, next);
+          if (!drives) return;
+          renderInspector();
+          if (keepFocus) {
+            const group = `[data-multi-option="${CSS.escape(o.key)}"]`;
+            $('inspector').querySelector(`${group} input[value="${CSS.escape(k)}"]`)?.focus({ preventScroll: true });
+          }
         } }), l)));
       };
       const withSaved = (list) => {
@@ -2776,7 +3011,8 @@ function optionField(w, o, onValChange) {
         h('div', { class: 'swatches' }, ...COLORS.map((c) => h('button', { style: { background: c }, onclick: () => { set(o.key, c); renderInspector(); } })))));
     case 'camera':
       return field(h('select', { onchange: (e) => set(o.key, e.target.value) }, h('option', { value: '' }, t('s.camera.pick')),
-        ...(cfg.cameras?.sources || []).map((c) => h('option', { value: c.id, selected: c.id === v }, c.name || (c.url || '').replace(/\/\/[^/@]*@/, '//')))));
+        ...(cfg.cameras?.sources || []).map((c) => h('option', { value: c.id, selected: c.id === v },
+          c.name || (c.kind === 'desktop' ? t('s.camera.screenName') : (c.url || '').replace(/\/\/[^/@]*@/, '//'))))));
     case 'shortcut':
       return field(h('select', { onchange: (e) => set(o.key, e.target.value) }, h('option', { value: '' }, t('s.js.firstShortcut')),
         ...cfg.shortcuts.map((s) => h('option', { value: s.id, selected: s.id === v }, plain(`${s.icon} ${s.label}`) || s.id))),
@@ -3131,6 +3367,7 @@ async function loadPhones(renderList = true) {
   if (!previewPhones.some(p => p.id === automaticPreviewDeviceId))
     automaticPreviewDeviceId = previewPhones[0]?.id ?? '';
   syncPreviewViewports();
+  if ($('openPhoneMenu').hidden) renderOpenPhonePick();
   if (renderList) renderPhones();
 }
 
@@ -3142,12 +3379,13 @@ function renderPhones() {
   const ago = (ms) => { if (!ms) return tc('not seen since the agent started'); const s = (Date.now() - ms) / 1000; return s < 15 ? tc('connected now') : s < 3600 ? tcv('seen {n} min ago', { n: Math.round(s / 60) }) : tcv('seen {n} h ago', { n: Math.round(s / 3600) }); };
   const list = phonesSeen.length ? phonesSeen : [];
   if (!list.length) { $('phoneList').replaceChildren(h('p', { class: 'hint', 'data-i18n': 's.phones.empty' }, t('s.phones.empty'))); return; }
-  const entry = (id) => { let e = cfg.phones.find((x) => x.id === id); if (!e) { e = { id, name: '', pages: null, homePage: null }; cfg.phones.push(e); } return e; };
-  $('phoneList').replaceChildren(...list.map((ph) => {
+  const entry = (id) => { let e = cfg.phones.find((x) => x.id === id); if (!e) { e = { id, name: '', pages: null, homePage: null, idleDimMin: null, pixelShift: null }; cfg.phones.push(e); } return e; };
+  $('phoneList').replaceChildren(...list.map((ph, idx) => {
     const conf = cfg.phones.find((x) => x.id === ph.id);
     const chosen = conf?.pages || null;
     const all = !chosen?.length;
     const wvMajor = ph.webView ? ph.webView.split('/')[1]?.split(/[.-]/)[0] : '';
+    const fid = (name) => `phone-${idx}-${String(ph.id).replace(/[^a-zA-Z0-9_-]/g, '_')}-${name}`;
     return h('div', { class: 'phone-row' },
       h('div', { class: 'row' },
         h('input', { type: 'text', value: conf?.name || '', placeholder: ph.model || 'Phone', style: { maxWidth: '220px' }, oninput: (e) => { entry(ph.id).name = e.target.value; changed(); } }),
@@ -3167,13 +3405,41 @@ function renderPhones() {
           // the list was rebuilt: keep the keyboard on the box just changed
           [...$('phoneList').querySelectorAll('input[data-page]')].find((x) => x.dataset.phone === ph.id && x.dataset.page === p.id)?.focus();
         } }), rich(`${p.icon || ''} ${p.title}`.trim())))),
-      // this device's own home page: empty follows the global one (Pages › page switching)
-      h('div', { class: 'field', style: { maxWidth: '260px', marginTop: '8px' } },
-        h('label', {}, t('s.pageSwitch.homePage')),
-        h('select', { onchange: (e) => { entry(ph.id).homePage = e.target.value || null; changed(); } },
-          h('option', { value: '' }, t('s.phones.homeDefault')),
-          ...cfg.pages.filter((p) => p.id && (all || chosen.includes(p.id))).map((p) =>
-            h('option', { value: p.id, selected: p.id === conf?.homePage }, plain(`${p.icon || ''} ${p.title}`))))));
+      // per-device overrides: empty follows the global setting (Pages › page switching / Screen protection)
+      h('div', { class: 'row', style: { flexWrap: 'wrap', gap: '12px', marginTop: '8px', alignItems: 'flex-start' } },
+        h('div', { class: 'field', style: { flex: '1 1 200px', maxWidth: '260px' } },
+          h('label', { for: fid('homePage') }, t('s.pageSwitch.homePage')),
+          h('select', { id: fid('homePage'), 'data-field': 'homePage', onchange: (e) => { entry(ph.id).homePage = e.target.value || null; changed(); } },
+            h('option', { value: '' }, t('s.phones.homeDefault')),
+            ...cfg.pages.filter((p) => p.id && (all || chosen.includes(p.id))).map((p) =>
+              h('option', { value: p.id, selected: p.id === conf?.homePage }, plain(`${p.icon || ''} ${p.title}`))))),
+        h('div', { class: 'field', style: { flex: '1 1 180px', maxWidth: '240px' } },
+          h('label', { for: fid('idleDimMin') }, t('s.phones.idleDim')),
+          h('input', {
+            id: fid('idleDimMin'), type: 'number', min: '0', max: '1440', 'data-field': 'idleDimMin',
+            value: conf?.idleDimMin ?? '', placeholder: t('s.phones.homeDefault'),
+            oninput: (e) => {
+              const raw = e.target.value.trim();
+              if (raw === '') { entry(ph.id).idleDimMin = null; changed(); return; }
+              const n = Number(raw);
+              if (Number.isFinite(n)) { entry(ph.id).idleDimMin = Math.max(0, Math.min(1440, Math.trunc(n))); changed(); }
+            },
+          }),
+          h('span', { class: 'hint' }, t('s.phones.idleDimHint'))),
+        h('div', { class: 'field', style: { flex: '1 1 160px', maxWidth: '220px' } },
+          h('label', { for: fid('pixelShift') }, t('s.phones.pixelShift')),
+          h('select', {
+            id: fid('pixelShift'),
+            'data-field': 'pixelShift',
+            onchange: (e) => {
+              const v = e.target.value;
+              entry(ph.id).pixelShift = v === 'true' ? true : v === 'false' ? false : null;
+              changed();
+            },
+          },
+            h('option', { value: '', selected: conf?.pixelShift == null }, t('s.phones.homeDefault')),
+            h('option', { value: 'true', selected: conf?.pixelShift === true }, t('s.phones.on')),
+            h('option', { value: 'false', selected: conf?.pixelShift === false }, t('s.phones.off'))))));
   }));
 }
 
@@ -3359,6 +3625,7 @@ $('haTest').onclick = async () => {
 // without one keeps the stored one. "Remove" sends an empty one.
 function renderMqtt() {
   const saved = !!cfg.mqtt.passwordSet && cfg.mqtt.password !== '';
+  if (cfg.mqtt.passwordSet && cfg.mqtt.password === '') markRemoving(cfg.mqtt);
   // what is on the page is what is sent: after Revert the field shows a typed password again, or nothing
   $('mqttPassword').value = typeof cfg.mqtt.password === 'string' ? cfg.mqtt.password : '';
   $('mqttPassword').placeholder = saved ? '••••••••' : '';
@@ -3478,10 +3745,12 @@ $('mqttSubAdd').onclick = () => {
 };
 $('mqttPassword').oninput = () => {
   if ($('mqttPassword').value) cfg.mqtt.password = $('mqttPassword').value;
-  else delete cfg.mqtt.password; // emptied again: the stored one stays
+  // emptied again: the stored one stays, unless it was removed first, and then it stays removed
+  else if (cfg.mqtt.passwordSet && cfg.mqtt.removing) cfg.mqtt.password = '';
+  else delete cfg.mqtt.password;
   changed();
 };
-$('mqttPasswordRemove').onclick = () => { cfg.mqtt.password = ''; $('mqttPassword').value = ''; renderMqtt(); changed(); };
+$('mqttPasswordRemove').onclick = () => { markRemoving(cfg.mqtt); cfg.mqtt.password = ''; $('mqttPassword').value = ''; renderMqtt(); changed(); };
 // Slack: the token is write-only like the MQTT password ("tokenSet" instead); "Remove" sends an empty one
 function renderSlack() {
   const saved = !!cfg.slack.tokenSet && cfg.slack.token !== '';
@@ -3492,11 +3761,53 @@ function renderSlack() {
 $('slackToken').oninput = () => {
   if ($('slackToken').value) cfg.slack.token = $('slackToken').value;
   // emptied again: the stored one stays, unless it was removed first (Remove is hidden then) and stays removed
-  else if (cfg.slack.tokenSet && $('slackTokenRemove').hidden) cfg.slack.token = '';
+  else if (cfg.slack.tokenSet && cfg.slack.removing) cfg.slack.token = '';
   else delete cfg.slack.token;
   changed();
 };
-$('slackTokenRemove').onclick = () => { cfg.slack.token = ''; $('slackToken').value = ''; renderSlack(); changed(); };
+$('slackTokenRemove').onclick = () => { markRemoving(cfg.slack); cfg.slack.token = ''; $('slackToken').value = ''; renderSlack(); changed(); };
+// Trello: the key and the token are write-only like the Slack token ("keySet" and "tokenSet" instead); "Remove" sends an empty one
+function renderTrello() {
+  for (const [field, flag, id] of [['key', 'keySet', 'trelloKey'], ['token', 'tokenSet', 'trelloToken']]) {
+    const saved = !!cfg.trello[flag] && cfg.trello[field] !== '';
+    $(id).value = typeof cfg.trello[field] === 'string' ? cfg.trello[field] : '';
+    $(id).placeholder = saved ? '••••••••' : '';
+    $(id + 'Remove').hidden = !saved;
+  }
+}
+for (const [field, flag, id] of [['key', 'keySet', 'trelloKey'], ['token', 'tokenSet', 'trelloToken']]) {
+  const removing = 'removing' + field[0].toUpperCase() + field.slice(1);
+  $(id).oninput = () => {
+    if ($(id).value) cfg.trello[field] = $(id).value;
+    // emptied again: the stored one stays, unless it was removed first (Remove is hidden then) and stays removed
+    else if (cfg.trello[flag] && cfg.trello[removing]) cfg.trello[field] = '';
+    else delete cfg.trello[field];
+    changed();
+  };
+  $(id + 'Remove').onclick = () => {
+    Object.defineProperty(cfg.trello, removing, { value: true, writable: true, configurable: true, enumerable: false });
+    cfg.trello[field] = ''; $(id).value = ''; renderTrello(); changed();
+  };
+}
+// Remove was pressed for this section's saved secret: kept on the object but never saved (not enumerable), and gone with
+// it when the settings are loaded again. A redraw that shows Remove again (typing a new key, then something else
+// redrawing the form) must not turn an emptied field back into "keep the stored one".
+function markRemoving(section) { Object.defineProperty(section, 'removing', { value: true, writable: true, configurable: true, enumerable: false }); }
+// Ollama: the API key is write-only like the Slack token ("apiKeySet" instead); "Remove" sends an empty one
+function renderOllamaKey() {
+  const saved = !!cfg.ollama.apiKeySet && cfg.ollama.apiKey !== '';
+  $('ollamaKey').value = typeof cfg.ollama.apiKey === 'string' ? cfg.ollama.apiKey : '';
+  $('ollamaKey').placeholder = saved ? '••••••••' : '';
+  $('ollamaKeyRemove').hidden = !saved;
+}
+$('ollamaKey').oninput = () => {
+  if ($('ollamaKey').value) cfg.ollama.apiKey = $('ollamaKey').value;
+  // emptied again: the stored one stays, unless it was removed first, and then it stays removed
+  else if (cfg.ollama.apiKeySet && cfg.ollama.removing) cfg.ollama.apiKey = '';
+  else delete cfg.ollama.apiKey;
+  changed();
+};
+$('ollamaKeyRemove').onclick = () => { markRemoving(cfg.ollama); cfg.ollama.apiKey = ''; $('ollamaKey').value = ''; renderOllamaKey(); changed(); };
 // a token with scopes outside the manifest: the agent lists them in /api/slack/scopes (local only) once it has asked Slack about the token
 async function renderSlackScopes() {
   if (document.hidden || !cfg?.slack) return;
@@ -3523,11 +3834,11 @@ function renderKlipper() {
       oninput: (e) => { p.port = Number(e.target.value) || 7125; edited(); changed(); } });
     // the saved key is never sent back: left out, the agent keeps it; "" (Remove the saved key) removes it
     const saved = !!p.apiKeySet && p.apiKey !== '';
-    const removed = !!p.apiKeySet && p.apiKey === '';
+    if (p.apiKeySet && p.apiKey === '') markRemoving(p);
     const key = h('input', { type: 'password', autocomplete: 'new-password', spellcheck: 'false', maxlength: 128, value: typeof p.apiKey === 'string' ? p.apiKey : '',
       placeholder: saved ? '••••••••' : t('s.klipper.key'), 'aria-label': t('s.klipper.key'), style: { flex: '1 1 140px', minWidth: '0' },
-      oninput: (e) => { if (e.target.value) p.apiKey = e.target.value; else if (removed) p.apiKey = ''; else delete p.apiKey; edited(); changed(); } });
-    const removeKey = saved ? h('button', { class: 'btn sm klipper-remove-key', onclick: () => { p.apiKey = ''; renderKlipper(); changed(); } }, t('s.klipper.removeKey')) : null;
+      oninput: (e) => { if (e.target.value) p.apiKey = e.target.value; else if (p.apiKeySet && p.removing) p.apiKey = ''; else delete p.apiKey; edited(); changed(); } });
+    const removeKey = saved ? h('button', { class: 'btn sm klipper-remove-key', onclick: () => { markRemoving(p); p.apiKey = ''; renderKlipper(); changed(); } }, t('s.klipper.removeKey')) : null;
     const state = h('span', { class: 'hint klipper-state', role: 'status' });
     const runTest = async () => {
       klipperTested.set(p, Date.now());
@@ -3571,6 +3882,187 @@ async function renderKlipperState() {
   } catch (_) {}
 }
 setInterval(renderKlipperState, 3000);
+// OctoPrint printers: one row per printer, as the Klipper printers. The API key is write-only ("apiKeySet" instead); Test
+// asks OctoPrint's /api/version and /api/job once, at the address typed in the row
+const OCTOPRINT_MAX = 4;
+const octoprintError = (kind) => t(['auth', 'notOctoPrint'].includes(kind) ? 'w.octoprint.err.' + kind
+  : 'w.klipper.err.' + (['dns', 'refused', 'timeout'].includes(kind) ? 'network' : kind === 'notLocal' ? kind : 'other'));
+const octoprintTested = new WeakMap(); // row → when its test answered, so the live state does not overwrite the answer at once
+function renderOctoPrint() {
+  const rows = cfg.octoPrint.printers ??= [];
+  $('octoprintPrinters').replaceChildren(...rows.map((p, i) => {
+    const edited = () => { row.octoprintEdited = true; testRun++; state.textContent = ''; };
+    let testRun = 0;
+    const text = (key, label, flex, max) => h('input', { type: 'text', value: p[key] ?? '', placeholder: label, 'aria-label': label, maxlength: max, spellcheck: 'false', autocomplete: 'off', style: { flex, minWidth: '0' }, oninput: (e) => { p[key] = e.target.value; edited(); changed(); } });
+    const port = h('input', { type: 'number', min: 1, max: 65535, value: p.port ?? 80, placeholder: '80', 'aria-label': t('s.klipper.port'), title: t('s.klipper.port'), style: { flex: '0 0 84px', minWidth: '0' },
+      oninput: (e) => { p.port = Number(e.target.value) || 80; edited(); changed(); } });
+    // the saved key is never sent back: left out, the agent keeps it; "" (Remove the saved key) removes it
+    const saved = !!p.apiKeySet && p.apiKey !== '';
+    if (p.apiKeySet && p.apiKey === '') markRemoving(p);
+    const key = h('input', { type: 'password', autocomplete: 'new-password', spellcheck: 'false', maxlength: 128, value: typeof p.apiKey === 'string' ? p.apiKey : '',
+      placeholder: saved ? '••••••••' : t('s.octoprint.key'), 'aria-label': t('s.octoprint.key'), style: { flex: '1 1 140px', minWidth: '0' },
+      oninput: (e) => { if (e.target.value) p.apiKey = e.target.value; else if (p.apiKeySet && p.removing) p.apiKey = ''; else delete p.apiKey; edited(); changed(); } });
+    const removeKey = saved ? h('button', { class: 'btn sm', onclick: () => { markRemoving(p); p.apiKey = ''; renderOctoPrint(); changed(); } }, t('s.klipper.removeKey')) : null;
+    const state = h('span', { class: 'hint octoprint-state', role: 'status' });
+    const runTest = async () => {
+      octoprintTested.set(p, Date.now());
+      const run = ++testRun;
+      state.textContent = t('panel.connecting');
+      let text;
+      try {
+        const { apiKeySet, ...sent } = p; // a typed key goes along; otherwise the agent uses the stored one for this printer
+        const r = await (await fetch('/api/octoprint/test', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(sent) })).json();
+        text = r.ok ? t('s.octoprint.testOk', { version: r.version || '?', state: r.state || '?' }) : octoprintError(r.errorKind);
+      } catch (_) { text = octoprintError('other'); }
+      if (run === testRun) state.textContent = text;
+    };
+    const row = h('div', { class: 'ha-row octoprint-printer' },
+      h('div', { class: 'row', style: { gap: '6px', flexWrap: 'wrap' } }, text('name', t('s.klipper.name'), '1 1 120px', 40), text('host', t('s.klipper.host'), '1 1 140px', 253), port, key,
+        h('button', { class: 'btn sm', title: t('s.ha.remove'), 'aria-label': t('s.ha.remove'), onclick: () => { rows.splice(i, 1); renderOctoPrint(); changed(); } }, '✕')),
+      h('div', { class: 'row', style: { gap: '8px', marginTop: '6px', flexWrap: 'wrap', alignItems: 'center' } }, h('button', { class: 'btn sm', onclick: runTest }, t('s.test')), removeKey, state));
+    row.octoprintPrinter = p;
+    return row;
+  }));
+  $('octoprintAdd').disabled = rows.length >= OCTOPRINT_MAX;
+}
+$('octoprintAdd').onclick = () => {
+  const rows = cfg.octoPrint.printers ??= [];
+  if (rows.length >= OCTOPRINT_MAX) return;
+  rows.push({ name: '', host: '', port: 80 });
+  renderOctoPrint();
+  $('octoprintPrinters').querySelector('.octoprint-printer:last-child input')?.focus();
+  changed();
+};
+// each printer's live state, while the section is on; matched by name, which the agent keeps unique
+async function renderOctoPrintState() {
+  if (document.hidden || !cfg?.octoPrint?.enabled) return;
+  try {
+    const r = await (await fetch('/api/octoprint', { cache: 'no-store' })).json();
+    for (const row of $('octoprintPrinters').children) {
+      const p = row.octoprintPrinter, s = (r.printers || []).find((x) => x.name === String(p?.name || '').trim());
+      if (!p || !s || row.octoprintEdited || Date.now() - (octoprintTested.get(p) || 0) < 15000) continue;
+      row.querySelector('.octoprint-state').textContent = s.state === 'connected' ? t('s.cd.connected') : s.state === 'connecting' ? t('panel.connecting') : s.state === 'error' ? octoprintError(s.errorKind) : '';
+    }
+  } catch (_) {}
+}
+setInterval(renderOctoPrintState, 3000);
+// Website status: one row per site. Test checks the address typed in the row once; a certificate it refused can be pinned
+// with one press (there is no switch to skip the check)
+const WEBSITES_MAX = 8;
+const websiteResult = (r) => r.ok ? t('s.websites.testOk', { code: r.code ?? '?', ms: r.ms ?? '?' })
+  : (r.code != null ? r.code + ' · ' : '') + t('w.websites.err.' + (['status', 'word', 'tls', 'dns', 'refused', 'timeout', 'config'].includes(r.errorKind) ? r.errorKind : 'other'));
+const websitesTested = new WeakMap(); // site → when its test answered (Infinity while it runs), so the live state does not overwrite the answer at once
+const websiteBaselines = new WeakMap(); // site → its saved name and id, kept across row rebuilds
+const websiteEdits = new WeakMap(); // site → whether it has unsaved edits, kept across row rebuilds
+function renderWebsites() {
+  const rows = cfg.websites.sites ??= [];
+  $('websitesSites').replaceChildren(...rows.map((p, i) => {
+    let testRun = 0;
+    if (!websiteBaselines.has(p)) websiteBaselines.set(p, { name: p.name, id: p.id });
+    const { name: savedName, id: savedId } = websiteBaselines.get(p);
+    const edited = () => { websiteEdits.set(p, true); testRun++; websitesTested.delete(p); state.textContent = ''; pin.hidden = true; };
+    const text = (key, label, flex, max) => h('input', { type: 'text', value: p[key] ?? '', placeholder: label, 'aria-label': label, maxlength: max, spellcheck: 'false', autocomplete: 'off', style: { flex, minWidth: '0' },
+      oninput: (e) => { const v = e.target.value.trim() ? e.target.value : null; p[key] = v; if (key === 'name') { if (savedId && v === savedName) p.id = savedId; else delete p.id; } edited(); changed(); } }); // a renamed site gets a new id, but undoing the edit keeps the saved one
+    const expect = h('input', { type: 'number', min: 100, max: 599, value: p.expectStatus ?? '', placeholder: t('s.websites.expect'), 'aria-label': t('s.websites.expect'), title: t('s.websites.expect'), style: { flex: '0 0 110px', minWidth: '0' },
+      oninput: (e) => { p.expectStatus = Number(e.target.value) || null; edited(); changed(); } });
+    const state = h('span', { class: 'hint website-state', role: 'status' });
+    let seen = null;
+    const pin = h('button', { class: 'btn sm', hidden: true, onclick: () => { p.fingerprint = seen; fingerprint.value = seen; pin.hidden = true; changed(); runTest(); } }, t('s.websites.pin'));
+    const fingerprint = text('fingerprint', t('s.websites.fingerprint'), '1 1 100%', 95);
+    const runTest = async () => {
+      websitesTested.set(p, Infinity); // while the test runs, the live state leaves "connecting" alone
+      const run = ++testRun;
+      state.textContent = t('panel.connecting');
+      pin.hidden = true;
+      let r;
+      try {
+        r = await (await fetch('/api/websites/test', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(p) })).json();
+      } catch (_) { r = { ok: false, errorKind: 'other' }; }
+      if (run !== testRun) return;
+      websitesTested.set(p, Date.now()); // the answer stays 15 s from when it is shown
+      state.textContent = websiteResult(r);
+      if (r.errorKind === 'tls' && r.fingerprint) { seen = r.fingerprint; pin.hidden = false; state.textContent += ' · ' + t('s.websites.pinHint', { fp: r.fingerprint }); }
+    };
+    const row = h('div', { class: 'ha-row website-site' },
+      h('div', { class: 'row', style: { gap: '6px', flexWrap: 'wrap' } },
+        text('name', t('s.websites.name'), '1 1 120px', 40), text('url', t('s.websites.url'), '3 1 240px', 2048),
+        h('button', { class: 'btn sm', title: t('s.ha.remove'), 'aria-label': t('s.ha.remove'), onclick: () => { rows.splice(i, 1); renderWebsites(); changed(); } }, '✕')),
+      h('div', { class: 'row', style: { gap: '6px', flexWrap: 'wrap', marginTop: '6px' } }, expect, text('contains', t('s.websites.contains'), '1 1 140px', 100), fingerprint),
+      h('div', { class: 'row', style: { gap: '8px', marginTop: '6px', flexWrap: 'wrap', alignItems: 'center' } }, h('button', { class: 'btn sm', onclick: runTest }, t('s.test')), pin, state));
+    row.websiteSite = p;
+    return row;
+  }));
+  $('websitesAdd').disabled = rows.length >= WEBSITES_MAX;
+}
+$('websitesAdd').onclick = () => {
+  const rows = cfg.websites.sites ??= [];
+  if (rows.length >= WEBSITES_MAX) return;
+  rows.push({ name: '', url: '' });
+  renderWebsites();
+  $('websitesSites').querySelector('.website-site:last-child input')?.focus();
+  changed();
+};
+// each site's last check, while the section is on; matched by name, which the agent keeps unique
+async function renderWebsitesState() {
+  if (document.hidden || !cfg?.websites?.enabled) return;
+  try {
+    const r = await (await fetch('/api/websites', { cache: 'no-store' })).json();
+    for (const row of $('websitesSites').children) {
+      const p = row.websiteSite, s = (r.sites || []).find((x) => x.name === String(p?.name || '').trim());
+      if (!p || !s || websiteEdits.get(p) || Date.now() - (websitesTested.get(p) || 0) < 15000) continue;
+      row.querySelector('.website-state').textContent = s.state === 'up' || s.state === 'down' ? websiteResult({ ok: s.state === 'up', ...s })
+        : s.state === 'checking' ? t('panel.connecting') : t('w.websites.notUsed');
+    }
+  } catch (_) {}
+}
+setInterval(renderWebsitesState, 3000);
+
+// Computer time: the recorded apps, longest first; a click adds one to the ignore list (recorded apps go when it is saved)
+let computerTimeApps = null, computerTimeWhy = 'w.loading', computerTimeShown = '', computerTimeAsked = 0; // null: not read, which is not "nothing recorded"
+function renderComputerTimeApps() {
+  const ignored = new Set((cfg?.computerTime?.ignore || []).map((x) => x.toLowerCase()));
+  const apps = (computerTimeApps || []).filter((a) => !ignored.has(a.name.toLowerCase()));
+  const time = (sec) => { const m = Math.floor(sec / 60); return m < 60 ? t('time.min', { m: m || sec <= 0 ? m : '< 1' }) : t('time.hMin', { h: Math.floor(m / 60), m: m % 60 }); };
+  const none = t(computerTimeApps ? 's.computerTime.none' : computerTimeWhy);
+  const key = JSON.stringify([apps.map((a) => [a.name, time(a.sec)]), none]);
+  $('computerTimeClear').disabled = computerTimeApps?.length === 0; // a file that can't be read can still be cleared
+  if (key === computerTimeShown) return;
+  computerTimeShown = key;
+  const focused = $('computerTimeApps').contains(document.activeElement) ? document.activeElement.dataset.app : null; // the times change while one is focused
+  $('computerTimeApps').replaceChildren(...(apps.length ? apps.map((a) => h('button', { class: 'btn sm', 'data-app': a.name, title: t('s.computerTime.ignoreApp', { app: a.name }), 'aria-label': t('s.computerTime.ignoreApp', { app: a.name }),
+    onclick: () => {
+      cfg.computerTime.ignore.push(a.name);
+      $('computerTimeIgnore').value = cfg.computerTime.ignore.join('\n');
+      renderComputerTimeApps();
+      changed();
+    } }, `${a.name} · ${time(a.sec)}`)) : [h('span', { class: 'hint' }, none)]));
+  if (focused != null) [...$('computerTimeApps').children].find((b) => b.dataset.app === focused)?.focus({ preventScroll: true });
+}
+async function loadComputerTimeApps() {
+  if (document.hidden || !cfg || !$('computerTimeCard').offsetParent) return; // only while the card is on screen
+  const asked = ++computerTimeAsked;
+  try {
+    const r = await fetch('/api/computer-time/apps', { cache: 'no-store' });
+    const apps = r.ok ? (await r.json()).apps || [] : null;
+    if (asked !== computerTimeAsked) return; // asked before Clear or a newer look: an old list must not come back
+    computerTimeApps = apps;
+    computerTimeWhy = 'w.unavailable';
+    renderComputerTimeApps();
+  } catch (_) { /* the agent restarts: the next look answers */ }
+}
+setInterval(loadComputerTimeApps, 3000);
+$('computerTimeClear').onclick = async () => {
+  if (!confirm(t('s.computerTime.clearConfirm'))) return;
+  try {
+    const r = await fetch('/api/computer-time/clear', { method: 'POST' });
+    computerTimeAsked++;
+    if (!r.ok) throw new Error((await r.json().catch(() => ({}))).error || 'HTTP ' + r.status);
+    computerTimeApps = [];
+    renderComputerTimeApps();
+    toast(t('s.computerTime.cleared'));
+  } catch (e) { toast(e.message, true); }
+  loadComputerTimeApps();
+};
 // Bambu Lab printers: one row per printer. The access code is write-only like the MQTT password ("accessCodeSet" instead);
 // Test with no pin only reads the printer's certificate and fills in its fingerprint, which the agent needs to connect;
 // the access code goes on the next Test, to that certificate only
@@ -3695,7 +4187,9 @@ for (const id of ['phoneMicSetup']) {
       const r = await (await fetch(b.dataset.setup, { method: 'POST' })).json();
       out.textContent = r.message;
       // reloaded only when nothing was changed while Set up ran: those edits stay, and saving them reports the conflict
-      if (r.ok && JSON.stringify(cfg) === saved) { await load({ keepView: true }); $(id + 'State').textContent = r.message; }
+      if (r.ok) await queuePicture(async () => {
+        if (JSON.stringify(cfg) === saved) { await load({ keepView: true }); $(id + 'State').textContent = r.message; }
+      });
     } catch (_) { out.textContent = t('s.phoneMic.setupFailed'); }
     b.disabled = false;
   };
@@ -3761,52 +4255,104 @@ async function renderNetAdapters() {
 // ---------------------------------------------------------------- news feeds
 function parseFeedsInput(text, defaultCategory = '') {
   const list = [];
-  if (text.includes('<opml') || text.includes('<outline')) {
+  const isFeedUrl = (s) => /^(?:https?|feed):\/\/[^\s"]+$/i.test(s);
+  const attr = (el, names) => {
+    for (const want of names) {
+      for (const a of el.attributes) {
+        if (a.name.toLowerCase() === want) {
+          const val = a.value.trim();
+          if (val) return val;
+        }
+      }
+    }
+    return '';
+  };
+  if (/<(?:opml|outline)\b/i.test(text)) {
     try {
       const doc = new DOMParser().parseFromString(text, 'text/xml');
-      const outlines = doc.querySelectorAll('outline[xmlUrl], outline[xmlurl]');
+      const hasErr = !!doc.getElementsByTagName('parsererror').length;
+      const outlines = Array.from(doc.getElementsByTagName('*')).filter((el) => el.localName.toLowerCase() === 'outline');
+      const isOpmlDoc = !hasErr && (doc.documentElement?.localName.toLowerCase() === 'opml' || outlines.length > 0);
       outlines.forEach((o) => {
-        const url = (o.getAttribute('xmlUrl') || o.getAttribute('xmlurl') || '').trim();
-        if (!url) return;
-        const name = (o.getAttribute('title') || o.getAttribute('text') || '').trim();
+        const url = attr(o, ['xmlurl']);
+        if (!url || !isFeedUrl(url)) return;
+        const name = attr(o, ['title', 'text']);
         let cat = '';
         let p = o.parentElement;
-        while (p && p.tagName.toLowerCase() === 'outline') {
-          const pTitle = (p.getAttribute('title') || p.getAttribute('text') || '').trim();
+        while (p && p.localName.toLowerCase() === 'outline') {
+          const pTitle = attr(p, ['title', 'text']);
           if (pTitle) { cat = pTitle; break; }
           p = p.parentElement;
         }
         list.push({ name, url, category: cat || defaultCategory || '' });
       });
-      if (list.length > 0) return list;
+      if (list.length > 0 || isOpmlDoc) return list;
     } catch (_) {}
   }
+  const hasUnquoted = (s, ch) => {
+    let q = false, atStart = true;
+    for (let i = 0; i < s.length; i++) {
+      const c = s[i];
+      if (q) {
+        if (c === '"') { if (s[i + 1] === '"') i++; else q = false; }
+      } else if (atStart && c === '"') {
+        q = true; atStart = false;
+      } else if (c === ch) {
+        return true;
+      } else if (c === ',') {
+        atStart = true;
+      } else if (c !== ' ' && c !== '\t') {
+        atStart = false;
+      }
+    }
+    return false;
+  };
+  const fromParts = (parts, joinRest = false) => {
+    const clean = parts.map((p) => p.trim());
+    if (clean.length >= 3) {
+      const url = joinRest && clean.length > 3 && isFeedUrl(clean[2]) ? clean.slice(2).join(',') : clean[2];
+      if (isFeedUrl(url)) return { category: clean[0] || defaultCategory || '', name: clean[1], url };
+      if (joinRest && isFeedUrl(clean[1])) {
+        const joined = clean.slice(1).join(',');
+        if (isFeedUrl(joined)) return { category: defaultCategory || '', name: clean[0], url: joined };
+      }
+      return null;
+    }
+    if (clean.length === 2) {
+      if (isFeedUrl(clean[0])) return { category: defaultCategory || '', name: clean[1], url: clean[0] };
+      if (isFeedUrl(clean[1])) return { category: defaultCategory || '', name: clean[0], url: clean[1] };
+      return null;
+    }
+    if (clean.length === 1 && isFeedUrl(clean[0])) {
+      return { category: defaultCategory || '', name: '', url: clean[0] };
+    }
+    return null;
+  };
+  const splitCsv = (line) => line.match(/(?:^|,)("(?:[^"]|"")*"|[^,]*)/g)
+    ?.map((s) => s.replace(/^,/, '').trim().replace(/^"|"$/g, '').replace(/""/g, '"').trim()) || line.split(',');
   const lines = text.split(/\r?\n/).map((l) => l.trim()).filter((l) => l && !l.startsWith('#'));
   for (const line of lines) {
-    let parts;
-    if (line.includes('|')) {
-      parts = line.split('|').map((p) => p.trim());
-    } else if (line.includes('\t')) {
-      parts = line.split('\t').map((p) => p.trim());
-    } else if (line.includes(',')) {
-      parts = line.match(/(?:^|,)("(?:[^"]|"")*"|[^,]*)/g)?.map((s) => s.replace(/^,/, '').trim().replace(/^"|"$/g, '').replace(/""/g, '"').trim()) || line.split(',').map((p) => p.trim());
-    } else {
-      parts = [line.trim()];
+    let entry = null;
+    if (line.includes('\t')) {
+      entry = fromParts(line.split('\t'));
     }
-    let category = defaultCategory || '', name = '', url = '';
-    if (parts.length >= 3) {
-      category = parts[0] || defaultCategory || ''; name = parts[1]; url = parts[2];
-    } else if (parts.length === 2) {
-      if (parts[0].startsWith('http://') || parts[0].startsWith('https://')) {
-        url = parts[0]; name = parts[1];
-      } else if (parts[1].startsWith('http://') || parts[1].startsWith('https://')) {
-        name = parts[0]; url = parts[1];
+    if (!entry && hasUnquoted(line, '|')) {
+      entry = fromParts(line.split('|'));
+    }
+    if (!entry && line.includes(',')) {
+      const comma = line.indexOf(',');
+      const q = line.search(/[?#]/);
+      const bareCommaUrl = isFeedUrl(line) && ((q !== -1 && q < comma) || line.indexOf('/', comma + 1) !== -1);
+      if (bareCommaUrl) {
+        entry = { category: defaultCategory || '', name: '', url: line };
+      } else {
+        entry = fromParts(splitCsv(line), true);
       }
-    } else {
-      url = parts[0];
     }
-    if (!url || (!url.startsWith('http://') && !url.startsWith('https://'))) continue;
-    list.push({ name, url, category });
+    if (!entry && isFeedUrl(line)) {
+      entry = { category: defaultCategory || '', name: '', url: line };
+    }
+    if (entry) list.push(entry);
   }
   return list;
 }
@@ -3935,16 +4481,28 @@ const cameraId = () => Array.from({ length: 12 }, () => '0123456789abcdefghijklm
 function renderCameras() {
   cfg.cameras ??= { ffmpeg: '', sources: [] };
   cfg.cameras.sources ??= [];
+  // this computer's screen (#1131) has no address: its row says what it is instead, and has no RTSP transport
+  const screen = (c) => c.kind === 'desktop';
   $('cameraList').replaceChildren(...cfg.cameras.sources.map((c, i) => h('div', { class: 'cal-row cam-row' },
-    h('input', { type: 'text', value: c.name || '', maxlength: '60', placeholder: t('s.camera.name'), oninput: (e) => { c.name = e.target.value; changed(); } }),
-    h('input', { type: 'text', class: 'cal-url', value: c.url || '', placeholder: 'rtsp://user:password@192.168.1.20:554/stream1', spellcheck: 'false', autocomplete: 'off',
-      oninput: (e) => { c.url = e.target.value.trim(); changed(); } }),
+    h('input', { type: 'text', value: c.name || '', maxlength: '60', placeholder: screen(c) ? t('s.camera.screenName') : t('s.camera.name'), oninput: (e) => { c.name = e.target.value; changed(); } }),
+    screen(c) ? h('span', { class: 'cal-url hint' }, t('s.camera.screenName'))
+      : h('input', { type: 'text', class: 'cal-url', value: c.url || '', placeholder: 'rtsp://user:password@192.168.1.20:554/stream1', spellcheck: 'false', autocomplete: 'off',
+        oninput: (e) => { c.url = e.target.value.trim(); changed(); } }),
     h('select', { title: 'Pictures a second', onchange: (e) => { c.fps = +e.target.value; changed(); } },
       ...[1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map((n) => h('option', { value: n, selected: (c.fps || 5) === n }, tcv('{n} fps', { n })))),
-    h('select', { title: 'RTSP transport', onchange: (e) => { c.transport = e.target.value; changed(); } },
+    screen(c) ? null : h('select', { title: 'RTSP transport', onchange: (e) => { c.transport = e.target.value; changed(); } },
       ...[['tcp', 'TCP'], ['udp', 'UDP']].map(([v, l]) => h('option', { value: v, selected: (c.transport || 'tcp') === v }, l))),
     h('button', { class: 'btn sm danger', onclick: () => { cfg.cameras.sources.splice(i, 1); renderCameras(); changed(); } }, t('s.js.remove')))));
+  // there is one screen
+  $('cameraAddScreen').disabled = cfg.cameras.sources.some(screen);
 }
+$('cameraAddScreen').onclick = () => {
+  cfg.cameras ??= { ffmpeg: '', sources: [] };
+  cfg.cameras.sources ??= [];
+  if (cfg.cameras.sources.some((c) => c.kind === 'desktop')) return;
+  cfg.cameras.sources.push({ id: cameraId(), kind: 'desktop', name: '', url: '', transport: 'tcp', fps: 5 });
+  renderCameras(); changed();
+};
 $('cameraAdd').onclick = () => {
   cfg.cameras ??= { ffmpeg: '', sources: [] };
   cfg.cameras.sources ??= [];
@@ -4013,6 +4571,8 @@ const TRIGGERS = {
   'ci-failed': { label: 'CI fails on my pull request', match: 'any repo (or: api|web)' },
   'battery-low': { label: 'a device battery is below', value: '%', def: 20, match: 'any device (or: mouse|headset)' },
   'ping-high': { label: 'the network is slow', value: 'ms (or unreachable)', def: 150 },
+  'website-down': { label: 'a website is down', match: 'any site (or: home|blog)' },
+  'trello-due': { label: 'a Trello card is due (today or overdue)', match: 'any board (or: work|home)' },
   always: { label: 'always (use the days and hours below)' },
 };
 const ACTIONS = { goto: 'show the page', notify: 'show a notification', push: 'push a value', shortcut: 'run a shortcut', night: 'show the night screen' };
@@ -4176,20 +4736,104 @@ function renderControlsSide() {
   const top = $('controlsTopOpt');
   if (top) top.disabled = (cfg.display?.controlsSide || 'none') !== 'none';
 }
-// a tone can be chosen and heard only while its sound is on (#1210)
+// a tone can be chosen and heard only while its sound is on (#1210); custom sounds (#1339) override the dropdown when uploaded
 const TONE_SOUNDS = ['finish', 'approval', 'notify'];
+let soundRevs = {};
+let soundGen = 0;
+const toneBufCache = new Map();
 function renderTones() {
-  for (const sound of TONE_SOUNDS) $(sound + 'Tone').disabled = $(sound + 'TonePlay').disabled = !cfg.display?.[sound + 'Sound'];
+  for (const sound of TONE_SOUNDS) {
+    const on = !!cfg.display?.[sound + 'Sound'];
+    const custom = !!soundRevs[sound];
+    $(sound + 'Tone').disabled = $(sound + 'TonePlay').disabled = $(sound + 'ToneUpload').disabled = $(sound + 'ToneClear').disabled = !on;
+    $(sound + 'ToneCustom').hidden = $(sound + 'ToneClear').hidden = !custom;
+  }
 }
-// plays the tone as chosen now, saved or not, at the volume set below; a click is what lets a browser play it
+async function refreshSoundRevs() {
+  const gen = ++soundGen;
+  try {
+    const r = await fetch('/api/config');
+    if (!r.ok || gen !== soundGen) return;
+    const j = await r.json();
+    if (gen !== soundGen) return;
+    soundRevs = j?.config?.soundRevs || {};
+    toneBufCache.clear();
+    renderTones();
+  } catch (_) {}
+}
+function soundContentType(file) {
+  if (file.type && file.type !== 'application/octet-stream') return file.type;
+  const n = (file.name || '').toLowerCase();
+  if (n.endsWith('.mp3')) return 'audio/mpeg';
+  if (n.endsWith('.wav')) return 'audio/wav';
+  if (n.endsWith('.ogg')) return 'audio/ogg';
+  return 'application/octet-stream';
+}
+async function uploadTone(sound, input) {
+  const f = input?.files?.[0];
+  if (input) input.value = '';
+  if (!f) return;
+  if (f.size > 512 * 1024) { toast(t('s.display.tone.tooBig'), true); return; }
+  try {
+    const headers = { 'Content-Type': soundContentType(f) };
+    if (cfgVersion) headers['X-Config-Version'] = cfgVersion;
+    const res = await fetch(`/api/settings/sound?kind=${encodeURIComponent(sound)}`, { method: 'POST', headers, body: f });
+    const j = await res.json().catch(() => ({}));
+    if (j.version) cfgVersion = j.version;
+    if (!res.ok) { toast(j.error || t('s.js.saveFailed'), true); return; }
+    soundGen++;
+    soundRevs[sound] = j.rev || String(Date.now());
+    toneBufCache.delete(sound);
+    renderTones();
+    toast(t('s.display.tone.uploaded'));
+  } catch (e) { toast(e.message, true); }
+}
+async function clearTone(sound) {
+  try {
+    const headers = {};
+    if (cfgVersion) headers['X-Config-Version'] = cfgVersion;
+    const res = await fetch(`/api/settings/sound?kind=${encodeURIComponent(sound)}`, { method: 'DELETE', headers });
+    const j = await res.json().catch(() => ({}));
+    if (j.version) cfgVersion = j.version;
+    if (!res.ok) { toast(j.error || t('s.js.saveFailed'), true); return; }
+    soundGen++;
+    delete soundRevs[sound];
+    toneBufCache.delete(sound);
+    renderTones();
+    toast(t('s.display.tone.cleared'));
+  } catch (e) { toast(e.message, true); }
+}
+// plays the tone as chosen now (or custom upload when present), at the volume set below
 let toneCtx = null;
-function playTone(sound) {
+async function playTone(sound) {
   try {
     const Ctx = window.AudioContext || window.webkitAudioContext;
     if (!Ctx) return;
     if (!toneCtx) toneCtx = new Ctx();
     if (toneCtx.state === 'suspended') { const r = toneCtx.resume(); if (r && r.catch) r.catch(() => {}); }
-    PhoneBoxTones.play(toneCtx, PhoneBoxTones.pick(cfg.display?.[sound + 'Tone'], sound), cfg.display?.finishSoundVolume);
+    const vol = cfg.display?.finishSoundVolume;
+    const rev = soundRevs[sound];
+    if (rev) {
+      try {
+        let cached = toneBufCache.get(sound);
+        if (!cached || cached.rev !== rev) {
+          const r = await fetch(`/api/sound/${encodeURIComponent(sound)}?v=${encodeURIComponent(String(rev))}`);
+          if (!r.ok) throw new Error('HTTP ' + r.status);
+          const buf = await toneCtx.decodeAudioData(await r.arrayBuffer());
+          cached = { rev, buf };
+          toneBufCache.set(sound, cached);
+        }
+        const src = toneCtx.createBufferSource();
+        const gain = toneCtx.createGain();
+        src.buffer = cached.buf;
+        gain.gain.value = Math.min(100, Math.max(10, +vol || 60)) / 100;
+        src.connect(gain);
+        gain.connect(toneCtx.destination);
+        src.start();
+        return;
+      } catch (_) {}
+    }
+    PhoneBoxTones.play(toneCtx, PhoneBoxTones.pick(cfg.display?.[sound + 'Tone'], sound), vol);
   } catch (_) {}
 }
 function renderClaudeAnswers() {
@@ -4544,9 +5188,10 @@ function customIconField(s) {
     // revoke the newer call's URL out from under the <img>, or overwrite it with its own (stale) response
     const mine = ++refreshSeq;
     preview.style.visibility = 'hidden';
+    preview.removeAttribute('src');
     if (previewUrl) { URL.revokeObjectURL(previewUrl); previewUrl = null; }
     try {
-      const res = await fetch(`/api/shortcuts/icon?id=${encodeURIComponent(s.id)}&v=${Date.now()}`);
+      const res = await fetch(`/api/shortcuts/icon?id=${encodeURIComponent(s.id)}&upload=true&v=${Date.now()}`);
       if (!res.ok || mine !== refreshSeq) return;
       const blob = await res.blob();
       if (mine !== refreshSeq) return;
@@ -4635,7 +5280,7 @@ function actionFields(s, upd, text, cmdIn, preset) {
   } else {
     fields.push(h('div', { class: 'field' }, h('label', {}, t('s.k.steps')),
       area((s.steps || []).join('\n'), 'keys:ctrl+c\nwait:200\ntext:Hello\nshortcut:terminal', 6, (e) => upd('steps', e.target.value.split('\n').map((x) => x.trim()).filter(Boolean), false)),
-      h('span', { class: 'hint' }, t('s.k.macroHint')), h('span', { class: 'hint' }, t('s.k.clipboardWarn'))));
+      h('span', { class: 'hint macro-help' }, t('s.k.macroHint')), h('span', { class: 'hint' }, t('s.k.clipboardWarn'))));
   }
   if (osName === 'macos' && kind !== 'run' && kind !== 'cycle') fields.push(h('p', { class: 'hint' }, t('s.k.macosPermission')));
   if (osName === 'linux' && kind !== 'run' && kind !== 'cycle') fields.push(h('p', { class: 'hint' }, t('s.k.linuxNeedsXdotool')));
@@ -4808,10 +5453,18 @@ function renderControlSettings() {
       if(slot)slot.replaceChildren(h('a',{href:j.url,target:'_blank',rel:'noopener'},t('s.cd.continueSpotify')));
     }),btn(t('s.cd.checkConn'),async()=>{const j=await request('spotify/state','GET');
       // "Connect Spotify in desktop settings" is the phone's wording; here it just means not connected yet
-      $('spotifyResult').textContent=j.connected?t('s.cd.connected'):(!j.error || j.error === 'Connect Spotify in desktop settings')?t('s.cd.notConnected'):j.error;}),
+      $('spotifyResult').textContent=j.connected?t('s.cd.connected'):(!j.error || j.error === 'Connect Spotify in desktop settings')?t('s.cd.notConnected'):j.error;
+      $('spotifyLibraryNote').hidden=!j.libraryReconnect;}),
     btn(t('s.cd.disconnect'),async()=>{await request('spotify/disconnect');$('spotifyResult').textContent=t('s.cd.disconnected');}),
-    h('p',{class:'hint',id:'spotifyResult','aria-live':'polite'}));
+    h('p',{class:'hint',id:'spotifyResult','aria-live':'polite'}),
+    // library widget needs a reconnect (#1283)
+    h('p',{class:'hint',id:'spotifyLibraryNote',hidden:true},t('s.cd.spotifyLibraryReconnect')));
   root.append(spotify);
+  // Smart Stack children count too, like the agent's Widgets(enabledPagesOnly)
+  const kids=w=>{ if(w.type!=='stack') return []; let a=w.options?.widgets; if(typeof a==='string') try{ a=JSON.parse(a); }catch(e){ a=[]; }
+    return Array.isArray(a)?a.filter(x=>x && x.enabled!==false && x.active!==false):[]; };
+  if(cfg.pages?.some(p=>p.enabled!==false && (p.widgets||[]).some(w=>w.type==='spotify-library' || kids(w).some(x=>x.type==='spotify-library'))))
+    fetch('/api/controls/spotify/state').then(r=>r.ok?r.json():null).then(j=>{const n=$('spotifyLibraryNote');if(n&&j?.libraryReconnect){n.hidden=false;spotify.open=true;}}).catch(()=>{});
   // Plex: the server address and token stay on this computer; the token goes to the server only, never to the player
   const plexStatus=h('p',{class:'hint'});
   // The connection key is read from the current config (cfg, not the captured c), so Apply JSON counts as a change.
@@ -5079,6 +5732,7 @@ function renderControlSettings() {
 
 function appearanceEditor(owner, parents, label, widget = false) {
   const root = h('details', { 'aria-label': label, class: 'appearance-editor', style: { marginTop: '12px' } });
+  if (widget) root.open = true;
   const effective = () => PhoneBoxAppearance.resolve(...parents(), owner.appearance);
   const update = () => { changed(); renderCanvas(); };
   const set = (key, value) => {
@@ -5090,12 +5744,11 @@ function appearanceEditor(owner, parents, label, widget = false) {
   const render = () => {
     const current = effective();
     const style = h('select', { 'aria-label': t('s.ap.surface'), onchange: e => {
-      if (e.target.value) owner.appearance = { style: e.target.value }; else delete owner.appearance;
-      update(); render();
+      set('style', e.target.value || null); render();
     } }, ...[['', 'Inherit / current look'], ['default', 'Original appearance'], ['cards', 'Rounded cards'], ['flat', 'Flat surfaces'], ['borderless', 'Content only'], ['seamless', 'Seamless panel'], ['glass', 'Glass']]
       .map(([value, text]) => h('option', { value, selected: (owner.appearance?.style || '') === value }, tl(text))));
     const fields = [h('div', { class: 'field' }, h('label', {}, t('s.ap.surface')), style)];
-    const fontLabels = { default: 'Original font', sans: 'Sans-serif', rounded: 'Rounded', condensed: 'Condensed', serif: 'Serif', mono: 'Monospace' };
+    const fontLabels = { default: 'Original font', sans: 'Sans-serif', rounded: 'Rounded', condensed: 'Condensed', serif: 'Serif', mono: 'Monospace', custom: 'Custom font' };
     const inheritedFont = (() => {
       const inherited = { ...(owner.appearance || {}) }; delete inherited.font;
       return PhoneBoxAppearance.resolve(...parents(), inherited).font;
@@ -5103,7 +5756,8 @@ function appearanceEditor(owner, parents, label, widget = false) {
     fields.push(h('div', { class: 'field' }, h('label', {}, t('s.ap.font')),
       h('select', { 'aria-label': t('s.ap.font'), onchange: e => { set('font', e.target.value || null); render(); } },
         h('option', { value: '', selected: owner.appearance?.font == null }, !inheritedFont || inheritedFont === 'default' ? t('s.appearance.originalWidgetFont') : t('s.ap.inheritFont', { font: tl(fontLabels[inheritedFont]) })),
-        ...Object.entries(fontLabels).map(([value, text]) => h('option', { value, selected: owner.appearance?.font === value }, tl(text))))));
+        ...Object.entries(fontLabels).map(([value, text]) => h('option', { value, selected: owner.appearance?.font === value }, tl(text)))),
+      ...(owner.appearance?.font === 'custom' ? customFontControls() : [])));
     const numeric = (key, title, max, fallback, min = 0, step = 1, unit = ' px') => {
       const value = current[key];
       const output = h('output', { style: { minWidth: '80px', fontVariantNumeric: 'tabular-nums' } }, value == null ? tl('Automatic') : value + unit);
@@ -5118,6 +5772,46 @@ function appearanceEditor(owner, parents, label, widget = false) {
     if (!widget) numeric('gap', t('s.ap.gap'), 24, 8);
     numeric('padding', t('s.ap.padding'), 24, 12);
     if (!widget) numeric('pagePadding', t('s.ap.pagePadding'), 32, 14);
+    // The PR's widget appearance controls: colours and fills, plus the per-widget fill override.
+    const own = owner.appearance || {};
+    const themeColor = cfg.display?.theme === 'white' ? '#000000' : '#ffffff';
+    const reset = (key, title) => h('button', { type: 'button', class: 'btn sm',
+      'aria-label': t('s.ap.inherit') + ' · ' + title, onclick: () => { set(key, null); render(); } }, t('s.ap.inherit'));
+    const range = (key, title, value, options = {}) => {
+      const output = h('output', {}, value + '%');
+      const input = h('input', { type: 'range', min: 0, max: 100, value,
+        disabled: !!options.disabled, 'aria-label': title });
+      input.oninput = () => { set(key, Number(input.value)); output.textContent = input.value + '%'; };
+      return h('div', { class: 'field' }, h('label', {}, title),
+        h('div', { class: 'row', style: { gap: '8px' } }, input, output, ...(options.reset ? [reset(key, title)] : [])));
+    };
+    const color = (key, title) => {
+      const input = h('input', { type: 'color', value: current[key] ?? themeColor, 'aria-label': title,
+        style: { width: '56px', height: '34px', padding: '2px' } });
+      input.oninput = () => set(key, input.value);
+      input.onchange = input.oninput;
+      return h('div', { class: 'field' }, h('label', {}, title),
+        h('div', { class: 'row', style: { gap: '8px' } }, input, reset(key, title)));
+    };
+    if (widget) {
+      const globalFill = cfg.display?.widgetFill ?? 100;
+      const useGlobal = own.useGlobalFill !== false;
+      const global = h('input', { type: 'checkbox', checked: useGlobal, onchange: e => {
+        if (!e.target.checked && own.widgetFill == null)
+          owner.appearance = { ...owner.appearance, widgetFill: globalFill };
+        set('useGlobalFill', e.target.checked ? null : false);
+        render();
+      } });
+      fields.push(h('label', { class: 'check' }, global, t('s.ap.useGlobalFill')),
+        range('widgetFill', t('s.display.widgetFill'), useGlobal ? globalFill : own.widgetFill ?? globalFill, { disabled: useGlobal }));
+    }
+    fields.push(
+      color('textColor', t('s.ap.textColor')),
+      color('elementColor', t('s.ap.elementColor')),
+      color('controlColor', t('s.ap.controlColor')),
+      range('controlFill', t('s.ap.controlFill'), current.controlFill ?? 12, { reset: true }),
+      color('sliderColor', t('s.ap.sliderColor')),
+      range('sliderFill', t('s.ap.sliderFill'), current.sliderFill ?? 12, { reset: true }));
     const on = window.PhoneBoxI18n?.tp('On') ?? 'On';
     const off = window.PhoneBoxI18n?.tp('Off') ?? 'Off';
     for (const [key, title] of [['border', t('s.ap.border')], ['shadow', t('s.ap.shadow')]]) {
@@ -5136,7 +5830,6 @@ function appearanceEditor(owner, parents, label, widget = false) {
   };
   render(); return root;
 }
-
 function fitAppearancePreview() {
   if (appearancePreviewFrame)
     fitPreviewFrame(appearancePreviewFrame.parentElement, appearancePreviewFrame, previewViewport(EDITOR_SCREENS.phone));
@@ -5249,6 +5942,7 @@ function bindLanguage() {
 }
 
 function bindForm() {
+  drawWallpaperCrop();
   renderAppearanceSettings();
   renderControlSettings();
   bindLanguage();
@@ -5257,22 +5951,26 @@ function bindForm() {
     if (p === 'display.language') return;
     const v = getPath(cfg, p);
     if (el.type === 'checkbox') el.checked = !!v;
-    else if (type === 'device-serials' || type === 'stock-symbols') el.value = (Array.isArray(v) ? v : []).join('\n');
+    else if (type === 'device-serials' || type === 'stock-symbols' || type === 'lines') el.value = (Array.isArray(v) ? v : []).join('\n');
     else if (type === 'hour12') el.value = v === true || v === 'true' ? 'true' : v === 'auto' ? 'auto' : 'false';
-    else el.value = v ?? '';
+    else if (p === 'display.pixelShiftDistance') el.value = v === 4 || v === 8 ? v : 2;
+    else el.value = v ?? (p === 'display.widgetFill' ? 100 : '');
+    if (p === 'display.widgetFill') $('widgetFillValue').textContent = el.value + '%';
     el.oninput = el.onchange = () => {
       let val = el.type === 'checkbox' ? el.checked : el.value;
       if (type === 'num') val = parseFloat(val);
       if (type === 'int') val = parseInt(val || '0', 10);
       if (p === 'libreHardwareMonitorPort') val = el.valueAsNumber;
-      if (type === 'device-serials') val = [...new Set(val.split('\n').map(s => s.trim()).filter(Boolean))];
+      if (type === 'device-serials' || type === 'lines') val = [...new Set(val.split('\n').map(s => s.trim()).filter(Boolean))];
       if (type === 'stock-symbols') val = [...new Set(val.toLowerCase().split(/[\n,;]+/).map(s => s.trim()).filter(Boolean))];
       if (type === 'hour12') val = val === 'true' ? true : val === 'auto' ? 'auto' : false;
       if (p === 'adbPath' && val === '') val = null;
       setPath(cfg, p, val);
+      if (p === 'display.widgetFill') $('widgetFillValue').textContent = val + '%';
       if (p === 'libreHardwareMonitorPort') renderLhmSetup();
       $('nbv').textContent = Math.round(cfg.night.brightness * 100) + '%';
       if (p === 'charge.method') renderCharge();
+      if (p === 'computerTime.ignore') renderComputerTimeApps();
       if (p === 'lan.enabled') renderLanStatus();
       if (p === 'bridge.notifications' || p === 'bridge.filesToPhone') renderBridge();
       if (p === 'claude.answerQuestions') renderClaudeAnswers();
@@ -5287,7 +5985,12 @@ function bindForm() {
   renderMqtt();
   renderKlipper();
   renderBambu();
+  renderOctoPrint();
+  renderWebsites();
+  renderComputerTimeApps();
   renderSlack();
+  renderTrello();
+  renderOllamaKey();
   renderSlackScopes();
   renderClaudeDirs();
   renderBridge();
@@ -5299,16 +6002,16 @@ function bindForm() {
 }
 
 function bindCodexBar() {
-  cfg.codexBar ??= { providers: ['claude', 'codex', 'antigravity', 'grok'], rotate: true, pageSize: 2, rotateInterval: 8 };
+  cfg.codexBar ??= { providers: DEFAULT_PROVIDERS, rotate: true, pageSize: 2, rotateInterval: 8 };
   if (cfg.codexBar.rotate === undefined) cfg.codexBar.rotate = true;
-  const provs = Array.isArray(cfg.codexBar.providers) ? cfg.codexBar.providers : ['claude', 'codex', 'antigravity', 'grok'];
-  ['claude', 'codex', 'antigravity', 'grok'].forEach((id) => {
+  const provs = Array.isArray(cfg.codexBar.providers) ? cfg.codexBar.providers : DEFAULT_PROVIDERS;
+  ALL_PROVIDERS.forEach((id) => {
     const el = $('cb_' + id);
     if (!el) return;
     el.checked = provs.includes(id);
     el.onchange = () => {
       const cur = Array.isArray(cfg.codexBar.providers) ? cfg.codexBar.providers : [];
-      const next = ['claude', 'codex', 'antigravity', 'grok'].filter((x) => x === id ? el.checked : cur.includes(x));
+      const next = ALL_PROVIDERS.filter((x) => x === id ? el.checked : cur.includes(x));
       if (!next.length) { el.checked = true; toast(t('s.js.keepOneAi'), true); return; }
       cfg.codexBar.providers = next;
       changed();
@@ -5368,8 +6071,10 @@ async function loadInfo() {
     const lhmText = t(lhmKey);
     lhmStatus.dataset.i18n = lhmKey;
     if (lhmStatus.textContent !== lhmText) lhmStatus.textContent = lhmText;
+    $('cameraScreen').hidden = osName !== 'windows'; // ffmpeg's gdigrab: Windows only
     if ($('phoneMicCard')) { $('phoneMicCard').hidden = osName !== 'windows'; if (osName === 'windows') renderPhoneMicState(); }
     $('deviceBatteriesCard').hidden = osName !== 'windows'; // the Corsair reader is Windows only
+    $('computerTimeCard').hidden = osName !== 'windows'; // recording is Windows only for now
     $('followComputerLockOption').style.display = osName === 'macos' ? '' : 'none';
     $('bridgeCard').style.display = osName === 'macos' ? '' : 'none';
     refreshIndexStatus(); // the index offers only the settings this system has, so it follows those three lines
@@ -5448,18 +6153,25 @@ function fillDefaults() {
   cfg.nvidiaSmi ??= true;
   cfg.batteries ??= { corsair: false };
   cfg.pages = fitPages(cfg.pages); cfg.shortcuts ??= []; cfg.rules ??= []; cfg.display ??= {}; cfg.display.wallpaper ??= { dim: 45, blur: 0 }; cfg.night = { enabled: true, start: '00:30', end: '07:30', brightness: 0.02, torch: 'off', torchMin: 5, ...cfg.night }; cfg.weather ??= {}; cfg.weather.unit ??= 'celsius'; cfg.weather.model ??= ''; cfg.photos ??= { source: 'folder', folder: '', subfolders: true, immichUrl: '', immichKey: '', immichAlbum: '', immichAlbumName: '' }; cfg.lan ??= { enabled: false, port: 8766 }; cfg.updates ??= { auto: true, repo: 'ersinkoc/phonebox' }; cfg.claude ??= { phoneApprovals: true, timeoutSec: 90, onlyWhenAway: false, shareSessionTitles: false, shareConversation: false, replyOnStop: false, watchWsl: false }; cfg.claude.extraCredentialDirs ??= []; cfg.opencode ??= { phoneApprovals: false, timeoutSec: 90, onlyWhenAway: false, alwaysCountdownSec: 10, watchWsl: false, shareSessionTitles: false, sessions: false };
-  cfg.codexBar ??= { providers: ['claude', 'codex', 'antigravity', 'grok'], rotate: true, pageSize: 2, rotateInterval: 8 };
+  cfg.codexBar ??= { providers: DEFAULT_PROVIDERS, rotate: true, pageSize: 2, rotateInterval: 8 };
   for (const [k, v] of Object.entries({ language: 'auto', hour12: false, idleReturnSec: 90, switchCountdownSec: 3, touchGraceSec: 20, minDwellSec: 15, holdMaxMin: 30, keepAwake: true, openOnConnect: true,
+    finishVibrationPattern: 'default', finishVibrationStrength: 'default',
     showSeconds: true, weekStart: 'monday', vibrate: true, finishToast: true, finishToastSec: 3, finishSound: false, approvalSound: false, notifySound: false, finishTone: 'rising', approvalTone: 'beeps', notifyTone: 'beeps', finishSoundVolume: 70, volumeKeys: true, artTint: true, nightWhenUnreachable: false, unreachableNightDelayMin: 5, proximityWake: true, orientation: 'landscape', tabletRows: false, theme: 'default', accent: '#2dd4bf' })) cfg.display[k] ??= v;
   cfg.charge ??= { enabled: false, min: 50, max: 80, method: 'ha' };
   cfg.steam ??= { enabled: false };
   cfg.slack ??= { enabled: false };
+  cfg.trello ??= { enabled: false };
+  cfg.ollama ??= {};
   cfg.klipper ??= { enabled: false, printers: [] };
   cfg.bambu ??= { enabled: false, printers: [] };
+  cfg.octoPrint ??= { enabled: false, printers: [] };
+  cfg.websites ??= { enabled: false, everySec: 60, sites: [] };
+  cfg.computerTime = { enabled: false, idleMin: 5, ignore: [], ...cfg.computerTime };
   cfg.stocks ??= [];
   cfg.workBuddy = { sessions: false, phoneApprovals: false, onlyWhenAway: false, timeoutSec: 90, alwaysAllow: false, alwaysCountdownSec: 10, showProgress: false, shareSessionTitles: false, progressDetail: 'off', showUsage: false, ...cfg.workBuddy };
   // Pi and Gentle Shell ask through the same hook; the switches are what tells the two prompts apart
   cfg.pi = { sessions: false, shareSessionTitles: false, phoneApprovals: false, ...cfg.pi };
+  cfg.vibe = { sessions: false, shareSessionTitles: false, phoneApprovals: false, timeoutSec: 90, ...cfg.vibe };
   cfg.gentleShell = { sessions: false, shareSessionTitles: false, phoneApprovals: false, ...cfg.gentleShell };
 }
 
@@ -5476,12 +6188,13 @@ async function load({ keepView = false } = {}) {
   if (window.PhoneBoxI18n) applyLanguageUi(cfg.display?.language || 'auto');
   else localizeCatalog();
   forgetDeckPics(); // the settings were just re-read: an icon may have been uploaded or removed elsewhere
+  forgetPagePics(); // and so may a page's own picture
   renderPages(); renderDeck(); renderRules(); renderCalendars(); renderFeeds(); renderCameras(); renderConsole(); renderNetAdapters(); renderCharge(); bindForm();
   // the editors fill in the sections and fields they own (feeds, cameras, an action's "enabled", ...), so the
   // baseline is taken after they ran: otherwise a freshly loaded page already counts as unsaved, and Revert can never
   // get back to a clean state
   saved = JSON.stringify(cfg);
-  changed(); loadInfo(); loadPhones();
+  changed(); loadInfo(); loadPhones(); refreshSoundRevs();
   // the Appearance and Control Deck cards are drawn by their editors, so the index is rebuilt once they exist
   buildIndex({ keepView }); route({ keepView });
 }
@@ -5493,7 +6206,9 @@ function save() {
   if (saving) return saving;
   const btn = $('save');
   btn.classList.add('busy'); btn.setAttribute('aria-busy', 'true');
-  saving = doSave().finally(() => {
+  // in the pictures' queue until the settings are read again: a picture change moves the settings version, and a Revert
+  // in between would be half undone by that read
+  saving = queuePicture(doSave).finally(() => {
     saving = null;
     btn.classList.remove('busy'); btn.removeAttribute('aria-busy');
   });
@@ -5517,20 +6232,64 @@ async function doSave() {
   }
   const j = await r.json().catch(() => ({}));
   if (!r.ok) { toast(j.error || t('s.couldNotSave'), true); return false; }
+  picsBefore.clear(); // only a save keeps the new pictures: Phone mic's Set up reads the settings again too
   await load({ keepView: true }); // the settings were just read again: the same field stays under the pointer
   toast(t('s.savedToast'));
   return true;
 }
 
 $('save').onclick = save;
-$('revert').onclick = () => { cfg = JSON.parse(saved); forgetDeckPics(); renderPages(); renderDeck(); renderRules(); renderCalendars(); renderFeeds(); renderCameras(); renderConsole(); renderNetAdapters(); renderPhones(); renderCharge(); bindForm(); changed(); };
+// one step in the pictures' queue: a picture chosen while it waits is uploaded after it, never halfway through
+$('revert').onclick = () => queuePicture(() => { cfg = JSON.parse(saved); forgetDeckPics(); renderPages(); renderDeck(); renderRules(); renderCalendars(); renderFeeds(); renderCameras(); renderConsole(); renderNetAdapters(); renderPhones(); renderCharge(); bindForm(); changed(); return restorePictures(); });
+// With two or more phones connected, the arrow next to Open on phone lists them (#1320). The ticks last until the page
+// is reloaded and are never saved: nothing ticked opens on every phone, as before.
+let openPhoneIds = new Set();
+const connectedPhones = () => phonesSeen.filter((p) => p.lastSeen && Date.now() - p.lastSeen < 45_000);
+function renderOpenPhonePick() {
+  const phones = connectedPhones();
+  const pick = $('openPhonePick'), menu = $('openPhoneMenu');
+  openPhoneIds = new Set([...openPhoneIds].filter((id) => phones.some((p) => p.id === id)));
+  if (!pick.firstChild) pick.append(icon('chevron-down'));
+  pick.hidden = phones.length < 2;
+  if (pick.hidden) { menu.hidden = true; pick.setAttribute('aria-expanded', 'false'); return; }
+  const name = (p) => cfg?.phones?.find((x) => x.id === p.id)?.name || p.name || p.model || p.id;
+  menu.replaceChildren(
+    ...phones.map((p) => h('label', { class: 'check' },
+      h('input', { type: 'checkbox', checked: openPhoneIds.has(p.id), 'data-phone': p.id, onchange: (e) => {
+        if (e.target.checked) openPhoneIds.add(p.id); else openPhoneIds.delete(p.id);
+        menu.querySelector('.hint').hidden = openPhoneIds.size > 0;
+      } }), plain(name(p)))),
+    h('p', { class: 'hint', hidden: openPhoneIds.size > 0 }, t('s.openOnPhone.all')));
+}
+// the list follows phones that connect or leave while the page is open, without touching the editor's previews
+async function refreshOpenPhonePick() {
+  try { phonesSeen = await (await fetch('/api/phones')).json(); } catch (_) { return; }
+  renderOpenPhonePick();
+}
+$('openPhonePick').onclick = async () => {
+  const menu = $('openPhoneMenu');
+  if (menu.hidden) await refreshOpenPhonePick();
+  menu.hidden = !menu.hidden || $('openPhonePick').hidden;
+  $('openPhonePick').setAttribute('aria-expanded', String(!menu.hidden));
+};
+document.addEventListener('click', (e) => {
+  if (!$('openPhoneMenu').hidden && !$('openPhoneSplit').contains(e.target)) {
+    $('openPhoneMenu').hidden = true;
+    $('openPhonePick').setAttribute('aria-expanded', 'false');
+  }
+});
+setInterval(() => { if ($('openPhoneMenu').hidden) refreshOpenPhonePick(); }, 10_000);
+
 // Over USB this also wakes the phone and brings the panel to the front (adb); over Wi-Fi the phone switches to the
 // page selected in the editor through the live stream.
 $('openPhone').onclick = async () => {
   let info = null;
   try { info = await (await fetch('/api/info')).json(); } catch (_) { }
   if (!info?.connected) { toast(t('s.noPhoneConnected'), true); return; }
-  if (info.via === 'USB') await fetch('/api/phone/open', { method: 'POST' });
+  // adb cannot tell which phone is which: with phones picked, wake over USB only when no phone left out is on USB
+  const picked = [...openPhoneIds];
+  const leftOutOnUsb = picked.length > 0 && connectedPhones().some((p) => !openPhoneIds.has(p.id) && p.via === 'USB');
+  if (info.via === 'USB' && !leftOutOnUsb) await fetch('/api/phone/open', { method: 'POST' });
   const p = cfg?.pages?.[selPage];
   // the phone only has the saved pages: a page that is new or hidden in unsaved edits is not there yet
   let onPhone = null;
@@ -5540,7 +6299,8 @@ $('openPhone').onclick = async () => {
     return;
   }
   if (p?.id && p.enabled !== false) {
-    await fetch('/api/goto/' + encodeURIComponent(p.id) + '?countdown=0', { method: 'POST' });
+    const only = picked.map((id) => '&device=' + encodeURIComponent(id)).join('');
+    await fetch('/api/goto/' + encodeURIComponent(p.id) + '?countdown=0' + only, { method: 'POST' });
     toast(tcv('Showing {title} on the phone', { title: p.title || tc('this page') }));
   } else toast(t('s.js.openingPanel'));
 };
@@ -5739,6 +6499,33 @@ $('workBuddyAlwaysClear').onclick = () => forgetWorkBuddyAlways(null);
 // Uploaded and removed on its own, like a shortcut icon: the agent bumps the settings version, which tells the phones.
 // Each refresh is numbered: an older one that answers late (the first load racing an upload) must not undo a newer one.
 let wallpaperRefresh = 0, wallpaperShown = null;
+const queuePicture = (job) => (picBusy = picBusy.then(job).catch((err) => toast(err.message, true)));
+// the picture the agent has now, read before it is replaced or removed; when it can't be read nothing is changed
+async function pictureNow(id) {
+  const res = await fetch('/api/wallpaper?' + (id ? 'page=' + encodeURIComponent(id) + '&' : '') + 'v=' + Date.now(), { cache: 'no-store' });
+  if (res.ok) return res.blob();
+  if (res.status === 404) return null;
+  throw new Error(t('s.k.uploadFailed'));
+}
+function pictureChanged(id, before) {
+  if (!picsBefore.has(id)) picsBefore.set(id, before);
+  changed(); // Revert can be pressed now
+}
+// Revert: each picture goes back to what it was. One that fails is kept, so Revert can be pressed again.
+async function restorePictures() {
+  for (const [id, before] of [...picsBefore]) {
+    const headers = cfgVersion ? { 'X-Config-Version': cfgVersion } : {};
+    try {
+      const res = await fetch('/api/settings/wallpaper' + (id ? '?page=' + encodeURIComponent(id) : ''), { method: before ? 'POST' : 'DELETE', headers, body: before });
+      const j = await res.json().catch(() => ({}));
+      if (j.version) cfgVersion = j.version;
+      if (!res.ok) throw new Error(j.error || t('s.k.uploadFailed'));
+      picsBefore.delete(id);
+    } catch (err) { toast(err.message, true); }
+    await (id ? refreshPagePicture(id) : refreshWallpaper());
+  }
+  changed();
+}
 async function refreshWallpaper() {
   const img = $('wallpaperPreview');
   const mine = ++wallpaperRefresh;
@@ -5751,12 +6538,13 @@ async function refreshWallpaper() {
     if (img.dataset.url) URL.revokeObjectURL(img.dataset.url);
     img.dataset.url = URL.createObjectURL(blob);
     img.src = img.dataset.url;
-    img.style.display = '';
+    $('wallpaperCrop').hidden = false;
+    drawWallpaperCrop();
     $('wallpaperRemove').style.display = '';
     wallpaperShown = 'settings-' + mine; // a new address for each picture, which the agent never caches
   } catch (_) {
     if (mine !== wallpaperRefresh) return;
-    img.style.display = 'none';
+    $('wallpaperCrop').hidden = true;
     $('wallpaperRemove').style.display = 'none';
     wallpaperShown = null;
   }
@@ -5767,24 +6555,427 @@ async function sendWallpaper(method, body, type) {
   if (type) headers['Content-Type'] = type;
   if (cfgVersion) headers['X-Config-Version'] = cfgVersion;
   try {
+    const before = await pictureNow('');
     const res = await fetch('/api/settings/wallpaper', { method, headers, body });
     const j = await res.json().catch(() => ({}));
+    if (res.ok || j.version) pictureChanged('', before); // a version: it failed, but the picture may have changed
     // first: a removal that failed still moved the settings version (409 with the new one), and an old one here would
     // make the next upload or removal fail as a conflict
     if (j.version) cfgVersion = j.version;
     if (!res.ok) throw new Error(j.error || t('s.k.uploadFailed'));
+    if (method === 'POST') setCrop(cfg?.display?.wallpaper, { ...CROP_DEFAULT }); // as for a page's picture
     toast(t(method === 'DELETE' ? 's.display.wallpaperRemoved' : 's.display.wallpaperSaved'));
   } catch (err) { toast(err.message, true); }
   refreshWallpaper();
 }
+// the wallpaper is behind every page: its frame has the shape of the panel as the phone holds it (Orientation), not of
+// the layout being edited under Pages
+function wallpaperScreen() {
+  return previewViewport(cfg?.display?.orientation === 'portrait' ? EDITOR_SCREENS.upright : uprightOn() ? EDITOR_SCREENS.phone : editorScreen());
+}
+function drawWallpaperCrop() {
+  if (!cfg || $('wallpaperCrop').hidden) return;
+  const { width, height } = wallpaperScreen();
+  $('wallpaperCrop').style.aspectRatio = `${width} / ${height}`;
+  drawCrop($('wallpaperPreview'), cropOf(cfg.display?.wallpaper), cfg.display?.wallpaper?.blur, { width, height });
+}
+
+// ---------------------------------------------------------------- custom font (Appearance › Font)
+// Uploaded and removed on its own like the wallpaper. The sample line is drawn in the font itself, loaded from the
+// agent under a name of its own, so it never changes the settings page's text.
+let customFontRefresh = 0, customFontShown = null, customFontSample = null;
+// Shown under Font wherever Custom font is chosen (Appearance, a page, a widget): they all share the one file.
+function customFontControls() {
+  const row = h('div', { class: 'row custom-font-controls', style: { alignItems: 'center', gap: '8px', flexWrap: 'wrap', marginTop: '8px' } },
+    h('button', { class: 'btn sm', type: 'button', onclick: () => $('customFontFile').click() }, t('s.display.customFontUpload')),
+    h('button', { class: 'btn sm custom-font-remove', type: 'button', onclick: () => sendCustomFont('DELETE') }, t('s.k.remove')),
+    h('span', { class: 'custom-font-sample', style: { fontFamily: "'PB Custom Sample', sans-serif", fontSize: '18px' } }, 'Aa Bb 0123456789'),
+    h('span', { class: 'custom-font-none hint' }, t('s.display.customFontNone')));
+  const local = localFontPicker();
+  if (local) row.insertBefore(local.button, row.children[1]);
+  syncCustomFontControls(row);
+  return [row, local?.box, h('span', { class: 'hint' }, t('s.display.customFontHint'))];
+}
+function syncCustomFontControls(root = document) {
+  const show = (name, on) => root.querySelectorAll('.custom-font-' + name).forEach(el => { el.style.display = on ? '' : 'none'; });
+  show('remove', customFontShown != null);
+  show('sample', customFontSample != null);
+  show('none', customFontShown == null);
+  show('local', !localFontsOff);
+}
+
+// The fonts installed on this computer, from the browser's Local Font Access API (Chromium; the browser asks for
+// permission on the first click). The chosen family's file goes to the agent like an uploaded one, so the agent
+// needs nothing new. Without the API, or once permission is denied, only the file button is left.
+const LOCAL_FONT_MAX = 4 * 1024 * 1024; // FontStore.MaxBytes
+let localFontFamilies = null, localFontsOff = false;
+navigator.permissions?.query({ name: 'local-fonts' })
+  .then((p) => { if (p.state === 'denied') { localFontsOff = true; syncCustomFontControls(); } })
+  .catch(() => {}); // a browser that does not know the permission has no API either
+
+// One file is sent, so one face stands for its family: Regular, or the upright face nearest to it. A variable
+// font lists each named instance as a face of the same file, so any of them brings every weight.
+// Nearest weight goes the way CSS matches a missing 400: 500 first, then lighter, then heavier.
+const LOCAL_FONT_WEIGHT_ORDER = [400, 500, 300, 200, 100, 600, 700, 800, 900];
+function localFontWeight(s) {
+  const w = s.replace(/[\s_-]/g, '');
+  if (/thin|hairline/.test(w)) return 100;
+  if (/(extra|ultra)light/.test(w)) return 200;
+  if (/(semi|demi)bold/.test(w)) return 600;
+  if (/(extra|ultra)bold/.test(w)) return 800;
+  if (/black|heavy/.test(w)) return 900;
+  if (/light/.test(w)) return 300;
+  if (/medium/.test(w)) return 500;
+  if (/bold/.test(w)) return 700;
+  return 400;
+}
+function localFontRank(style) {
+  const s = String(style || '').toLowerCase();
+  if (s === 'regular') return 0;
+  return (/italic|oblique/.test(s) ? 1000 : 0)
+    + (/condensed|narrow|compressed|crammed|tight|wide|extended|expanded/.test(s) ? 100 : 0)
+    + LOCAL_FONT_WEIGHT_ORDER.indexOf(localFontWeight(s)) * 2 + 1;
+}
+function groupLocalFonts(fonts) {
+  const families = new Map();
+  for (const face of fonts) {
+    const family = String(face.family || face.fullName || '').trim();
+    if (!family) continue;
+    const entry = families.get(family);
+    if (!entry) families.set(family, { family, face, rank: localFontRank(face.style), check: null });
+    else if (localFontRank(face.style) < entry.rank) { entry.face = face; entry.rank = localFontRank(face.style); }
+  }
+  return [...families.values()].sort((a, b) => a.family.localeCompare(b.family));
+}
+// What the agent would refuse, known before sending: a file over its limit, and a collection (.ttc), which the
+// browser hands over whole, not the one font in it. The file is read again when chosen: kept, hundreds of them
+// would fill the memory.
+function checkLocalFont(entry) {
+  if (!entry.check) {
+    entry.check = (async () => {
+      const blob = await entry.face.blob();
+      if (blob.size > LOCAL_FONT_MAX) return { problem: 's.display.customFontTooLarge' };
+      const head = new DataView(await blob.slice(0, 12).arrayBuffer());
+      if (head.byteLength < 12) return {};
+      if (head.getUint32(0) === 0x74746366) return { problem: 's.display.customFontCollection' }; // "ttcf"
+      const tables = new DataView(await blob.slice(12, 12 + head.getUint16(4) * 16).arrayBuffer());
+      for (let at = 0; at + 4 <= tables.byteLength; at += 16) if (tables.getUint32(at) === 0x66766172) return { variable: true }; // "fvar"
+      return {};
+    })();
+    entry.check.catch(() => { entry.check = null; }); // a font that could not be read is asked again when chosen
+  }
+  return entry.check;
+}
+function localFontPicker() {
+  if (typeof window.queryLocalFonts !== 'function') return null;
+  const search = h('input', { type: 'search', placeholder: t('s.display.customFontSearch'), 'aria-label': t('s.display.customFontSearch') });
+  const list = h('div', { class: 'local-font-list' });
+  const box = h('div', { class: 'local-fonts custom-font-local', hidden: true }, search, list,
+    h('span', { class: 'hint' }, t('s.display.customFontInstalledHint')));
+  const button = h('button', { class: 'btn sm custom-font-local', type: 'button', 'aria-expanded': 'false' }, t('s.display.customFontInstalled'));
+  const open = (on) => { box.hidden = !on; button.setAttribute('aria-expanded', String(on)); };
+  const rows = [];
+  const none = h('p', { class: 'hint' }, t('s.display.customFontNoMatch'));
+  const mark = (row, found) => {
+    row.el.disabled = !!found.problem;
+    row.note.textContent = found.problem ? t(found.problem) : found.variable ? t('s.display.customFontVariable') : '';
+  };
+  const filter = () => {
+    const q = search.value.trim().toLowerCase();
+    let shown = 0;
+    for (const row of rows) {
+      const on = !q || row.entry.family.toLowerCase().includes(q);
+      row.el.style.display = on ? '' : 'none';
+      if (on) shown++;
+    }
+    none.style.display = shown ? 'none' : '';
+  };
+  // Reading a file takes a moment: when another family, a file or Remove is chosen meanwhile, the last choice wins.
+  const choose = async (row) => {
+    const mine = ++customFontChoice;
+    let blob;
+    try {
+      const found = await checkLocalFont(row.entry);
+      mark(row, found);
+      if (mine !== customFontChoice) return;
+      if (found.problem) { toast(t(found.problem), true); return; }
+      blob = await row.entry.face.blob();
+    } catch (err) { if (mine === customFontChoice) toast(err.message || t('s.k.uploadFailed'), true); return; }
+    if (mine !== customFontChoice) return;
+    open(false);
+    sendCustomFont('POST', blob);
+  };
+  const fill = async () => {
+    for (const entry of localFontFamilies) {
+      const note = h('span', { class: 'local-font-note' });
+      const row = { entry, note };
+      row.el = h('button', { class: 'local-font-row', type: 'button', onclick: () => choose(row) },
+        h('span', { class: 'local-font-name', style: { fontFamily: '"' + entry.family.replace(/["\\]/g, '\\$&') + '", sans-serif' } }, entry.family), note);
+      rows.push(row);
+    }
+    list.replaceChildren(...rows.map((row) => row.el), none);
+    filter();
+    // in the background, a family at a time: the list is usable at once, and what cannot be sent greys out
+    for (const row of rows) {
+      if (!box.isConnected) return; // the editor was drawn again
+      try { mark(row, await checkLocalFont(row.entry)); } catch (_) {}
+    }
+  };
+  search.oninput = filter;
+  button.onclick = async () => {
+    if (!box.hidden) { open(false); return; }
+    if (!localFontFamilies) {
+      let fonts = [];
+      try { fonts = await window.queryLocalFonts(); } catch (_) {}
+      if (!fonts.length) {
+        // refused (or nothing to list): the file button stays; the button goes only when asking again cannot help
+        const state = await navigator.permissions?.query({ name: 'local-fonts' }).then((p) => p.state, () => null);
+        if (state === 'denied') { localFontsOff = true; syncCustomFontControls(); }
+        toast(t('s.display.customFontDenied'), true);
+        return;
+      }
+      localFontFamilies = groupLocalFonts(fonts);
+    }
+    open(true);
+    if (!rows.length) fill();
+    search.focus();
+  };
+  return { button, box };
+}
+async function refreshCustomFont() {
+  const mine = ++customFontRefresh;
+  let font = null, face = null;
+  try {
+    const res = await fetch('/api/settings/font', { cache: 'no-store' });
+    font = res.ok ? (await res.json()).font : null;
+    if (font) {
+      const bytes = await (await fetch('/api/font?v=' + encodeURIComponent(font.rev), { cache: 'no-store' })).arrayBuffer();
+      face = new FontFace('PB Custom Sample', bytes, font.variable ? { weight: '1 1000' } : {});
+      await face.load();
+    }
+  } catch (_) { face = null; }
+  if (mine !== customFontRefresh) return;
+  if (customFontSample) document.fonts.delete(customFontSample);
+  customFontSample = face;
+  if (face) document.fonts.add(face);
+  customFontShown = font;
+  syncCustomFontControls();
+  queuePreview();
+}
+// In the queue with Save and the pictures, so each request carries the settings version the one before it returned:
+// a font chosen while a save is under way waits for it instead of failing as a conflict.
+// Each choice (a file, an installed font, Remove) counts, so an installed font still being read is dropped by any later one.
+let customFontChoice = 0;
+function sendCustomFont(method, body) {
+  customFontChoice++;
+  return queuePicture(async () => {
+    const headers = {};
+    if (body) headers['Content-Type'] = 'application/octet-stream';
+    if (cfgVersion) headers['X-Config-Version'] = cfgVersion;
+    try {
+      const res = await fetch('/api/settings/font', { method, headers, body });
+      const j = await res.json().catch(() => ({}));
+      if (j.version) cfgVersion = j.version; // first, as for the wallpaper: a failed removal can still move the version
+      if (!res.ok) throw new Error(j.error || t('s.k.uploadFailed'));
+      toast(t(method === 'DELETE' ? 's.display.customFontRemoved' : 's.display.customFontSaved'));
+    } catch (err) { toast(err.message, true); }
+    refreshCustomFont();
+  });
+}
+
+// ---------------------------------------------------------------- a page's own picture (Settings › Pages)
+// The photo background's "A picture for this page": uploaded and removed on its own like the wallpaper, under
+// /api/settings/wallpaper?page=<id>, for a page that was saved once (the agent knows it by its id).
+function forgetPagePics() {
+  for (const entry of pagePics.values()) { entry.refresh++; if (entry.url) URL.revokeObjectURL(entry.url); }
+  pagePics.clear();
+}
+// whether a page's picture should be (read again): never read, or the last read failed a while ago
+function pagePictureStale(id) {
+  const entry = pagePics.get(id);
+  return !entry || (entry.failedAt > 0 && Date.now() - entry.failedAt > 5000);
+}
+function savedPageIds() {
+  try { return new Set((JSON.parse(saved || '{}').pages || []).map((p) => p.id)); } catch (_) { return new Set(); }
+}
+async function refreshPagePicture(id) {
+  const entry = pagePics.get(id) || { refresh: 0 };
+  pagePics.set(id, entry);
+  const mine = ++entry.refresh;
+  // a 404 means no picture; anything else that fails (the agent restarting, a network error) keeps what is shown and
+  // is tried again a few seconds later, so the thumbnail, Remove and the preview come back without a reload
+  let url = null, failed = false;
+  try {
+    const res = await fetch('/api/wallpaper?page=' + encodeURIComponent(id) + '&v=' + Date.now(), { cache: 'no-store' });
+    if (res.ok) url = URL.createObjectURL(await res.blob());
+    else if (res.status !== 404) failed = true;
+  } catch (_) { failed = true; }
+  if (mine !== entry.refresh) { if (url) URL.revokeObjectURL(url); return; }
+  entry.failedAt = failed ? Date.now() : 0;
+  if (failed) {
+    setTimeout(() => {
+      const wanted = cfg?.pages?.some((x) => x.id === id && x.photoBg?.source === 'image');
+      if (wanted && pagePics.get(id) === entry && pagePictureStale(id)) refreshPagePicture(id);
+    }, 5500);
+    return;
+  }
+  if (entry.url) URL.revokeObjectURL(entry.url);
+  entry.url = url;
+  entry.shown = url ? 'settings-' + mine : null; // a new address for each picture, which the agent never caches
+  // only the picture's row is redrawn, so a slider being dragged next to it is left alone
+  const row = $('pagePicRow');
+  if (row && curPage()?.id === id) row.replaceWith(pagePictureRow(curPage()));
+  queuePreview();
+}
+function pagePictureRow(p) {
+  const known = p.id && savedPageIds().has(p.id);
+  if (!known) return h('p', { id: 'pagePicRow', class: 'hint', style: { margin: '8px 0 0' } }, t('s.js.photoBgSaveFirst'));
+  const entry = pagePics.get(p.id);
+  if (pagePictureStale(p.id)) refreshPagePicture(p.id);
+  const file = h('input', { type: 'file', accept: '.jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp', style: { display: 'none' }, onchange: (e) => {
+    const f = e.target.files[0];
+    e.target.value = '';
+    if (f) queuePicture(() => sendPagePicture(p.id, 'POST', f, f.type));
+  } });
+  return h('div', { id: 'pagePicRow' },
+    h('div', { class: 'row', style: { gap: '10px', alignItems: 'center', marginTop: '10px' } },
+      entry?.url ? cropThumb(p, entry.url) : null,
+      file,
+      h('button', { class: 'btn sm', type: 'button', onclick: () => file.click() }, t('s.display.wallpaperUpload')),
+      entry?.url ? h('button', { class: 'btn sm', type: 'button', onclick: () => queuePicture(() => sendPagePicture(p.id, 'DELETE')) }, t('s.k.remove')) : null),
+    h('p', { class: 'hint', style: { margin: '6px 0 0' } }, t('s.js.photoBgImageHint')));
+}
+// The crop of a page's picture or of the wallpaper: which part of it is shown, and how far it is zoomed in. Only these
+// numbers are saved, with the other settings; the picture stays whole, so the crop can be changed at any time. Drawn
+// like the panel's .page-bg-img and #wallpaper.
+const CROP_DEFAULT = { cropX: 50, cropY: 50, cropZoom: 100 };
+const cropOf = (pb) => ({ cropX: pb?.cropX ?? 50, cropY: pb?.cropY ?? 50, cropZoom: pb?.cropZoom ?? 100 });
+// With a blur the panel's picture reaches past the screen by twice the blur on each side, which moves the crop a little:
+// the same here, in percent of the screen the frame stands for.
+function drawCrop(img, c, blur, { width, height }) {
+  const past = 2 * Math.min(20, Math.max(0, +blur || 0));
+  Object.assign(img.style, { left: `${-past / width * 100}%`, top: `${-past / height * 100}%`,
+    width: `${100 + 2 * past / width * 100}%`, height: `${100 + 2 * past / height * 100}%` });
+  img.style.objectPosition = img.style.transformOrigin = `${c.cropX}% ${c.cropY}%`;
+  img.style.transform = `scale(${c.cropZoom / 100})`;
+}
+function setCrop(look, crop) {
+  if (!look || JSON.stringify(cropOf(look)) === JSON.stringify(crop)) return;
+  Object.assign(look, crop);
+  changed(); // draws the wallpaper's thumbnail too
+}
+// the page is looked up by its id: saving or reverting meanwhile replaces the page objects
+function setPageCrop(id, crop) {
+  setCrop(cfg.pages.find((x) => x.id === id)?.photoBg, crop);
+  const row = $('pagePicRow');
+  if (row && curPage()?.id === id) row.replaceWith(pagePictureRow(curPage()));
+}
+function cropThumb(p, url) {
+  const { width, height } = previewViewport(editorScreen());
+  const img = h('img', { src: url, alt: '' });
+  drawCrop(img, cropOf(p.photoBg), p.photoBg?.blur, { width, height });
+  return h('button', { class: 'pic-crop', type: 'button', id: 'pagePicCrop', title: t('s.js.photoBgCrop'), 'aria-label': t('s.js.photoBgCrop'),
+    style: { aspectRatio: `${width} / ${height}` },
+    onclick: () => openCrop(url, p.photoBg, previewViewport(editorScreen()), (c) => setPageCrop(p.id, c), 'pagePicCrop') }, img);
+}
+// look: where the crop is now; screen: the frame's shape; use: called with the crop chosen; opener: the thumbnail's id
+function openCrop(url, look, { width, height }, use, opener) {
+  const c = cropOf(look);
+  const img = h('img', { src: url, alt: '', draggable: 'false' });
+  const clamp = (v, min, max) => Math.round(Math.min(max, Math.max(min, v)) * 10) / 10;
+  // the picture's size at a zoom, and how much of it is outside its box (the frame, plus what the blur adds around it)
+  const sizes = (zoom) => {
+    const W = img.offsetWidth, H = img.offsetHeight;
+    const k = Math.max(W / (img.naturalWidth || W), H / (img.naturalHeight || H)) * zoom / 100;
+    const w = (img.naturalWidth || W) * k, hh = (img.naturalHeight || H) * k;
+    return { W, H, w, h: hh, ox: w - W, oy: hh - H };
+  };
+  const draw = () => { drawCrop(img, c, look?.blur, { width, height }); zoom.value = c.cropZoom; out.textContent = Math.round(c.cropZoom) + '%'; };
+  // under a pixel outside the box there is nothing to move along that side
+  const moveBy = (dx, dy, from = c) => {
+    const s = sizes(c.cropZoom);
+    if (s.ox > 1) c.cropX = clamp(from.cropX - dx / s.ox * 100, 0, 100);
+    if (s.oy > 1) c.cropY = clamp(from.cropY - dy / s.oy * 100, 0, 100);
+    draw();
+  };
+  // zooming keeps what is in the middle of the frame there
+  const zoomTo = (value) => {
+    const a = sizes(c.cropZoom);
+    c.cropZoom = clamp(value, 100, 400);
+    const b = sizes(c.cropZoom);
+    if (b.ox > 1) c.cropX = clamp(((a.ox * c.cropX / 100 + a.W / 2) / a.w * b.w - b.W / 2) / b.ox * 100, 0, 100);
+    if (b.oy > 1) c.cropY = clamp(((a.oy * c.cropY / 100 + a.H / 2) / a.h * b.h - b.H / 2) / b.oy * 100, 0, 100);
+    draw();
+  };
+  let drag = null;
+  const frame = h('div', { class: 'pic-crop', id: 'picCrop', tabindex: '0', role: 'group', 'aria-label': t('s.js.photoBgCropHint'),
+    style: { aspectRatio: `${width} / ${height}`, width: `min(100%, calc(60vh * ${width / height}))` },
+    onpointerdown: (e) => { if (e.button || drag) return; frame.setPointerCapture(e.pointerId); drag = { id: e.pointerId, x: e.clientX, y: e.clientY, from: { ...c } }; },
+    onpointermove: (e) => { if (drag?.id === e.pointerId) moveBy(e.clientX - drag.x, e.clientY - drag.y, drag.from); },
+    onpointerup: (e) => { if (drag?.id === e.pointerId) drag = null; },
+    onpointercancel: (e) => { if (drag?.id === e.pointerId) drag = null; },
+    onwheel: (e) => { e.preventDefault(); if (!drag && e.deltaY) zoomTo(c.cropZoom * (e.deltaY < 0 ? 1.08 : 1 / 1.08)); },
+    onkeydown: (e) => {
+      const step = { ArrowLeft: [10, 0], ArrowRight: [-10, 0], ArrowUp: [0, 10], ArrowDown: [0, -10] }[e.key];
+      if (step) { e.preventDefault(); moveBy(...step); }
+    } }, img);
+  const zoom = h('input', { type: 'range', min: 100, max: 400, step: 1, 'aria-label': t('s.js.photoBgCropZoom'), style: { flex: '1', minWidth: '120px' }, oninput: (e) => zoomTo(+e.target.value) });
+  const out = h('output', { style: { fontVariantNumeric: 'tabular-nums' } });
+  $('modalBody').replaceChildren(
+    h('h3', {}, t('s.js.photoBgCrop')),
+    h('p', { class: 'hint', style: { margin: 0 } }, t('s.js.photoBgCropHint')),
+    frame,
+    h('div', { class: 'row', style: { gap: '10px', alignItems: 'center' } }, h('label', {}, t('s.js.photoBgCropZoom')), zoom, out,
+      h('button', { class: 'btn sm', type: 'button', id: 'picCropReset', onclick: () => { Object.assign(c, CROP_DEFAULT); draw(); } }, t('s.js.photoBgCropReset'))));
+  const apply = h('button', { class: 'btn primary', type: 'button', id: 'picCropApply', onclick: () => { use(c); closeModal(); } }, t('s.js.photoBgCropApply'));
+  $('modalClose').before(apply);
+  onModalClose = () => { apply.remove(); $(opener)?.focus(); };
+  draw();
+  $('modal').hidden = false;
+  frame.focus({ preventScroll: true });
+}
+async function sendPagePicture(id, method, body, type) {
+  const headers = {};
+  if (type) headers['Content-Type'] = type;
+  if (cfgVersion) headers['X-Config-Version'] = cfgVersion;
+  try {
+    const before = await pictureNow(id);
+    const res = await fetch('/api/settings/wallpaper?page=' + encodeURIComponent(id), { method, headers, body });
+    const j = await res.json().catch(() => ({}));
+    if (res.ok || j.version) pictureChanged(id, before);
+    if (j.version) cfgVersion = j.version; // first, as for the wallpaper: a failed removal can still move the version
+    if (!res.ok) throw new Error(j.error || t('s.k.uploadFailed'));
+    const entry = pagePics.get(id);
+    if (method === 'DELETE' && entry) {
+      // gone now, whether or not the read below gets an answer; a read started before the removal is ignored
+      entry.refresh++;
+      if (entry.url) URL.revokeObjectURL(entry.url);
+      Object.assign(entry, { url: null, shown: null, failedAt: 0 });
+      const row = $('pagePicRow');
+      if (row && curPage()?.id === id) row.replaceWith(pagePictureRow(curPage()));
+      queuePreview();
+    }
+    if (method === 'POST') setPageCrop(id, { ...CROP_DEFAULT }); // another picture: the old one's crop means nothing on it
+    toast(t(method === 'DELETE' ? 's.js.photoBgImageRemoved' : 's.js.photoBgImageSaved'));
+  } catch (err) { toast(err.message, true); }
+  refreshPagePicture(id);
+}
+
 $('wallpaperUpload').onclick = () => $('wallpaperFile').click();
 $('wallpaperFile').onchange = (e) => {
   const f = e.target.files[0];
   e.target.value = '';
-  if (f) sendWallpaper('POST', f, f.type);
+  if (f) queuePicture(() => sendWallpaper('POST', f, f.type));
 };
-$('wallpaperRemove').onclick = () => sendWallpaper('DELETE');
+$('wallpaperCrop').onclick = () => openCrop($('wallpaperPreview').src, cfg.display.wallpaper, wallpaperScreen(), (c) => setCrop(cfg.display.wallpaper, c), 'wallpaperCrop');
+$('wallpaperRemove').onclick = () => queuePicture(() => sendWallpaper('DELETE'));
 refreshWallpaper();
+$('customFontFile').onchange = (e) => {
+  const f = e.target.files[0];
+  e.target.value = '';
+  if (f) sendCustomFont('POST', f);
+};
+refreshCustomFont();
 $('modalClose').onclick = closeModal;
 $('lanPair').onclick = pairOverWifi;
 $('modal').onclick = (e) => { if (e.target.id === 'modal') closeModal(); };

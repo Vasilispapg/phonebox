@@ -4,7 +4,8 @@ using System.Text.Json;
 namespace PhoneBox.Agent;
 
 /// <summary>
-/// The phone's only write into the saved settings: the text of one Note widget.
+/// One of the phone's few, narrow writes into the saved settings: the text of one Note widget (the others are
+/// <see cref="DiscordFavorites"/> and <see cref="ChecklistEdit"/>).
 /// Kept separate from the HTTP endpoint so the rules can be tested directly.
 /// </summary>
 public static class NoteEdit
@@ -18,9 +19,10 @@ public static class NoteEdit
         if (text is null) return new(400, "text expected");
         if (text.Length > MaxLength) return new(400, "text too long");
 
-        // Work on a copy: cfg.Get() is the shared, cached config, and a save may still refuse.
-        var version = expectedVersion ?? cfg.Version;
-        var json = JsonSerializer.Serialize(cfg.Get(), ConfigStore.WriteOpts);
+        // Work on a copy: the live config is shared, and a save may still refuse.
+        var (current, liveVersion) = cfg.GetLive();
+        var version = expectedVersion ?? liveVersion;
+        var json = JsonSerializer.Serialize(current, ConfigStore.WriteOpts);
         var copy = JsonSerializer.Deserialize<AgentConfig>(json, ConfigStore.WriteOpts);
         var page = copy?.Pages?.FirstOrDefault(p => p.Id == pageId);
         var widget = page?.Widgets?.FirstOrDefault(w => w.Id == widgetId);

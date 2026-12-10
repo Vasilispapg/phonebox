@@ -272,4 +272,97 @@ public sealed class AppleGpuTests
     [InlineData("")]
     [InlineData("+-o pci-bridge@1  <class IOPCIDevice, id 0x100000200, registered>\n  | {\n  |   \"model\" = <\"Some bridge\">\n  | }\n  +-o child  <class IOPCIDevice, id 0x100000201, registered>")]
     public void WithoutVideoMemoryThereIsNoPciCard(string text) => Assert.Empty(SystemMonitor.ParseMacPciGpus(text));
+
+    [Fact]
+    public void DirectAppleSiliconReadingsKeepTheIoregContract()
+    {
+        var readings = new[]
+        {
+            new AppleAcceleratorReading("0x1", "AGXAccelerator", "Apple M4 Pro", 37,
+                AllocSystemMemoryBytes: 2 * 1024d * 1024 * 1024),
+            new AppleAcceleratorReading("0x2", "AGXAccelerator", "", 4),
+        };
+
+        var gpus = AppleGpu.BuildAppleGpus(readings, SixteenGb);
+        Assert.Equal(2, gpus.Count);
+        Assert.Equal(("Apple M4 Pro", 37d, 2d, 16d, "apple", "ioreg", true),
+            (gpus[0].Name, gpus[0].Util!.Value, gpus[0].VramUsed!.Value, gpus[0].VramTotal!.Value,
+                gpus[0].Vendor, gpus[0].Source, gpus[0].Integrated));
+        Assert.Equal("Apple GPU", gpus[1].Name);
+        Assert.Null(gpus[1].VramUsed);
+    }
+
+    [Fact]
+    public void DirectDiscreteReadingsMergePciCardsAndDropZeroSensors()
+    {
+        var readings = new[]
+        {
+            new AppleAcceleratorReading("0x2", "AMDAccelerator", "driver name", 12,
+                InUseVidMemoryBytes: 1536d * 1024 * 1024, TemperatureC: 51, TotalPowerW: 20,
+                FanSpeedPct: 0, CoreClockMhz: 0, MemClockMhz: 1730, FanSpeedRpm: 0),
+            new AppleAcceleratorReading("0x3", "IntelAccelerator", "Intel model", 77,
+                InUseVidMemoryBytes: 512d * 1024 * 1024),
+        };
+        var cards = new Dictionary<string, SystemMonitor.MacPciGpu>
+        {
+            ["0x2"] = new("AMD Radeon", 4d * 1024 * 1024 * 1024, 0x1002),
+            ["0x3"] = new("Intel UHD", 1536d * 1024 * 1024, 0x8086),
+        };
+
+        var gpus = AppleGpu.BuildAppleGpus(readings, SixteenGb, cards);
+        var amd = gpus[0];
+        Assert.Equal(("AMD Radeon", 1.5, 4d, "amd", "ioreg", false),
+            (amd.Name, amd.VramUsed!.Value, amd.VramTotal!.Value, amd.Vendor, amd.Source, amd.Integrated));
+        Assert.Equal(51, amd.Temp);
+        Assert.Equal(20, amd.Power);
+        Assert.Equal(1730, amd.MemClock);
+        Assert.Null(amd.Fan);
+        Assert.Null(amd.FanRpm);
+        Assert.Null(amd.Clock);
+        Assert.Equal(("Intel UHD", "intel", true), (gpus[1].Name, gpus[1].Vendor, gpus[1].Integrated));
+    }
+
+    [Fact]
+    public void DirectReadingRegistryIdsAreDeduplicatedAndOwnMemoryIdsAreSorted()
+    {
+        var duplicate = new AppleAcceleratorReading("0x2", "AMDAccelerator", "AMD", 10, InUseVidMemoryBytes: 1);
+        var readings = new[]
+        {
+            duplicate,
+            new AppleAcceleratorReading("0x1", "IntelAccelerator", "Intel", 20, InUseVidMemoryBytes: 1),
+            duplicate with { Util = 99 },
+        };
+
+        Assert.Equal("0x1,0x2", AppleGpu.OwnMemoryAccelerators(readings));
+        Assert.Equal(2, AppleGpu.BuildAppleGpus(readings, SixteenGb).Count);
+    }
+
+    [Fact]
+    public void LiveDirectGpuReadMatchesIoreg()
+    {
+        if (!OperatingSystem.IsMacOS()) return;
+        Assert.True(AppleGpu.TryReadAccelerators(out var readings));
+        var text = Sh.RunWithTimeout(5000, "ioreg", "-r", "-d", "1", "-w", "0", "-c", "IOAccelerator");
+        Assert.NotNull(text);
+        var total = UnixSystem.Memory().Total;
+        var direct = AppleGpu.BuildAppleGpus(readings, total);
+        var fallback = SystemMonitor.ParseAppleGpus(text!, total);
+
+        Assert.Equal(fallback.Count, direct.Count);
+        static IOrderedEnumerable<GpuInfo> Sorted(IEnumerable<GpuInfo> gpus) => gpus
+            .OrderBy(g => g.Name, StringComparer.Ordinal)
+            .ThenBy(g => g.Vendor ?? "", StringComparer.Ordinal)
+            .ThenBy(g => g.Integrated)
+            .ThenBy(g => g.VramTotal ?? -1);
+        foreach (var (gpu, old) in Sorted(direct).Zip(Sorted(fallback)))
+        {
+            Assert.Equal((old.Name, old.Vendor, old.Source, old.Integrated, old.VramTotal),
+                (gpu.Name, gpu.Vendor, gpu.Source, gpu.Integrated, gpu.VramTotal));
+            Assert.Equal(old.VramUsed is null, gpu.VramUsed is null);
+            Assert.True(old.VramUsed is null or >= 0);
+            Assert.True(gpu.VramUsed is null or >= 0);
+            Assert.True(old.Util is null or >= 0 and <= 100);
+            Assert.True(gpu.Util is null or >= 0 and <= 100);
+        }
+    }
 }

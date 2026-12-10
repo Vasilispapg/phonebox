@@ -33,6 +33,7 @@ import android.view.Gravity
 import android.view.InputDevice
 import android.view.KeyEvent
 import android.view.MotionEvent
+import android.view.Surface
 import android.view.View
 import android.view.ViewGroup
 import android.view.WindowInsets
@@ -48,6 +49,7 @@ import android.webkit.WebSettings
 import android.webkit.WebView
 import android.webkit.WebChromeClient
 import android.webkit.WebViewClient
+import android.webkit.RenderProcessGoneDetail
 import androidx.webkit.WebViewAssetLoader
 import androidx.webkit.WebViewCompat
 import androidx.webkit.WebViewFeature
@@ -124,6 +126,12 @@ class MainActivity : Activity(), SensorEventListener {
         PhoneApps(this) { runOnUiThread { if (!destroyed) web.evaluateJavascript("window.dispatchEvent(new Event('phoneapps'))", null) } }
     }
     private val phoneApps by phoneAppsLazy
+
+    /** The app's own update over the paired link (#1274); made when the panel's update notice is first tapped. */
+    private val appUpdateLazy = lazy {
+        AppUpdate.onState = { state -> runOnUiThread { if (!destroyed) web.evaluateJavascript("window.onAppUpdate && window.onAppUpdate(${JSONObject.quote(state)})", null) } }
+        AppUpdate(this, link)
+    }
 
 
     // --------------------------------------------------------------------------- power standby
@@ -457,6 +465,12 @@ class MainActivity : Activity(), SensorEventListener {
         // once per process, not per activity, on a thread of its own: this activity's executor may be shut down before it runs
         if (lastRunLogged.compareAndSet(false, true)) Thread({ logLastRun() }, "fd-last-run").apply { isDaemon = true }.start()
         fdChecks.scheduleWithFixedDelay({ checkFds() }, 1, 1, TimeUnit.MINUTES)
+        // #1291: a main thread that stops answering puts where it (and the page's JavaBridge thread) is stuck in the log.
+        // Its clock is uptime, which stops while the phone sleeps: a nap is not a stall.
+        val watchdog = MainThreadWatchdog(now = { SystemClock.uptimeMillis() }, post = { standbyHandler.post(it) },
+            report = { silent -> logStall(silent) })
+        fdChecks.scheduleWithFixedDelay({ try { watchdog.tick() } catch (_: Throwable) {} },
+            MainThreadWatchdog.TICK_MS, MainThreadWatchdog.TICK_MS, TimeUnit.MILLISECONDS)
         // while the agent can't be reached, the stream asks less and less often, up to every 30 s (#1035): each
         // attempt costs a connection, and the panel's own poll still notices the computer coming back
         stream = AgentStream(link, retryMaxMs = PANEL_STREAM_RETRY_MAX_MS) { event, data ->
@@ -465,25 +479,27 @@ class MainActivity : Activity(), SensorEventListener {
             runOnUiThread { if (!destroyed) web.evaluateJavascript(js, null) }
         }
 
-        web = try { WebView(this) } catch (e: Exception) {
+        web = createPanelWebView() ?: run { showWebViewFailure(); return }
+        setContentView(web)
+
+        if (panelPreferences.getBoolean(STORAGE_MOVED, false)) loadPanel() else moveStorage()
+        hideSystemUi()
+        if (savedInstanceState == null) standbyNoteAgentWake(intent)   // not again after a configuration change
+        handlePairingLink(intent)
+    }
+
+    /** Builds the panel's WebView: its settings, the asset loader/proxy client, and the recovery from a dead renderer. */
+    @SuppressLint("SetJavaScriptEnabled")
+    private fun createPanelWebView(): WebView? {
+        val panel = try { WebView(this) } catch (e: Exception) {
             // Some Android 5.1 vendor systems cannot start any WebView update ("Invalid reflection", #385): say so
             // instead of crashing at every launch.
             Log.e("PhoneBox", "WebView failed to start", e)
-            setContentView(TextView(this).apply {
-                text = getString(R.string.webview_failed)
-                setTextColor(0xFFFFFFFF.toInt())
-                setBackgroundColor(0xFF000000.toInt())
-                textSize = 20f
-                gravity = Gravity.CENTER
-                setPadding(48, 48, 48, 48)
-            })
-            return
+            return null
         }
-        web.setBackgroundColor(0xFF000000.toInt())
-        setContentView(web)
-        keepAboveKeyboard()
-
-        with(web.settings) {
+        panel.setBackgroundColor(0xFF000000.toInt())
+        keepAboveKeyboard(panel)   // here, so a view made again after a dead renderer gets it too
+        with(panel.settings) {
             javaScriptEnabled = true
             domStorageEnabled = true
             mediaPlaybackRequiresUserGesture = false
@@ -493,17 +509,17 @@ class MainActivity : Activity(), SensorEventListener {
             // https page that loads http parts
             mixedContentMode = WebSettings.MIXED_CONTENT_COMPATIBILITY_MODE
         }
-        web.isVerticalScrollBarEnabled = false
-        web.isHorizontalScrollBarEnabled = false
-        web.isHapticFeedbackEnabled = false
-        web.webChromeClient = object : WebChromeClient() {
+        panel.isVerticalScrollBarEnabled = false
+        panel.isHorizontalScrollBarEnabled = false
+        panel.isHapticFeedbackEnabled = false
+        panel.webChromeClient = object : WebChromeClient() {
             override fun onConsoleMessage(message: ConsoleMessage): Boolean {
                 if (message.messageLevel() == ConsoleMessage.MessageLevel.ERROR)
                     Log.e("PhoneBoxWeb", "${message.sourceId()}:${message.lineNumber()} ${message.message()}")
                 return true
             }
         }
-        web.webViewClient = object : WebViewClient() {
+        panel.webViewClient = object : WebViewClient() {
             override fun shouldInterceptRequest(view: WebView, request: WebResourceRequest): WebResourceResponse? {
                 val url = request.url
                 if (url.host == ASSET_HOST && url.path?.startsWith("/agent/") == true)
@@ -537,17 +553,52 @@ class MainActivity : Activity(), SensorEventListener {
             override fun onPageFinished(view: WebView, url: String?) {
                 if (storageMove != 0) moveStorageStep(view, url) else giveKey(view, url)
             }
+
+            // The renderer process is gone (crashed or killed for memory): this WebView cannot be used again, and
+            // returning false would let Android kill the app with it. Replace the view and load the panel again.
+            override fun onRenderProcessGone(view: WebView, detail: RenderProcessGoneDetail): Boolean {
+                Log.w("PhoneBox", "panel renderer gone: rebuilding the WebView")
+                recoverPanelWebView(view)
+                return true
+            }
         }
         if (documentStartKey)
-            WebViewCompat.addDocumentStartJavaScript(web, panelBootstrap(), setOf(PANEL_ORIGIN))
-        web.addJavascriptInterface(Bridge(), "Android")
+            WebViewCompat.addDocumentStartJavaScript(panel, panelBootstrap(), setOf(PANEL_ORIGIN))
+           
+        // The web content draws its own directional focus indicators.
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            panel.setDefaultFocusHighlightEnabled(false)
+        }
+        panel.addJavascriptInterface(Bridge(), "Android")
         // Lets you debug the panel from the computer via chrome://inspect.
         WebView.setWebContentsDebuggingEnabled(BuildConfig.DEBUG)
+        return panel
+    }
 
-        if (panelPreferences.getBoolean(STORAGE_MOVED, false)) loadPanel() else moveStorage()
+    /** Says why there is no panel when Android cannot start its WebView at all (#385). */
+    private fun showWebViewFailure() {
+        setContentView(TextView(this).apply {
+            text = getString(R.string.webview_failed)
+            setTextColor(0xFFFFFFFF.toInt())
+            setBackgroundColor(0xFF000000.toInt())
+            textSize = 20f
+            gravity = Gravity.CENTER
+            setPadding(48, 48, 48, 48)
+        })
+    }
+
+    /** A dead renderer leaves its WebView unusable: destroy it, put a fresh one in the window, and load the panel again.
+     *  The page restores its own night screen from storage; immersive mode and the standby screen hold are re-applied. */
+    private fun recoverPanelWebView(gone: WebView) {
+        if (destroyed || isFinishing || isDestroyed || gone !== web) return // a late callback from an old view
+        (gone.parent as? ViewGroup)?.removeView(gone)
+        gone.destroy()
+        val fresh = createPanelWebView() ?: run { showWebViewFailure(); return }
+        web = fresh
+        setContentView(fresh)
         hideSystemUi()
-        if (savedInstanceState == null) standbyNoteAgentWake(intent)   // not again after a configuration change
-        handlePairingLink(intent)
+        standbyApplyKeepAwake()
+        loadPanel()
     }
 
     override fun onNewIntent(intent: Intent) {
@@ -721,12 +772,12 @@ class MainActivity : Activity(), SensorEventListener {
      */
     private var keyboardResize = false
 
-    private fun keepAboveKeyboard() {
+    private fun keepAboveKeyboard(panel: WebView) {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R) return
         // A listener replaces the view's own onApplyWindowInsets, and the WebView takes the display-cutout safe area
         // (env(safe-area-inset-*), the panel's --pad-l/--pad-r) from it, so the insets are always passed on to it first.
         // It does not use the keyboard inset, so the page is resized once, by the margin.
-        web.setOnApplyWindowInsetsListener { view, insets ->
+        panel.setOnApplyWindowInsetsListener { view, insets ->
             val forwarded = view.onApplyWindowInsets(insets)
             val keyboard = if (keyboardResize && insets.isVisible(WindowInsets.Type.ime())) insets.getInsets(WindowInsets.Type.ime()).bottom else 0
             setBottomMargin(view, keyboard)
@@ -815,11 +866,13 @@ class MainActivity : Activity(), SensorEventListener {
         return super.dispatchGenericMotionEvent(event)
     }
 
-    /** Volume up / down flip to the previous / next page (unless turned off in the settings). */
+    /**
+     * Volume up / down flip to the previous / next page (unless turned off in the settings), swapped when the panel has
+     * turned over with the phone (#1319), so the key on the left still goes back.
+     */
     override fun dispatchKeyEvent(event: KeyEvent): Boolean {
         val key = when (event.keyCode) {
-            KeyEvent.KEYCODE_VOLUME_UP -> "prev"
-            KeyEvent.KEYCODE_VOLUME_DOWN -> "next"
+            KeyEvent.KEYCODE_VOLUME_UP, KeyEvent.KEYCODE_VOLUME_DOWN -> VolumeKeys.page(event.keyCode, displayRotation())
             else -> null
         }
         if (key == null || !volumeKeysFlipPages || !hasWeb) return super.dispatchKeyEvent(event)
@@ -827,6 +880,11 @@ class MainActivity : Activity(), SensorEventListener {
             web.evaluateJavascript("window.onAndroidKey && window.onAndroidKey('$key')", null)
         return true
     }
+
+    /** The display's rotation now, read on each key press so it follows the panel when it flips. */
+    private fun displayRotation(): Int =
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) display?.rotation ?: Surface.ROTATION_0
+        else @Suppress("DEPRECATION") windowManager.defaultDisplay.rotation
 
     @Deprecated("Deprecated in Java")
     override fun onBackPressed() {
@@ -841,6 +899,16 @@ class MainActivity : Activity(), SensorEventListener {
             val counts = FdCensus.take()
             panelPreferences.edit().putString(FD_CENSUS_KEY, "${System.currentTimeMillis()} ${FdCensus.summary(counts)}").apply()
             fdWatch.check(counts)?.let { Log.w("PhoneBox", "open file descriptors: $it") }
+        } catch (_: Throwable) {}
+    }
+
+    /** #1291: the main thread has run nothing for [silentMs]: log its stack, the JavaBridge thread's and the descriptors. */
+    private fun logStall(silentMs: Long) {
+        try {
+            Log.w("PhoneBox", "main thread silent for ${silentMs / 1000} s\n" + MainThreadWatchdog.stack(Looper.getMainLooper().thread))
+            Thread.getAllStackTraces().keys.filter { it.name.startsWith("JavaBridge") }
+                .forEach { Log.w("PhoneBox", "page bridge: " + MainThreadWatchdog.stack(it)) }
+            Log.w("PhoneBox", "open file descriptors: ${FdCensus.summary(FdCensus.take())}")
         } catch (_: Throwable) {}
     }
 
@@ -865,6 +933,7 @@ class MainActivity : Activity(), SensorEventListener {
         ClipboardService.sync(applicationContext) // Phone bridge: starts, stops or reconnects it to match the switch
         if (!hasWeb) return
         resumed = true
+        AppUpdate.onPanelResumed() // back from the installer's dialog (#1274)
         if (standbyMode != "off") {
             standbyHandler.removeCallbacks(standbyTick)
             standbyHandler.post(standbyTick)
@@ -932,6 +1001,7 @@ class MainActivity : Activity(), SensorEventListener {
         fdChecks.shutdownNow()
         dictation.cancel(0)
         if (phoneAppsLazy.isInitialized()) phoneApps.close()
+        if (appUpdateLazy.isInitialized()) { AppUpdate.onState = null; appUpdateLazy.value.close() }
         sensors?.unregisterListener(this)
         sensorHandler.removeCallbacks(lightFlush)
         stream.stop()
@@ -994,7 +1064,7 @@ class MainActivity : Activity(), SensorEventListener {
      * evaluateJavascript, which only reaches the main frame (see giveKey).
      */
     private val bridgeKey = java.util.UUID.randomUUID().toString()
-    private val documentStartKey by lazy { WebViewFeature.isFeatureSupported(WebViewFeature.DOCUMENT_START_SCRIPT) }
+    private val documentStartKey by lazy { runCatching { WebViewFeature.isFeatureSupported(WebViewFeature.DOCUMENT_START_SCRIPT) }.getOrDefault(false) }
 
     private fun panelBootstrap(): String {
         val configuration = resources.configuration
@@ -1162,11 +1232,27 @@ class MainActivity : Activity(), SensorEventListener {
         @JavascriptInterface
         fun buzz(key: String, pattern: String) {
             if (!ok(key)) return
+            vibratePattern(pattern, 0)
+        }
+
+        @JavascriptInterface
+        fun buzzAtStrength(key: String, pattern: String, percent: Int) {
+            if (!ok(key) || percent !in 1..100) return
+            vibratePattern(pattern, percent)
+        }
+
+        private fun vibratePattern(pattern: String, percent: Int) {
             val v = getSystemService(Context.VIBRATOR_SERVICE) as Vibrator? ?: return
             val timings = pattern.split(',').mapNotNull { it.trim().toLongOrNull() }.toLongArray()
             if (!v.hasVibrator() || timings.isEmpty()) return
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) v.vibrate(VibrationEffect.createWaveform(timings, -1))
-            else @Suppress("DEPRECATION") v.vibrate(timings, -1)
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                val effect = if (percent > 0 && v.hasAmplitudeControl()) {
+                    val amplitude = (percent * 255 + 50) / 100
+                    val levels = IntArray(timings.size) { i -> if (i % 2 == 0) 0 else amplitude }
+                    VibrationEffect.createWaveform(timings, levels, -1)
+                } else VibrationEffect.createWaveform(timings, -1)
+                v.vibrate(effect)
+            } else @Suppress("DEPRECATION") v.vibrate(timings, -1)
         }
 
         @JavascriptInterface
@@ -1306,8 +1392,13 @@ class MainActivity : Activity(), SensorEventListener {
             if (!ok(key)) return
             runOnUiThread {
                 val am = getSystemService(Context.ACTIVITY_SERVICE) as ActivityManager
-                val pinned = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) am.lockTaskModeState != ActivityManager.LOCK_TASK_MODE_NONE
-                    else @Suppress("DEPRECATION") am.isInLockTaskMode
+                val pinned = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
+                    val mode = am.lockTaskModeState
+                    if (mode == ActivityManager.LOCK_TASK_MODE_LOCKED) return@runOnUiThread
+                    mode == ActivityManager.LOCK_TASK_MODE_PINNED
+                } else {
+                    @Suppress("DEPRECATION") am.isInLockTaskMode
+                }
                 try { if (on && !pinned) startLockTask() else if (!on && pinned) stopLockTask() } catch (_: Exception) {}
             }
         }
@@ -1440,6 +1531,16 @@ class MainActivity : Activity(), SensorEventListener {
         /** Start a launcher app by its package name only; [PhoneApps.launch] checks it against a fresh launcher query. */
         @JavascriptInterface
         fun launchApp(key: String, pkg: String): Boolean = ok(key) && livePhoneApps()?.launch(pkg) == true
+
+        /**
+         * The status line's update notice on a phone not on USB (#1274): gets the newer app from the agent and hands it
+         * to Android's installer, which asks the user. Takes nothing from the page; states arrive through
+         * window.onAppUpdate(state), see [AppUpdate]. Bridge calls arrive on a WebView thread, so the updater is made and
+         * started on the UI thread, in turn with onDestroy: a teardown can't then miss one made in between and leave its
+         * callback holding this activity. The download itself runs on the updater's own worker.
+         */
+        @JavascriptInterface
+        fun updateApp(key: String) { if (ok(key)) runOnUiThread { if (!destroyed) appUpdateLazy.value.start() } }
     }
 
     companion object {
@@ -1452,7 +1553,7 @@ class MainActivity : Activity(), SensorEventListener {
         private const val PANEL_HEADER = "X-PhoneBox-Panel"
         private const val TIMEOUT_HEADER = "X-PhoneBox-Timeout"
         /** Per process, so a recreated activity neither logs the same marks again nor eats the saved count (#1035). */
-        private val fdWatch = FdCensus.Watch()
+        private val fdWatch = FdCensus.Watch.forSdk(Build.VERSION.SDK_INT)
         private val lastRunLogged = java.util.concurrent.atomic.AtomicBoolean(false)
         /** The panel stream's longest wait between failed attempts (#1035); [AgentStream] starts at 2 s and doubles. */
         const val PANEL_STREAM_RETRY_MAX_MS = 30_000L

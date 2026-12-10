@@ -39,6 +39,32 @@ async function show(page) {
 }
 
 const activeDot = (page) => page.locator('#dots i').evaluateAll((d) => d.findIndex((x) => x.classList.contains('on')));
+
+test('a Custom HTML touch delays rotation for the grace period', async ({ page }) => {
+  await show(page);
+  const frame = page.frameLocator('[data-id="one"] iframe.html-frame');
+  await expect(frame.locator('p')).toHaveText('Custom one');
+  const before = await page.evaluate(async () => (await import('/panel/main.js')).lastUserTouch);
+  await page.evaluate(() => {
+    window.__frameTouched = false;
+    window.addEventListener('message', (event) => {
+      if (event.data?.phonebox === 'touch') window.__frameTouched = true;
+    });
+  });
+  await frame.locator('p').click();
+  await expect.poll(() => page.evaluate(() => window.__frameTouched)).toBe(true);
+
+  const due = await page.evaluate(async () => {
+    const m = await import('/panel/main.js');
+    m.cfg.display.rotationEnabled = true;
+    m.cfg.display.rotationSec = 5;
+    const now = Date.now();
+    return { duringGrace: m.rotationDue(now + 6000), afterGrace: m.rotationDue(now + 21_000), lastUserTouch: m.lastUserTouch };
+  });
+  expect(due.duringGrace).toBeNull();
+  expect(due.afterGrace).toBe('two');
+  expect(due.lastUserTouch).toBe(before);
+});
 /** Runs the panel's clock for ms and says whether the idle return's countdown showed at any point meanwhile. */
 async function queuedWithin(page, ms) {
   await page.evaluate(() => window.__homeQueued());

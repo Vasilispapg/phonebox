@@ -344,6 +344,46 @@ public class RuleTests
         Assert.NotNull(second);
         Assert.Contains("bad_off_key", second);
     }
+
+    [Fact]
+    public void ToggleWithoutOffCmdRunsTheMainCommandWithTheOffArgs()
+    {
+        var id = "toggle-" + Guid.NewGuid().ToString("N");
+        var prog = OperatingSystem.IsWindows() ? Path.Combine(Environment.SystemDirectory, "cmd.exe") : "/bin/sh";
+        var sc = new Shortcut { Id = id, Label = "Script", Toggle = true, Cmd = prog, Args = "on.vbs", OffArgs = "off.vbs" };
+        var cfg = new AgentConfig { Shortcuts = [sc] };
+        var started = new List<System.Diagnostics.ProcessStartInfo>();
+        Shortcuts.TestStart.Value = started.Add;
+        try
+        {
+            Assert.Null(Shortcuts.Run(cfg, id, Microsoft.Extensions.Logging.Abstractions.NullLogger.Instance));
+            Assert.Null(Shortcuts.Run(cfg, id, Microsoft.Extensions.Logging.Abstractions.NullLogger.Instance));
+        }
+        finally { Shortcuts.TestStart.Value = null; }
+
+        Assert.Equal([(prog, "on.vbs"), (prog, "off.vbs")], started.Select(p => (p.FileName, p.Arguments)));
+    }
+
+    [Fact]
+    public void MacroToggleWithOffArgsButNoOffCmdStillRunsItsSteps()
+    {
+        var stepId = "step-" + Guid.NewGuid().ToString("N");
+        var id = "macro-toggle-" + Guid.NewGuid().ToString("N");
+        var prog = OperatingSystem.IsWindows() ? Path.Combine(Environment.SystemDirectory, "cmd.exe") : "/bin/sh";
+        var step = new Shortcut { Id = stepId, Label = "Step", Cmd = prog, Args = "step.vbs" };
+        var sc = new Shortcut { Id = id, Label = "Scene", Toggle = true, Cmd = "builtin:macro", Steps = [$"shortcut:{stepId}"], OffArgs = "unused" };
+        var cfg = new AgentConfig { Shortcuts = [step, sc] };
+        var started = new List<System.Diagnostics.ProcessStartInfo>();
+        Shortcuts.TestStart.Value = started.Add;
+        try
+        {
+            Assert.Null(Shortcuts.Run(cfg, id, Microsoft.Extensions.Logging.Abstractions.NullLogger.Instance));
+            Assert.Null(Shortcuts.Run(cfg, id, Microsoft.Extensions.Logging.Abstractions.NullLogger.Instance));
+        }
+        finally { Shortcuts.TestStart.Value = null; }
+
+        Assert.Equal(["step.vbs", "step.vbs"], started.Select(p => p.Arguments));
+    }
 }
 
 public class ChargeGuardTests

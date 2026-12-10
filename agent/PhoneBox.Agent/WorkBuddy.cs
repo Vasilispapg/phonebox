@@ -79,6 +79,139 @@ public static class WorkBuddyNames
         e.TryGetProperty(name, out var v) && v.ValueKind == JsonValueKind.String ? v.GetString() : null;
 }
 
+/// <summary>
+/// The title WorkBuddy gave a chat, read from the two places it writes one. A chat's row used to
+/// be named by its workspace's display name (or the workspace folder), so a chat in a workspace
+/// never named — every fresh one, since WorkBuddy mints a new folder per conversation — showed
+/// "2026-12-07-05-54-51" on the phone. WorkBuddy itself titles the chat as soon as the first
+/// answer comes back: the sidebar snapshot (~/.workbuddy/&lt;user-uuid&gt;/sidebar-list-snapshot.json)
+/// holds a title for every chat it lists, and the transcript carries the same word as an
+/// <c>ai-title</c> record. <see cref="For"/> answers the snapshot's title for a session id; the
+/// <see cref="TitleOfRecord"/> overload takes the fresher of the two when a transcript was read
+/// anyway. Titles read here are what WorkBuddy writes, never something this sends on its own.
+/// </summary>
+public static class WorkBuddyTitles
+{
+    // the size is the cap on what gets parsed: a snapshot over it is skipped unread
+    // rather than read whole. WorkBuddy writes the file itself and it stays small
+    // (400+ chats ≈ 160 KB), so the cap only fires on something that is not the app's own file.
+    private const long MaxSnapshotBytes = 8 * 1024 * 1024;
+
+    private static readonly object Gate = new();
+    private static readonly IReadOnlyDictionary<string, string> Empty = new Dictionary<string, string>();
+    private static string _stamp = "";
+    // the file the cached map was read from: a failed read of one home must not answer with
+    // another home's titles, and the stamp alone cannot say whose map it holds
+    private static string _file = "";
+    private static IReadOnlyDictionary<string, string> _map = Empty;
+
+    /// <summary>
+    /// The chat's title from the snapshot, or null. Keyed by session id, the same id the row
+    /// already carries — the workspace path plays no part, so a chat in an unnamed workspace
+    /// is named the same way as one in a named one.
+    /// </summary>
+    public static string? For(string? sessionId, string? homeDir = null)
+    {
+        if (string.IsNullOrWhiteSpace(sessionId)) return null;
+        var map = Load(homeDir);
+        return map.TryGetValue(sessionId, out var title) && title.Length > 0 ? title : null;
+    }
+
+    /// <summary>
+    /// The title a transcript's own <c>ai-title</c> record carries. WorkBuddy writes the record
+    /// once it has a title, and the snapshot catches up on its own save cadence, so a chat
+    /// titled moments ago answers here before the snapshot does. A record holding only spaces
+    /// answers null: a title of blanks is no title, and letting one through would take the
+    /// place of a name the snapshot or the folder could still give.
+    /// </summary>
+    public static string? TitleOfRecord(JsonElement e) =>
+        NonEmpty(Str(e, "aiTitle"));
+
+    // the same reading the transcript tail uses: whitespace answers like no title at all
+    private static string? NonEmpty(string? s) => string.IsNullOrWhiteSpace(s) ? null : s;
+
+    private static IReadOnlyDictionary<string, string> Load(string? homeDir)
+    {
+        var file = SnapshotFile(homeDir);
+        var info = new FileInfo(file);
+        // The path is part of the stamp: two homes can hold files of the same age and size, and
+        // a test (or a second user) switching homes must not answer the other home's titles.
+        var stamp = file + "|" + (info.Exists ? info.LastWriteTimeUtc.Ticks + "|" + info.Length : "-");
+        lock (Gate)
+        {
+            if (stamp == _stamp) return _map;
+            var map = Read(file, out var settled);
+            // an unreadable file is not a refresh, but only the file the cached map came from may
+            // answer while it is being rewritten: for any other file the old map is another home's
+            // titles, and handing those out would name a chat after a stranger's — an unsettled
+            // read of a file this cache never held is no answer at all
+            if (!settled) return file == _file ? _map : Empty;
+            _stamp = stamp;
+            _file = file;
+            _map = map;
+            return map;
+        }
+    }
+
+    /// <summary>
+    /// The snapshot lives under a per-user folder WorkBuddy names with a uuid. Only one user
+    /// folder holds one on this machine (checked 2026-12), and if several ever did, the newest
+    /// written one is the app's current user — a stale copy is better than no copy.
+    /// </summary>
+    private static string SnapshotFile(string? homeDir)
+    {
+        var home = homeDir ?? Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
+        var root = Path.Combine(home, ".workbuddy");
+        string? best = null;
+        var bestAt = long.MinValue;
+        try
+        {
+            foreach (var dir in Directory.EnumerateDirectories(root))
+            {
+                var f = Path.Combine(dir, "sidebar-list-snapshot.json");
+                var at = new FileInfo(f);
+                if (!at.Exists) continue;
+                var ticks = at.LastWriteTimeUtc.Ticks;
+                if (ticks > bestAt) (best, bestAt) = (f, ticks);
+            }
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException) { }
+        return best ?? Path.Combine(root, "sidebar-list-snapshot.json");
+    }
+
+    private static IReadOnlyDictionary<string, string> Read(string file, out bool settled)
+    {
+        settled = true;
+        try
+        {
+            // a file over the cap is skipped unread, the same way a step file is:
+            // WorkBuddy writes the snapshot itself and it stays small, so an over-cap
+            // file is something else's and the titles it would give are nobody's.
+            if (new FileInfo(file) is { Exists: true } info && info.Length > MaxSnapshotBytes)
+                return Empty;
+            using var doc = JsonDocument.Parse(File.ReadAllText(file));
+            if (doc.RootElement.ValueKind != JsonValueKind.Object
+                || !doc.RootElement.TryGetProperty("items", out var items)
+                || items.ValueKind != JsonValueKind.Array) return Empty;
+            var map = new Dictionary<string, string>(StringComparer.Ordinal);
+            foreach (var item in items.EnumerateArray())
+            {
+                if (item.ValueKind != JsonValueKind.Object) continue;
+                var id = Str(item, "id");
+                var title = Str(item, "title");
+                if (string.IsNullOrWhiteSpace(id) || string.IsNullOrWhiteSpace(title)) continue;
+                map[id] = title;
+            }
+            return map;
+        }
+        catch (Exception e) when (e is FileNotFoundException or DirectoryNotFoundException) { return Empty; }
+        catch { settled = false; return Empty; }   // locked or half-written: try again on the next frame
+    }
+
+    private static string? Str(JsonElement e, string name) =>
+        e.TryGetProperty(name, out var v) && v.ValueKind == JsonValueKind.String ? v.GetString() : null;
+}
+
 /// <summary>One step in a WorkBuddy chat's task list: its name and current status.</summary>
 /// <param name="Subject">The step's title, or null when titles are not shared.</param>
 /// <param name="Status">pending | in_progress | completed</param>

@@ -9,7 +9,7 @@ Open **General → Appearance** for global defaults. Choose a surface preset, th
 
 | Setting | Range | Scope |
 |---|---|---|
-| Font | Original / sans / rounded / condensed / serif / mono | Global, page, widget |
+| Font | Original / sans / rounded / condensed / serif / mono / custom | Global, page, widget |
 | Font size | 50–200% | Global, page, widget |
 | Corner radius | 0–32 CSS pixels | Global, page, widget |
 | Widget spacing | 0–24 CSS pixels | Global, page |
@@ -50,11 +50,118 @@ retaining meaningful content such as album art, signal-meter colors and circular
 choices take precedence over a preset. Page edge padding always reserves the device safe area and page-navigation
 space. Grid spacing uses CSS grid gap, keeping widget coordinates unchanged.
 
+## Terminal theme
+
+**Settings › Display › Theme › Terminal** turns the panel into an old green-phosphor terminal.
+
+![Terminal theme: clock, media and PC stats](screenshots/terminal-theme-home.png)
+
+- **Type.** Three monospace fonts ship with the panel, so no network is needed: JetBrains Mono for text, VT323 for the
+  big pixel numerals (clock, stats, quota percentages) and Share Tech Mono for labels. All three are under the SIL
+  Open Font License; the licences are next to the fonts in `fonts/`.
+- **Colours.** Text and lines are phosphor green with a soft glow. Each metric gets its own phosphor shade, so CPU,
+  GPU and memory still tell apart. Status colours keep their meaning: warnings are amber, errors and a session waiting
+  for an answer are red, and information is cyan. An AI quota dial still turns amber at 80 % and red at 95 %.
+- **Screen.** Static scanlines and a vignette lie over the panel. They are drawn once, without an animation and
+  without a filter. Album art
+  and shortcut icons are tinted green.
+- **Loading bars.** Memory, disk, media progress and volume bars become a framed track of green blocks with a black
+  gap, like an old "LOADING…" screen. Sliders use the same blocks.
+- **Prompts.** Widget titles start with `>`, stat labels with `$`, shortcut keys with `./`, AI quota names are wrapped
+  in `[ ]`, the date ends in a blinking block cursor and the clock's colon blinks. With no album art the media card
+  shows `[ NO SIGNAL ]`.
+- **Cards.** Square cards with corner ticks. A pressed key inverts to dark on green.
+
+| AI quotas | Sessions (status colours kept) |
+|---|---|
+| ![AI quotas in the Terminal theme](screenshots/terminal-theme-ai-quotas.png) | ![Sessions in the Terminal theme: waiting in red, working in amber](screenshots/terminal-theme-sessions.png) |
+| **System** | **Shortcuts** |
+| ![System page in the Terminal theme](screenshots/terminal-theme-system.png) | ![Shortcuts in the Terminal theme](screenshots/terminal-theme-shortcuts.png) |
+
+The screenshots use the web demo's sample data.
+
+It goes best with the **Seamless panel** preset, the **Mono** font and square corners (radius 0). With the accent left
+at the default teal the theme uses phosphor green; a chosen accent is kept. With reduced motion on (Android: Remove
+animations) nothing blinks and the scanlines are left out. With **e-ink** on (Settings › Display), the scanlines,
+vignette and glow are left out.
+
+## Neumorphism theme
+
+**Settings › Display › Theme › Neumorphism** is soft UI in dark graphite (`#2b2e33`). Cards are the colour of the page
+and stand out only by light: one light source at the top left gives every raised surface a highlight on its top left
+and a shadow on its bottom right, and every recessed one the same pair inset.
+
+![Neumorphism theme: clock, media and PC stats](screenshots/neumorphism-theme-home.png)
+
+- **Raised:** widget cards, AI quota cards, process rows, shortcut keys and the widgets' own buttons and chips
+  (Pomodoro, water intake, Rules, Control Deck buttons and the like). A pressed button sinks; a toggle that is on, or
+  the chosen Control Deck button, stays sunk and shows the accent in its label.
+- **Recessed:** media, volume, memory and disk tracks, sliders, segmented switches, list rows, the permission
+  prompt's command, and native progress bars and text fields inside widgets.
+- **Colour stays meaningful:** metric colours, a session waiting for you (red) and the permission prompt's green
+  **Allow** keep their colour. The main action of a widget (play, start the timer) keeps it in its icon.
+- **Spacing:** the theme widens the grid gap to 16px, because a card's shadow reaches about 14px past its edge and the
+  stock 8px gap would let neighbouring shadows cancel out. **Widget spacing** and **Page edge padding** in Appearance
+  still win.
+
+It goes best with **Original appearance** and the shadow left on. Presets that switch the shadow off (Rounded cards,
+Flat, Content only, Seamless panel) also switch the relief off, and **Glass** and **Content only** widgets keep their
+own look. With **Disable shadows** on (Settings › Display) the cards get a hairline instead, so they don't vanish into the
+page. With **e-ink** on, every shadow is replaced by a plain border.
+
+| Gauges and shortcut keys | Media and volume |
+|---|---|
+| ![Gauges and shortcut keys in the Neumorphism theme](screenshots/neumorphism-theme-dashboard.png) | ![Media, volume and output choice in the Neumorphism theme](screenshots/neumorphism-theme-music.png) |
+| **Permission prompt** | |
+| ![A Claude Code permission prompt in the Neumorphism theme](screenshots/neumorphism-theme-approval.png) | |
+
+The screenshots use the web demo's sample data.
+
+## Depth theme
+
+**Settings › Display › Theme › Depth** turns the panel into frosted layers floating over a softly lit room. The room is
+near black (`#0c0e11`), lit by the accent colour or, with **Tint the background with the album art** on, by the album
+that is playing. Cards are smoked glass with a sheen from the top, a light top rim and a soft shadow under them. The
+light stays soft and the cards dark enough that grey text keeps a contrast of at least 4.5:1, even under a white
+accent.
+
+![Depth theme: clock, media and PC stats](screenshots/depth-theme-home.png)
+
+- **Two layers:** the cards you look at most (Now playing, Clock, Sessions, Calendar, Agenda and GitHub) sit a layer
+  nearer than the rest. They are a little lighter and have a deeper shadow.
+- **Moving between pages:** while you swipe, the page you leave steps back and the next one comes forward. Only the
+  pages in view move: pages out of sight, and every page once the pager has settled, keep their real size, and a
+  rotation or a new layout doesn't move anything. With **Reduce motion** on the phone, or with e-ink, the pages don't
+  move.
+- **Glass without live blur:** as with the **Glass** appearance, cards don't blur what is behind them, which keeps
+  swipes smooth on small phones. Only overlays that open over a still panel blur: the permission prompt, the page
+  overview and the sheets.
+- **Keys, process rows and AI quota cards** get the glass too, and keys keep a hint of their own colour. Metric colours
+  and a session waiting for you (red) keep their meaning.
+- **Page dots** sit in a small glass capsule, and the page grid leaves 32px under the cards for it. **Page edge
+  padding** in Appearance still wins.
+
+A radius, border or shadow chosen in Appearance still wins over the theme. With the shadow switched off, a card keeps
+its rim so that it doesn't lose its edge. Widgets with their own surface (Flat, Content only, Glass) keep it. With
+**Disable shadows** on (Settings › Display), cards get a hairline instead of the rim. With **E-ink screen** on, the
+glass, sheen and shadows are replaced by a solid card with a plain border.
+
+| Gauges and shortcut keys | System |
+|---|---|
+| ![Gauges and shortcut keys in the Depth theme](screenshots/depth-theme-dashboard.png) | ![CPU, GPU, memory and network charts in the Depth theme](screenshots/depth-theme-system.png) |
+| **Permission prompt** | |
+| ![A Claude Code permission prompt in the Depth theme](screenshots/depth-theme-approval.png) | |
+
+The screenshots use the web demo's sample data.
+
 ## Wallpaper
 
 **Settings › Display › Wallpaper** puts a picture of your own (JPEG, PNG or WEBP, up to 4 MB) behind every page.
 **Darken** (0–90 %, default 45) lays black over it and **Blur** (0–20 px) softens it, so the widgets stay readable
 on a busy photo. The picture is saved as soon as you choose it; Darken and Blur are saved with the other settings.
+Click its thumbnail to choose the **crop**, as for a page's own picture (below); the frame has the shape of the panel.
+**Revert** also brings back the picture you replaced or removed, until you save or reload the settings page; the same
+goes for a page's own picture.
 The widgets' surfaces are translucent, so the wallpaper shows through them; **Content only** or **Flat** lets more of
 it through. While a wallpaper is set, the album-art tint of the background is not drawn.
 
@@ -62,7 +169,40 @@ The picture is kept next to the settings as `wallpaper.<ext>`. The panel asks th
 its revision in the address: a browser keeps it until the picture changes, while the Android app loads it again each
 time the panel reloads (over USB or Wi-Fi), so a picture about the size of the phone's screen is the better choice.
 Blur is redrawn by the phone; on older phones keep it at 0. In `config.json` the look is `display.wallpaper`:
-`{ "dim": 45, "blur": 0 }`.
+`{ "dim": 45, "blur": 0, "cropX": 50, "cropY": 50, "cropZoom": 100 }`, with the same crop values as a page's `photoBg`.
+
+## Page photo background
+
+A page can have a background of its own: in **Settings › Pages**, turn on **Photo background** under the page's name
+and choose its **Picture**:
+
+- **Photo frame pictures** (the default): the pictures of the Photo frame's source (Settings › General › Photo frame),
+  a new one fading in every minute, only on the page being shown.
+- **A picture for this page**: one JPEG, PNG or WEBP picture (up to 4 MB, no SVG) for this page only, saved as soon as
+  you choose it, like the wallpaper. The page must have been saved once first, so the agent knows it. Until a picture
+  is chosen the page keeps the wallpaper. Turning the photo background off keeps the picture and its options for
+  when it is turned on again; removing the page deletes its picture when the settings are saved, also when a new page
+  saved at the same time gets the removed page's id. A picture that can't be deleted at once (a file held open by
+  another program on Windows) is no longer shown, and the deletion is retried the next time the picture is requested or
+  the settings are saved. If even a marker for it can't be written, it is still not shown for the rest of that run.
+
+**Dim** (0–90 %, default 45) lays black over the picture and **Blur** (0–20 px, default 0) softens it, as for the
+wallpaper; both are saved with the other settings. On a page with its own picture, the picture covers the wallpaper.
+
+Click the thumbnail of a page's own picture to choose its **crop**: drag the picture (or use the arrow keys) to pick the
+part that fills the page, and zoom in up to 400 % with the slider or the mouse wheel. The frame has the shape of the
+screen being edited. The crop is saved with the other settings and the uploaded picture stays whole, so it can be changed
+at any time; choosing another picture starts again from the middle.
+
+Page pictures are kept next to the settings as `page-pictures/<page id>.<ext>`. The panel asks the agent for one with
+the page and its revision in the address (`/api/wallpaper?page=<id>&v=<revision>`), like the wallpaper: a browser
+keeps it until the picture changes, while the Android app loads it again each time the panel reloads. The panel asks
+for the pictures of all its pages that use one when it builds its pages, not only for the page on screen. Uploading
+and removing stay on this computer
+(`/api/settings/wallpaper?page=<id>`). In `config.json` the options are the page's `photoBg`:
+`{ "enabled": true, "dim": 45, "blur": 0, "source": "photos", "cropX": 50, "cropY": 50, "cropZoom": 100 }`, where
+`source` is `photos` or `image`; any other value reads as `photos`. `cropX` and `cropY` (0–100, from the left and top
+edge to the right and bottom one) and `cropZoom` (100–400) are used by the page's own picture only.
 
 ## Configuration
 
@@ -87,6 +227,29 @@ The same optional object is supported at `display.appearance`, `pages[].appearan
 ```
 
 Supported style values are `default`, `cards`, `flat`, `borderless`, `seamless` and `glass`. Supported font values are
-`default`, `sans`, `rounded`, `condensed`, `serif` and `mono`, and `fontScale` is clamped between `50` and `200`.
+`default`, `sans`, `rounded`, `condensed`, `serif`, `mono` and `custom`, and `fontScale` is clamped between `50` and `200`.
 Omitted/null properties inherit. Zero and false are explicit choices. Imported numeric values are bounded;
 unknown style or font names are discarded, and appearance does not accept arbitrary CSS.
+
+### A font of your own
+
+The built-in fonts are the ones the phone already has. For any other typeface, set **Font** to **Custom font** under
+Appearance (or for one page or widget) and press **Choose a font file…** right below it: a TTF, OTF or WOFF2
+file, up to 4 MB, not a font collection. There is one file, shared by every place that uses Custom font. It is kept
+next to `config.json` as `custom-font.<ext>`, is saved at once like the wallpaper, and reaches the phone over USB and
+over paired Wi-Fi.
+
+In Chrome and Edge, **Installed fonts…** next to it lists the fonts installed on the computer instead, each drawn in
+itself, with a search box (the browser asks for permission first; Firefox has no such list, so there the file button
+is the way). Choosing a family sends one of its files the same way: a variable font whole, otherwise the regular
+face, or the upright face nearest to it when there is none (Medium, then the lighter weights, then the bolder ones;
+an italic only when the family has nothing else). Families marked **Variable** bring all their weights; font collections (`.ttc`) and files over 4 MB are greyed
+out. The chosen font file is copied to the agent and to the phone, like an uploaded one: some installed fonts are
+licensed for that computer only, so check the font's licence first.
+
+- A variable font brings all its weights. With a single-weight file the phone draws bold itself, from that one weight.
+- Until the font has loaded, every widget keeps its own font and the theme's. Characters the font lacks use the
+  theme's font (the terminal theme's monospace) or the panel's.
+- The phone downloads the file only while a widget on a shown page uses Custom font.
+- It applies to widgets. The night clock and the panel's own overlays keep the theme's font.
+- Without an uploaded file, **Custom font** looks like the original font.

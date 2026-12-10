@@ -86,7 +86,11 @@ public sealed class CoreAuditTests : IDisposable
     {
         var cfgPath = Path.Combine(_dir, $"config-{pmPathFailsLikeAndroid}.json");
         File.WriteAllText(cfgPath, JsonSerializer.Serialize(new { adbPath = FakeAdb(pmPathFailsLikeAndroid), display = new { homeScreen = false, keepAwake = false } }));
-        var adb = new AdbReverse(new ConfigStore(cfgPath), NullLogger<AdbReverse>.Instance);
+        var adb = new AdbReverse(new ConfigStore(cfgPath), NullLogger<AdbReverse>.Instance)
+        {
+            // fake adb script has no TCP server; never reach the host's real adb on 5037
+            UseTrackDevices = false,
+        };
         using var cts = new CancellationTokenSource();
         await adb.StartAsync(cts.Token);
         try

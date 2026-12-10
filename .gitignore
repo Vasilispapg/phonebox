@@ -58,3 +58,6 @@ tools/ui-tests/test-results/
 *.txt
 # personal build (scripts/personal-release.sh)
 out/
+# Python bytecode
+__pycache__/
+*.pyc

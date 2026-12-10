@@ -14,7 +14,7 @@ public static partial class UnixSystem
         {
             var ticks = new int[4]; // user, system, idle, nice
             var count = 4;
-            if (host_statistics(mach_host_self(), 3 /* HOST_CPU_LOAD_INFO */, ticks, ref count) != 0) return (0, 0);
+            if (host_statistics(MacHost, 3 /* HOST_CPU_LOAD_INFO */, ticks, ref count) != 0) return (0, 0);
             return (ticks[2], (long)ticks[0] + ticks[1] + ticks[2] + ticks[3]);
         }
         var line = File.ReadLines("/proc/stat").First(); // cpu user nice system idle iowait irq softirq steal …
@@ -24,22 +24,38 @@ public static partial class UnixSystem
 
     private static (double Used, double Total) _mem;
     private static long _memAt;
+    private static ulong _macMemTotal;
+    private static ulong _macPageSize;
+    private static readonly Lock _macLock = new();
 
     /// <summary>(used, total) memory in bytes.</summary>
     public static (double Used, double Total) Memory()
     {
         if (OperatingSystem.IsMacOS())
         {
-            if (Environment.TickCount64 - _memAt < 5000 && _mem.Total > 0) return _mem;
-            _memAt = Environment.TickCount64;
-            var total = double.TryParse(Sh.Run("sysctl", "-n", "hw.memsize")?.Trim(), out var t) ? t : 0;
-            var vm = Sh.Run("vm_stat") ?? "";
-            var page = PageSizeRe().Match(vm) is { Success: true } ps ? double.Parse(ps.Groups[1].Value) : 4096;
-            double Pages(string name) => Regex.Match(vm, $@"{Regex.Escape(name)}:\s+(\d+)") is { Success: true } m ? double.Parse(m.Groups[1].Value) : 0;
-            var anon = Pages("Anonymous pages");
-            var app = anon > 0 ? Math.Max(0, anon - Pages("Pages purgeable")) : Pages("Pages active");
-            var used = (app + Pages("Pages wired down") + Pages("Pages occupied by compressor")) * page;
-            return _mem = (used, total);
+            lock (_macLock)
+            {
+                if (Environment.TickCount64 - _memAt < 5000 && _mem.Total > 0) return _mem;
+                _memAt = Environment.TickCount64;
+                var total = MacMemoryTotal();
+                var info = new int[104]; // HOST_VM_INFO64_COUNT
+                var count = info.Length;
+                if (host_statistics64(MacHost, 4 /* HOST_VM_INFO64 */, info, ref count) == 0 && count > 35)
+                {
+                    if (_macPageSize == 0)
+                        _macPageSize = host_page_size(MacHost, out var pageSize) == 0 && pageSize > 0 ? pageSize : 4096;
+                    return _mem = (MacUsedMemoryBytes(
+                        unchecked((uint)info[35]), unchecked((uint)info[22]), unchecked((uint)info[1]),
+                        unchecked((uint)info[3]), unchecked((uint)info[32]), _macPageSize), total);
+                }
+
+                var vm = Sh.Run("vm_stat") ?? "";
+                var page = PageSizeRe().Match(vm) is { Success: true } ps ? double.Parse(ps.Groups[1].Value) : 4096;
+                double Pages(string name) => Regex.Match(vm, $@"{Regex.Escape(name)}:\s+(\d+)") is { Success: true } m ? double.Parse(m.Groups[1].Value) : 0;
+                return _mem = (MacUsedMemoryBytes(
+                    (uint)Pages("Anonymous pages"), (uint)Pages("Pages purgeable"), (uint)Pages("Pages active"),
+                    (uint)Pages("Pages wired down"), (uint)Pages("Pages occupied by compressor"), (ulong)page), total);
+            }
         }
         long Kb(string key) => File.ReadLines("/proc/meminfo").Where(l => l.StartsWith(key + ":"))
             .Select(l => long.Parse(l.Split(' ', StringSplitOptions.RemoveEmptyEntries)[1])).FirstOrDefault() * 1024;
@@ -55,11 +71,28 @@ public static partial class UnixSystem
     {
         if (OperatingSystem.IsMacOS())
         {
-            if (Environment.TickCount64 - _swapAt < 5000) return _swap;
-            _swapAt = Environment.TickCount64;
-            return _swap = ParseMacSwap(Sh.Run("sysctl", "-n", "vm.swapusage"));
+            lock (_macLock)
+            {
+                if (Environment.TickCount64 - _swapAt < 5000) return _swap;
+                _swapAt = Environment.TickCount64;
+                if (TryReadMacSwap(out var swap)) return _swap = swap;
+                return _swap = ParseMacSwap(Sh.Run("sysctl", "-n", "vm.swapusage"));
+            }
         }
         return ParseLinuxSwap(Sh.ReadFile("/proc/meminfo"));
+    }
+
+    internal static bool TryReadMacSwap(out (double Used, double Total) swap)
+    {
+        var size = (nuint)Marshal.SizeOf<XswUsage>();
+        if (sysctlbyname("vm.swapusage", out XswUsage usage, ref size, IntPtr.Zero, 0) == 0
+            && size >= (nuint)Marshal.SizeOf<XswUsage>())
+        {
+            swap = usage.Total > 0 ? (Math.Min((double)usage.Used, usage.Total), usage.Total) : (0, 0);
+            return true;
+        }
+        swap = default;
+        return false;
     }
 
     /// <summary>Linux: SwapTotal and SwapFree from /proc/meminfo (kB).</summary>
@@ -77,13 +110,30 @@ public static partial class UnixSystem
         if (string.IsNullOrEmpty(text)) return (0, 0);
         double Bytes(string key)
         {
-            var m = Regex.Match(text, $@"{key}\s*=\s*([\d.]+)([KMGT])", RegexOptions.CultureInvariant);
+            var m = Regex.Match(text, $@"{key}\s*=\s*(\d+(?:[.,]\d+)?)([KMGT])", RegexOptions.CultureInvariant);
             if (!m.Success) return 0;
             var unit = m.Groups[2].Value[0] switch { 'K' => 1024d, 'M' => 1024d * 1024, 'G' => 1024d * 1024 * 1024, _ => 1024d * 1024 * 1024 * 1024 };
-            return double.Parse(m.Groups[1].Value, CultureInfo.InvariantCulture) * unit;
+            return double.Parse(m.Groups[1].Value.Replace(',', '.'), CultureInfo.InvariantCulture) * unit;
         }
         var total = Bytes("total");
         return total > 0 ? (Math.Min(Bytes("used"), total), total) : (0, 0);
+    }
+
+    internal static double MacUsedMemoryBytes(
+        uint internalPages, uint purgeablePages, uint activePages,
+        uint wirePages, uint compressorPages, ulong pageSize)
+    {
+        var app = internalPages > 0 ? Math.Max(0.0, (double)internalPages - purgeablePages) : activePages;
+        return (app + wirePages + compressorPages) * pageSize;
+    }
+
+    private static double MacMemoryTotal()
+    {
+        if (_macMemTotal > 0) return _macMemTotal;
+        nuint size = sizeof(ulong);
+        if (sysctlbyname("hw.memsize", out ulong total, ref size, IntPtr.Zero, 0) == 0 && size == sizeof(ulong) && total > 0)
+            return _macMemTotal = total;
+        return double.TryParse(Sh.Run("sysctl", "-n", "hw.memsize")?.Trim(), out var fallback) ? fallback : 0;
     }
 
     public static string CpuName()
@@ -110,8 +160,26 @@ public static partial class UnixSystem
         return null;
     }
 
+    [StructLayout(LayoutKind.Sequential)]
+    internal struct XswUsage
+    {
+        public ulong Total;
+        public ulong Avail;
+        public ulong Used;
+        public uint PageSize;
+        public int Encrypted;
+    }
+
+    private static readonly uint MacHost = OperatingSystem.IsMacOS() ? mach_host_self() : 0;
+
     [DllImport("/usr/lib/libSystem.dylib")] private static extern uint mach_host_self();
     [DllImport("/usr/lib/libSystem.dylib")] private static extern int host_statistics(uint host, int flavor, [In, Out] int[] info, ref int count);
+    [DllImport("/usr/lib/libSystem.dylib")] private static extern int host_page_size(uint host, out nuint pageSize);
+    [DllImport("/usr/lib/libSystem.dylib")] private static extern int host_statistics64(uint host, int flavor, [In, Out] int[] info, ref int count);
+    [DllImport("/usr/lib/libSystem.dylib", SetLastError = true)]
+    private static extern int sysctlbyname(string name, out ulong oldp, ref nuint oldlenp, IntPtr newp, nuint newlen);
+    [DllImport("/usr/lib/libSystem.dylib", SetLastError = true)]
+    private static extern int sysctlbyname(string name, out XswUsage oldp, ref nuint oldlenp, IntPtr newp, nuint newlen);
 
     [GeneratedRegex(@"page size of (\d+) bytes")] private static partial Regex PageSizeRe();
 }

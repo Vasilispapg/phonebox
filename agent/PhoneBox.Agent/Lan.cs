@@ -146,6 +146,8 @@ public static partial class Lan
     /// <summary>Endpoints the phone may use over Wi-Fi. Settings, tests and pairing stay local-only.</summary>
     public static bool AllowedOverLan(PathString path) =>
         path == "/api/controls/spotify/state" || path.StartsWithSegments("/api/controls/spotify/action")
+        // Spotify library widget (#1283)
+        || path == "/api/controls/spotify/library"
         || path == "/api/controls/plex/state" || path.StartsWithSegments("/api/controls/plex/action")
         || path == "/api/controls/state" || path == "/api/controls/levels" || path == "/api/controls/listen" || path.StartsWithSegments("/api/controls/radio-logo") || path.StartsWithSegments("/api/controls/command") || path.StartsWithSegments("/api/controls/obs")
         || path.StartsWithSegments("/api/state") || path.StartsWithSegments("/api/config") || path.StartsWithSegments("/api/art")
@@ -153,7 +155,7 @@ public static partial class Lan
         || path == "/api/stocks" || path == "/api/stocks/minutes"
         || path == "/api/guba"
         // the Synced lyrics widget: the playing track's lyrics (LRCLIB is asked only for a widget with its lookup on)
-        || path == "/api/lyrics" || path == "/api/wallpaper" || path == "/api/llamaswap"
+        || path == "/api/lyrics" || path == "/api/wallpaper" || path == "/api/font" || path == "/api/llamaswap"
         // the MQTT widget: the connection's state, the time of its last message and a kind of error, nothing else (never the
         // broker, the user name or a topic), and its actions, sent by id (the topics and payloads are set on this computer;
         // the agent runs an action only for a widget that lists it with its control option on). The values come through the
@@ -165,8 +167,21 @@ public static partial class Lan
         || path == "/api/github-stars"
         // the Bambu printer widget: the printers' names, connection states and reports (read-only; /api/bambu/test stays local)
         || path == "/api/bambu"
+        // the OctoPrint printer widget: the printers' names, connection states and print states (read-only; /api/octoprint/test stays local)
+        || path == "/api/octoprint"
+        // the Website status widget: each site's id, name and last result (read-only; never the address; /api/websites/test stays local)
+        || path == "/api/websites"
+        // the Task board widget: card titles, due dates, board, list and label names (read-only; never the key, the token or a
+        // link), and opening a card on the PC by id, which the agent checks against the widget's own option and its own list
+        || path == "/api/trello" || path == "/api/trello/open"
+        // the Computer time widget: the totals and the top apps' names that one widget shows (read-only; off unless switched
+        // on in Settings). The list of all recorded apps and Clear, /api/computer-time/apps and /clear, stay local
+        || path == "/api/computer-time"
+        // the phone app's own update for a phone without a USB data connection (#1274): the APK of the latest release, as
+        // checked against its SHA256SUMS, only for an Android app older than it. No parameters, so nothing else is served
+        || path == "/api/app/apk"
         || path.StartsWithSegments("/api/work") || path.StartsWithSegments("/api/procs") || path.StartsWithSegments("/api/run")
-        || path.StartsWithSegments("/api/apps") || path.StartsWithSegments("/api/shortcuts/icon") || path.StartsWithSegments("/api/console") || path == "/api/dictate"
+        || path.StartsWithSegments("/api/apps") || path.StartsWithSegments("/api/shortcuts/icon") || path.StartsWithSegments("/api/sound") || path.StartsWithSegments("/api/console") || path == "/api/dictate"
         // the Terminal widget (a phone-key path, never a webhook one): off unless the master switch and the widget's own control are on
         || path.StartsWithSegments("/api/terminal")
         // the Steam library widget: the list of installed games, an installed game's cover (the tiles' <img>), and starting a
@@ -193,7 +208,18 @@ public static partial class Lan
     /// <summary>The webhook API: other machines on the network (or Tailscale) may push data with the same token.</summary>
     public static bool IsWebhook(PathString path) =>
         path.StartsWithSegments("/api/push") || path.StartsWithSegments("/api/notify")
-        || path.StartsWithSegments("/api/goto") || path.StartsWithSegments("/api/refresh");
+        || path.StartsWithSegments("/api/goto") || path.StartsWithSegments("/api/refresh")
+        // Copilot CLI remote approval: the bridge registers, polls and cancels its request; only the phone decides
+        || IsCopilotBridge(path);
+
+    /// <summary>The Copilot bridge's own paths: register (the endpoint), read and cancel by id. The audit <c>/history</c> stays local.</summary>
+    private static bool IsCopilotBridge(PathString path)
+    {
+        if (path == CopilotApprovals.Endpoint) return true;
+        if (!path.StartsWithSegments(CopilotApprovals.Endpoint, out var rest)) return false;
+        var id = rest.Value![1..];
+        return id.Length > 0 && !id.Contains('/') && !id.Equals("history", StringComparison.OrdinalIgnoreCase);
+    }
 
     internal enum LanAccess { Denied, Phone, Webhook, PairingClaim }
 

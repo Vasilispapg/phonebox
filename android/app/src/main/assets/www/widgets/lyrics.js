@@ -1,4 +1,4 @@
-import { D, api, h, haptic, icon, media, mediaPosMs, scrollBehavior, t } from '../main.js';
+import { D, api, h, haptic, icon, media, mediaPosMs, scrollBehavior, seekMedia, t } from '../main.js';
 import { W } from '../registry.js';
 
 // ---------------------------------------------------------------- lyrics (LRCLIB, asked by the agent)
@@ -112,7 +112,7 @@ W.lyrics = {
       const ms = Math.round(Math.max(0, Math.min(Number(media.durMs), lines[i].ms - offsetFor(perPlayer, media.app, offset))));
       haptic();
       // like the media bar: the new position stays until the agent's next samples have caught up with it
-      media.posMs = ms; media.at = performance.now(); media.hold = performance.now() + 2500;
+      seekMedia(ms);
       api('/media/seek?ms=' + ms, 'POST').catch(() => {});
       follow(true);
     };

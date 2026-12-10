@@ -6,11 +6,13 @@ using System.Text.Json;
 namespace PhoneBox.Agent;
 
 /// <summary>
-/// Now playing on Linux (MPRIS through playerctl) and macOS (system media through nowplaying-cli, with
-/// Spotify and Music AppleScript fallback). Same API as the Windows MediaMonitor.
+/// Now playing on Linux (MPRIS through playerctl) and macOS (a persistent native reader, with the existing
+/// nowplaying-cli and AppleScript fallbacks). Same API as the Windows MediaMonitor.
 /// </summary>
-public sealed class MediaMonitor(ILogger<MediaMonitor> log) : BackgroundService
+public sealed class MediaMonitor : BackgroundService
 {
+    private readonly ILogger<MediaMonitor> log;
+    private readonly MacMediaStream _macMedia;
     private const int MaxArtBytes = 5 * 1024 * 1024;
     private static readonly TimeSpan ArtDeadline = TimeSpan.FromSeconds(5);
     private static readonly HttpClient Http = CreatePublicHttpClient();
@@ -24,6 +26,9 @@ public sealed class MediaMonitor(ILogger<MediaMonitor> log) : BackgroundService
     private int _artId;
     private bool _warned;
     private volatile bool _macSystemMedia;
+    private volatile bool _macStreamAvailable;
+    private string? _macHelperForPath;
+    private (string Script, string Dylib)? _macHelper;
     private string _macArtKey = "";
     private string _macArtEncoded = "";
     private string _macPositionKey = "";
@@ -40,6 +45,10 @@ public sealed class MediaMonitor(ILogger<MediaMonitor> log) : BackgroundService
 
     /// <summary>Where the player itself says playback is (ms), or null when it cannot be asked. Replaced in tests.</summary>
     internal Func<string, long?> AppPosition { get; set; } = ReadAppPosition;
+    /// <summary>Replaces host tool calls in polling tests.</summary>
+    internal Func<(MediaSnapshot?, string)>? ReadPlatform { get; set; }
+    internal TimeSpan ActivePollInterval { get; set; } = ActivePoll;
+    internal TimeSpan IdlePollInterval { get; set; } = IdlePoll;
     private string _macSourceKey = "";
     private string _macSource = "";
     private DateTimeOffset _macSourceAt;
@@ -56,6 +65,15 @@ public sealed class MediaMonitor(ILogger<MediaMonitor> log) : BackgroundService
     private long _lastReading = long.MinValue / 2;
     internal const long FreshForMs = 2_000;
     private readonly SemaphoreSlim _wake = new(0, 1);
+
+    public MediaMonitor(ILogger<MediaMonitor> log) : this(log, null) { }
+
+    internal MediaMonitor(ILogger<MediaMonitor> log, MacMediaStream? macMedia)
+    {
+        this.log = log;
+        _macMedia = macMedia ?? new MacMediaStream(log);
+        _macMedia.Updated += Wake;
+    }
 
     public AlbumArt? Art { get; private set; }
 
@@ -97,15 +115,16 @@ public sealed class MediaMonitor(ILogger<MediaMonitor> log) : BackgroundService
     {
         while (!ct.IsCancellationRequested)
         {
-            try { await Poll(); }
+            try { await Poll(ct: ct); }
+            catch (OperationCanceledException) when (ct.IsCancellationRequested) { break; }
             catch (Exception ex) { log.LogDebug("media: {Msg}", ex.Message); _shown = null; }
-            await _wake.WaitAsync(Idle ? IdlePoll : ActivePoll, ct);
+            await _wake.WaitAsync(Idle ? IdlePollInterval : ActivePollInterval, ct);
         }
     }
 
-    private async Task Poll(bool onlyIfStale = false)
+    private async Task Poll(bool onlyIfStale = false, CancellationToken ct = default)
     {
-        await _pollGate.WaitAsync();
+        await _pollGate.WaitAsync(ct);
         // a control that waited here for the loop's own reading uses that one instead of starting the tools again
         if (onlyIfStale && !IsStale(Interlocked.Read(ref _lastReading), Environment.TickCount64)) { _pollGate.Release(); return; }
         var before = _snap;
@@ -113,7 +132,9 @@ public sealed class MediaMonitor(ILogger<MediaMonitor> log) : BackgroundService
         var asked = Environment.TickCount64;
         try
         {
-            var (snap, art) = OperatingSystem.IsMacOS() ? ReadMac() : ReadLinux();
+            var (snap, art) = ReadPlatform is not null
+                ? ReadPlatform()
+                : OperatingSystem.IsMacOS() ? await ReadMac(ct) : ReadLinux();
             // when the position was computed: for the now-playing info that is inside ReadMacSystemMedia, before the artwork is
             // decoded (a TIFF is converted with sips, which can take seconds); otherwise it was read just now
             var sampledAt = OperatingSystem.IsMacOS() && _macSystemMedia && LastSampleTicks != 0 ? LastSampleTicks : System.Diagnostics.Stopwatch.GetTimestamp();
@@ -126,9 +147,10 @@ public sealed class MediaMonitor(ILogger<MediaMonitor> log) : BackgroundService
                 return;
             }
             if (_macArtKey.Length > 0) { _macArtKey = ""; _macArtEncoded = ""; _artUrl = "\0"; }
-            if (art != _artUrl)
+            var artKey = ArtKey(art);
+            if (artKey != _artUrl)
             {
-                _artUrl = art;
+                _artUrl = artKey;
                 var loaded = await LoadArt(art);
                 if (loaded is null) Art = null;
                 else if (Art is null || Art.Mime != loaded.Mime || !Art.Bytes.AsSpan().SequenceEqual(loaded.Bytes)) { Art = loaded; _artId++; }
@@ -157,12 +179,43 @@ public sealed class MediaMonitor(ILogger<MediaMonitor> log) : BackgroundService
         // kept whatever the exit code: playerctl prints the players it could read, then exits 1 when another one fails (a
         // player dropping off the bus, a hung tab); only complete lines count (PickPlayer)
         var lines = Sh.RunKeepingOutput("playerctl", "--all-players", "metadata", "--format",
-            "{{playerInstance}}\t{{status}}\t{{title}}\t{{artist}}\t{{album}}\t{{position}}\t{{mpris:length}}\t{{mpris:artUrl}}\t{{playerName}}");
+            "{{playerInstance}}\t{{status}}\t{{title}}\t{{artist}}\t{{album}}\t{{position}}\t{{mpris:length}}\t{{mpris:artUrl}}\t{{playerName}}\t{{kde:pid}}");
         if (PickPlayer(lines, _shown?.Player) is not { } f) { _readPlayer = null; return (null, ""); }
         _readPlayer = f[0];
         long Us(string s) => long.TryParse(s, out var v) ? v / 1000 : 0;
         var lengthMs = MprisLengthMs(f[6]);
-        return (new MediaSnapshot(PlayerApp(f[8]), f[2], f[3], f[4], f[1] == "Playing", Us(f[5]), lengthMs, 0, lengthMs > 0), f[7]);
+        return (new MediaSnapshot(PlayerApp(f[8]), f[2], f[3], f[4], f[1] == "Playing", Us(f[5]), lengthMs, 0, lengthMs > 0)
+        {
+            SourceId = LinuxSourceId(f, lines, ProcessComm),
+        }, f[7]);
+    }
+
+    // Browsers whose MPRIS player name is also the name their audio streams carry (application.name or the process)
+    private static readonly string[] Browsers = ["firefox", "chromium", "chrome", "brave", "vivaldi", "opera", "msedge"];
+
+    /// <summary>
+    /// The name Now Playing's volume row looks the player up by in the mixer (<see cref="ControlDeck.MediaSessions"/>):
+    /// the MPRIS player name ("firefox", "spotify", "vlc", "sidra"), which is what its PulseAudio / PipeWire streams are
+    /// called (application.name) or run as (application.process.binary). Without it the row could only change the
+    /// master volume, as on Linux before. KDE's browser integration speaks for a browser: its kde:pid is the browser's
+    /// process when the browser started it, else (started through the desktop portal, as a sandboxed or newer Firefox
+    /// does) the browser that also publishes its own player, when exactly one does. Null when neither tells.
+    /// </summary>
+    internal static string? LinuxSourceId(string[] shown, string? lines, Func<int, string?> comm)
+    {
+        var name = shown[8].Split('.')[0].ToLowerInvariant();
+        if (name != "plasma-browser-integration") return name.Length > 0 ? name : null;
+        if (shown.Length > 9 && int.TryParse(shown[9], NumberStyles.None, CultureInfo.InvariantCulture, out var pid) && pid > 0
+            && comm(pid) is { Length: > 0 } process && Browsers.Any(b => process.StartsWith(b, StringComparison.OrdinalIgnoreCase)))
+            return process;
+        var others = (lines ?? "").Split('\n').Select(l => l.TrimEnd('\r').Split('\t')).Where(f => f.Length >= 9)
+            .Select(f => f[8].Split('.')[0].ToLowerInvariant()).Where(n => Browsers.Contains(n)).Distinct().ToList();
+        return others.Count == 1 ? others[0] : null;
+    }
+
+    private static string? ProcessComm(int pid)
+    {
+        try { return File.ReadAllText($"/proc/{pid}/comm").Trim(); } catch { return null; }
     }
 
     /// <summary>The MPRIS player just read (playerctl's instance name, such as "firefox.instance_1_119290"), published in
@@ -227,15 +280,21 @@ public sealed class MediaMonitor(ILogger<MediaMonitor> log) : BackgroundService
     internal static string[] PlayerctlArgs(string? player, params string[] command) =>
         player is null ? command : ["--player", player, .. command];
 
-    // ---------------------------------------------------------------- macOS: system media, then AppleScript fallback
-    private (MediaSnapshot?, string) ReadMac()
+    // ---------------------------------------------------------------- macOS: persistent helper, then nowplaying-cli / AppleScript fallback
+    internal async Task<(MediaSnapshot?, string)> ReadMac(
+        CancellationToken ct,
+        Func<(MediaSnapshot?, string)>? legacySystem = null,
+        Func<string, bool>? isRunning = null,
+        Func<(MediaSnapshot?, string)>? appleScript = null)
     {
-        var system = ReadMacSystemMedia();
+        var streamed = await _macMedia.ReadAsync(ct);
+        _macStreamAvailable = streamed.Available;
+        var system = streamed.Available ? ReadMacSystemMedia(streamed.Json) : (legacySystem ?? (() => ReadMacSystemMedia()))();
         _macSystemMedia = system.Item1 is not null;
         if (_macSystemMedia) return system;
         // the fallback only answers while Spotify or Music runs; letting osascript find that out started a process on every
         // reading, and on macOS each start leaves a WindowServer Mach port behind until the user logs out (#695)
-        return FallbackAppRunning(IsRunning) ? ReadMacAppleScript() : (null, "");
+        return FallbackAppRunning(isRunning ?? IsRunning) ? (appleScript ?? ReadMacAppleScript)() : (null, "");
     }
 
     /// <summary>Whether an app the AppleScript fallback can read is running (checked in-process, no helper).</summary>
@@ -248,9 +307,102 @@ public sealed class MediaMonitor(ILogger<MediaMonitor> log) : BackgroundService
         return found.Length > 0;
     }
 
+    private static bool IsAbsolutePosix(string? path)
+    {
+        if (string.IsNullOrWhiteSpace(path) || !path.StartsWith('/') || path.Contains('\\')) return false;
+        foreach (var part in path.Split('/', StringSplitOptions.RemoveEmptyEntries))
+            if (part is "." or "..") return false;
+        return true;
+    }
+
+    private static string? PosixParent(string? path)
+    {
+        if (string.IsNullOrWhiteSpace(path)) return null;
+        var trimmed = path.TrimEnd('/');
+        if (trimmed.Length == 0) return null;
+        var slash = trimmed.LastIndexOf('/');
+        return slash <= 0 ? null : trimmed[..slash];
+    }
+
+    /// <summary>
+    /// Locates the mediaremote-mini helper bundled in Homebrew's Cellar via the symlink target of an absolute
+    /// <c>nowplaying-cli</c> path, so PhoneBox can read its full JSON (including explicit <c>playing</c> and
+    /// <c>timestamp</c> fields dropped by <c>nowplaying-cli get-raw</c>).
+    /// </summary>
+    internal static (string Script, string Dylib)? ResolveMacMediaHelper(
+        string? nowPlayingPath,
+        Func<string, bool> fileExists,
+        Func<string, string?>? resolveLink = null)
+    {
+        if (!IsAbsolutePosix(nowPlayingPath)) return null;
+        resolveLink ??= path =>
+        {
+            try { return File.ResolveLinkTarget(path, returnFinalTarget: true)?.FullName; }
+            catch { return null; }
+        };
+
+        var target = resolveLink(nowPlayingPath!);
+        if (!IsAbsolutePosix(target)) return null;
+        var binDir = PosixParent(target);
+        if (binDir is null || !binDir.EndsWith("/bin", StringComparison.Ordinal)) return null;
+        var prefix = PosixParent(binDir);
+        if (string.IsNullOrEmpty(prefix)) return null;
+
+        var script = prefix + "/share/nowplaying-cli/scripts/mediaremote-mini.pl";
+        var dylib = prefix + "/lib/nowplaying-cli/MediaRemoteMini.dylib";
+        return fileExists(script) && fileExists(dylib) ? (script, dylib) : null;
+    }
+
+    /// <summary>Cached helper lookup for <paramref name="nowPlayingPath"/> so readings avoid probing the filesystem.</summary>
+    internal (string Script, string Dylib)? MacMediaHelper(
+        string? nowPlayingPath,
+        Func<string, bool>? fileExists = null,
+        Func<string, string?>? resolveLink = null)
+    {
+        if (string.IsNullOrWhiteSpace(nowPlayingPath)) return null;
+        if (string.Equals(_macHelperForPath, nowPlayingPath, StringComparison.Ordinal)) return _macHelper;
+        var exists = fileExists ?? File.Exists;
+        var resolved = exists("/usr/bin/perl")
+            ? ResolveMacMediaHelper(nowPlayingPath, exists, resolveLink)
+            : null;
+        _macHelperForPath = nowPlayingPath;
+        _macHelper = resolved;
+        return resolved;
+    }
+
+    /// <summary>Chooses a single system-media backend for one macOS reading: the helper when found, otherwise nowplaying-cli.</summary>
+    internal static (string Tool, string[] Args)? SelectMacSystemCommand(
+        string? nowPlayingPath,
+        (string Script, string Dylib)? helper) =>
+        string.IsNullOrWhiteSpace(nowPlayingPath)
+            ? null
+            : helper is { } h
+                ? ("/usr/bin/perl", [h.Script, h.Dylib, "adapter_get_env"])
+                : ("nowplaying-cli", ["get-raw"]);
+
+    private string? ReadMacSystemMediaRaw() =>
+        ReadMacSystemMediaRaw(Sh.Which("nowplaying-cli"), Sh.Run);
+
+    internal string? ReadMacSystemMediaRaw(
+        string? nowPlayingPath,
+        Func<string, string[], string?> runTool,
+        Func<string, bool>? fileExists = null,
+        Func<string, string?>? resolveLink = null)
+    {
+        var helper = MacMediaHelper(nowPlayingPath, fileExists, resolveLink);
+        if (SelectMacSystemCommand(nowPlayingPath, helper) is not { } cmd) return null;
+        var output = runTool(cmd.Tool, cmd.Args);
+        if (helper is not null && output is null)
+        {
+            _macHelperForPath = null;
+            _macHelper = null;
+        }
+        return output;
+    }
+
     internal (MediaSnapshot?, string) ReadMacSystemMedia(string? suppliedJson = null, DateTimeOffset? sampledAt = null)
     {
-        var json = suppliedJson ?? Sh.Run("nowplaying-cli", "get-raw");
+        var json = suppliedJson ?? ReadMacSystemMediaRaw();
         if (string.IsNullOrWhiteSpace(json)) { _macPositionKey = ""; return (null, ""); }
         try
         {
@@ -258,13 +410,48 @@ public sealed class MediaMonitor(ILogger<MediaMonitor> log) : BackgroundService
             var data = doc.RootElement;
             if (data.ValueKind != JsonValueKind.Object) { _macPositionKey = ""; return (null, ""); }
             const string prefix = "kMRMediaRemoteNowPlayingInfo";
-            string Str(string key) => data.TryGetProperty(prefix + key, out var value) && value.ValueKind == JsonValueKind.String
-                ? value.GetString() ?? "" : "";
-            double Num(string key) => data.TryGetProperty(prefix + key, out var value) && value.ValueKind == JsonValueKind.Number
-                && value.TryGetDouble(out var number) && double.IsFinite(number) ? number : 0;
-            var title = Str("Title");
+            string Str(string legacy, string? adapter = null)
+            {
+                if (!string.IsNullOrEmpty(legacy) && data.TryGetProperty(prefix + legacy, out var value) && value.ValueKind == JsonValueKind.String)
+                    return value.GetString() ?? "";
+                if (adapter is not null && data.TryGetProperty(adapter, out value) && value.ValueKind == JsonValueKind.String)
+                    return value.GetString() ?? "";
+                return "";
+            }
+            double Num(string legacy, string? adapter = null)
+            {
+                if (!string.IsNullOrEmpty(legacy) && data.TryGetProperty(prefix + legacy, out var value) && value.ValueKind == JsonValueKind.Number
+                    && value.TryGetDouble(out var number) && double.IsFinite(number))
+                    return number;
+                if (adapter is not null && data.TryGetProperty(adapter, out value) && value.ValueKind == JsonValueKind.Number
+                    && value.TryGetDouble(out number) && double.IsFinite(number))
+                    return number;
+                return 0;
+            }
+            bool? Bool(string key) => data.TryGetProperty(key, out var value)
+                ? value.ValueKind switch { JsonValueKind.True => true, JsonValueKind.False => false, _ => null }
+                : null;
+            string IdStr(params string[] keys)
+            {
+                foreach (var key in keys)
+                {
+                    if (!data.TryGetProperty(key, out var value)) continue;
+                    if (value.ValueKind == JsonValueKind.String)
+                    {
+                        var s = value.GetString();
+                        if (!string.IsNullOrWhiteSpace(s)) return s;
+                    }
+                    else if (value.ValueKind == JsonValueKind.Number && value.TryGetDouble(out var n) && double.IsFinite(n))
+                    {
+                        return n.ToString(CultureInfo.InvariantCulture);
+                    }
+                }
+                return "";
+            }
+            var title = Str("Title", "title");
             if (string.IsNullOrWhiteSpace(title)) { _macPositionKey = ""; return (null, ""); }
-            var bundle = Str("ClientBundleIdentifier");
+            var bundle = Str("ClientBundleIdentifier", "bundleIdentifier");
+            if (string.IsNullOrEmpty(bundle)) bundle = Str("", "parentApplicationBundleIdentifier");
             var app = bundle switch
             {
                 "com.apple.WebKit.GPU" or "com.apple.Safari" => "Safari",
@@ -288,13 +475,24 @@ public sealed class MediaMonitor(ILogger<MediaMonitor> log) : BackgroundService
             }
             if (_macSource.Length > 0) app = _macSource;
 
-            var duration = Math.Max(0, Num("Duration"));
+            var duration = Math.Max(0, Num("Duration", "duration"));
             var durationMs = (long)(duration * 1000);
-            var rawRate = Num("PlaybackRate");
-            var playing = rawRate > 0;
-            var playbackRate = MediaTimeline.NormalizePlaybackRate(rawRate);
-            var rawPosition = (long)(Math.Max(0, Num("ElapsedTime")) * 1000);
-            var positionKey = sourceKey + "\n" + Num("UniqueIdentifier").ToString(CultureInfo.InvariantCulture);
+            var rawRate = Num("PlaybackRate", "playbackRate");
+            // On macOS 15.4+ browsers/Electron players may keep playbackRate at 1 when paused and signal pause via "playing": false.
+            var explicitPlaying = Bool("playing");
+            var playing = explicitPlaying ?? (rawRate > 0);
+            var playbackRate = MediaTimeline.NormalizePlaybackRate(playing ? rawRate : 0);
+            var rawPosition = (long)(Math.Max(0, Num("ElapsedTime", "elapsedTime")) * 1000);
+            var uniqueId = IdStr(prefix + "UniqueIdentifier", "uniqueIdentifier");
+            var contentId = IdStr(prefix + "ContentItemIdentifier", "contentItemIdentifier");
+            var itemId = (uniqueId, contentId) switch
+            {
+                ("", "") => "0",
+                ("", _) => contentId,
+                (_, "") => uniqueId,
+                _ => uniqueId + "\n" + contentId,
+            };
+            var positionKey = sourceKey + "\n" + itemId;
             var now = sampledAt ?? DateTimeOffset.UtcNow;
             LastSampleTicks = System.Diagnostics.Stopwatch.GetTimestamp(); // the position is as of now, whatever the artwork below takes
             if (positionKey != _macPositionKey)
@@ -312,9 +510,10 @@ public sealed class MediaMonitor(ILogger<MediaMonitor> log) : BackgroundService
             }
             // ElapsedTime is only valid as of the Timestamp the source published it with (browsers publish it on play,
             // pause and seek, not while playing), so the real position is that plus the time since, at the playback rate
-            if (MacPublishedAt(data, prefix + "Timestamp", now) is { } publishedAt)
+            var publishedAt = MacPublishedAt(data, prefix + "Timestamp", now) ?? MacPublishedAt(data, "timestamp", now);
+            if (publishedAt is { } at)
             {
-                _macPositionMs = MediaTimeline.AdvancePositionMs(rawPosition, (now - publishedAt).TotalMilliseconds, playing, playbackRate, durationMs);
+                _macPositionMs = MediaTimeline.AdvancePositionMs(rawPosition, (now - at).TotalMilliseconds, playing, playbackRate, durationMs);
                 _macLastRawPositionMs = rawPosition;
             }
             else if (bundle is "com.spotify.client" or "com.apple.Music")
@@ -335,8 +534,7 @@ public sealed class MediaMonitor(ILogger<MediaMonitor> log) : BackgroundService
 
             var artKey = positionKey;
             if (artKey != _macArtKey) { _macArtKey = artKey; _macArtEncoded = ""; Art = null; }
-            var encoded = data.TryGetProperty("kMRMediaRemoteNowPlayingInfoArtworkData", out var artProp) && artProp.ValueKind == JsonValueKind.String
-                ? artProp.GetString() ?? "" : "";
+            var encoded = Str("ArtworkData", "artworkData");
             if (encoded.Length == 0)
             {
                 _macArtEncoded = "";
@@ -356,7 +554,7 @@ public sealed class MediaMonitor(ILogger<MediaMonitor> log) : BackgroundService
                     if (Art is null || Art.Mime != nextArt.Mime || !Art.Bytes.AsSpan().SequenceEqual(nextArt.Bytes)) { Art = nextArt; _artId++; }
                 }
             }
-            return (new MediaSnapshot(app, title, Str("Artist"), Str("Album"), playing,
+            return (new MediaSnapshot(app, title, Str("Artist", "artist"), Str("Album", "album"), playing,
                 _macPositionMs, durationMs, Art is null ? 0 : _artId, duration > 0, playbackRate), "");
         }
         catch (JsonException) { _macPositionKey = ""; return (null, ""); }
@@ -480,25 +678,57 @@ public sealed class MediaMonitor(ILogger<MediaMonitor> log) : BackgroundService
             && double.IsFinite(s) && s >= 0 ? (long)(s * 1000) : null;
     }
 
-    private static (MediaSnapshot?, string) ReadMacAppleScript()
+    private static (MediaSnapshot?, string) ReadMacAppleScript() =>
+        ReadMacAppleScript(IsRunning, ReadMacAppleScriptApp);
+
+    internal static (MediaSnapshot?, string) ReadMacAppleScript(
+        Func<string, bool> isRunning,
+        Func<string, (MediaSnapshot?, string)> readApp)
     {
-        const string script = """
-            if application "Spotify" is running then
-              tell application "Spotify"
-                if player state is stopped then return ""
-                set t to current track
-                return "Spotify" & tab & (player state as string) & tab & (name of t) & tab & (artist of t) & tab & (album of t) & tab & (player position as string) & tab & ((duration of t) / 1000 as string) & tab & (artwork url of t)
-              end tell
-            else if application "Music" is running then
-              tell application "Music"
-                if player state is stopped then return ""
-                set t to current track
-                return "Music" & tab & (player state as string) & tab & (name of t) & tab & (artist of t) & tab & (album of t) & tab & (player position as string) & tab & ((duration of t) as string) & tab & ""
-              end tell
-            end if
-            return ""
-            """;
-        return ParseMacAppleScript(Sh.Run("osascript", "-e", script));
+        (MediaSnapshot? Snap, string Art) paused = (null, "");
+        foreach (var app in new[] { "Spotify", "Music" })
+        {
+            if (!isRunning(app)) continue;
+            var res = readApp(app);
+            if (res.Item1 is { Playing: true }) return res;
+            if (paused.Snap is null && res.Item1 is not null) paused = res;
+        }
+        return paused;
+    }
+
+    private static (MediaSnapshot?, string) ReadMacAppleScriptApp(string app)
+    {
+        var script = app switch
+        {
+            "Spotify" => """
+                if application "Spotify" is running then
+                  try
+                    tell application "Spotify"
+                      set playState to (player state as string)
+                      if playState is "stopped" then return ""
+                      set t to current track
+                      return "Spotify" & tab & playState & tab & (name of t) & tab & (artist of t) & tab & (album of t) & tab & (player position as string) & tab & ((duration of t) / 1000 as string) & tab & (artwork url of t)
+                    end tell
+                  end try
+                end if
+                return ""
+                """,
+            "Music" => """
+                if application "Music" is running then
+                  try
+                    tell application "Music"
+                      set playState to (player state as string)
+                      if playState is "stopped" then return ""
+                      set t to current track
+                      return "Music" & tab & playState & tab & (name of t) & tab & (artist of t) & tab & (album of t) & tab & (player position as string) & tab & ((duration of t) as string) & tab & ""
+                    end tell
+                  end try
+                end if
+                return ""
+                """,
+            _ => null,
+        };
+        return script is null ? (null, "") : ParseMacAppleScript(Sh.Run("osascript", "-e", script));
     }
 
     /// <summary>
@@ -519,7 +749,8 @@ public sealed class MediaMonitor(ILogger<MediaMonitor> log) : BackgroundService
     {
         var handler = new SocketsHttpHandler
         {
-            AllowAutoRedirect = false,
+            AllowAutoRedirect = true,
+            MaxAutomaticRedirections = 3,
             UseCookies = false,
             UseProxy = false,
             ConnectTimeout = TimeSpan.FromSeconds(4),
@@ -605,7 +836,15 @@ public sealed class MediaMonitor(ILogger<MediaMonitor> log) : BackgroundService
         return cache is null ? null : Path.Combine(cache, "audacious");
     }
 
-    private static readonly string[] ChromiumTempPrefixes = [".org.chromium.Chromium.", ".com.google.Chrome.", "..com.vivaldi.Vivaldi."];
+    private static readonly string[] ChromiumTempPrefixes =
+    [
+        ".org.chromium.Chromium.",
+        ".com.google.Chrome.",
+        "..com.vivaldi.Vivaldi.",
+        ".com.brave.Browser.",
+        ".com.microsoft.Edge.",
+        ".com.operasoftware.Opera.",
+    ];
 
     private static readonly System.Buffers.SearchValues<char> TempNameChars =
         System.Buffers.SearchValues.Create("ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789");
@@ -632,21 +871,44 @@ public sealed class MediaMonitor(ILogger<MediaMonitor> log) : BackgroundService
         return ms.ToArray();
     }
 
+    /// <summary>
+    /// Cache key for <paramref name="url"/>: for local <c>file://</c> artwork (such as Firefox's reused
+    /// <c>firefox-mpris</c> file), includes last-write time and length so overwriting the same path reloads (#1407).
+    /// </summary>
+    internal static string ArtKey(string url)
+    {
+        if (ResolveArtFilePath(url) is not { } path) return url;
+        try
+        {
+            var info = new FileInfo(path);
+            return info.Exists ? $"{url}|{info.LastWriteTimeUtc.Ticks}|{info.Length}" : url;
+        }
+        catch { return url; }
+    }
+
+    private static string? ResolveArtFilePath(string url)
+    {
+        if (!url.StartsWith("file://", StringComparison.OrdinalIgnoreCase)) return null;
+        if (!Uri.TryCreate(url, UriKind.Absolute, out var uri) || uri.IsUnc) return null;
+        var path = Uri.UnescapeDataString(uri.AbsolutePath);
+        if (!File.Exists(path) && uri.IsFile) path = uri.LocalPath;
+        return HasAllowedArtExtension(path) && File.Exists(path) ? path : null;
+    }
+
     private async Task<AlbumArt?> LoadArt(string url)
     {
         try
         {
             if (url.StartsWith("file://", StringComparison.OrdinalIgnoreCase))
             {
-                if (!Uri.TryCreate(url, UriKind.Absolute, out var uri) || uri.IsUnc) return null;
-                var path = Uri.UnescapeDataString(uri.AbsolutePath);
-                if (!File.Exists(path) && uri.IsFile) path = uri.LocalPath;
-                if (!HasAllowedArtExtension(path) || !File.Exists(path)) return null;
+                if (ResolveArtFilePath(url) is not { } path) return null;
                 var info = new FileInfo(path);
                 if (info.Length is <= 0 or > MaxArtBytes) return null;
                 var bytes = await File.ReadAllBytesAsync(path);
                 return bytes.Length <= MaxArtBytes && SniffImageMime(bytes) is { } mime ? new AlbumArt(bytes, mime) : null;
             }
+            if (url.StartsWith("data:", StringComparison.OrdinalIgnoreCase))
+                return DecodeDataArt(url);
             if (url.StartsWith("https://", StringComparison.OrdinalIgnoreCase) || url.StartsWith("http://", StringComparison.OrdinalIgnoreCase))
             {
                 var bytes = await DownloadArt(Http, url, ArtDeadline);
@@ -657,24 +919,53 @@ public sealed class MediaMonitor(ILogger<MediaMonitor> log) : BackgroundService
         return null;
     }
 
+    internal static AlbumArt? DecodeDataArt(string url)
+    {
+        if (!url.StartsWith("data:", StringComparison.OrdinalIgnoreCase)) return null;
+        var comma = url.IndexOf(',');
+        if (comma < 5) return null;
+        var header = url.AsSpan(5, comma - 5);
+        if (!header.EndsWith(";base64", StringComparison.OrdinalIgnoreCase)) return null;
+        var payload = url.AsSpan(comma + 1).Trim();
+        if (payload.IsEmpty || payload.Length > (MaxArtBytes / 3 + 2) * 4) return null;
+        var buf = new byte[(payload.Length * 3) / 4 + 4];
+        if (!Convert.TryFromBase64Chars(payload, buf, out var written) || written <= 0 || written > MaxArtBytes)
+            return null;
+        var slice = buf.AsSpan(0, written);
+        return SniffImageMime(slice) is { } mime ? new AlbumArt(slice.ToArray(), mime) : null;
+    }
+
+    /// <summary>Swiping between players is Windows only for now.</summary>
+    public Task<bool> Select(int step) => Task.FromResult(false);
+
+    internal async Task<bool> ControlMacSystemMedia(string action, long? ms, Func<string, string[], string?>? runTool = null)
+    {
+        string[]? args = action switch
+        {
+            "playpause" => ["togglePlayPause"],
+            "pause" => ["pause"],
+            "next" => ["next"],
+            "prev" => ["previous"],
+            "seek" when ms is { } m => ["seek", (m / 1000.0).ToString(CultureInfo.InvariantCulture)],
+            _ => null,
+        };
+        if (args is null) return false;
+        if (_macStreamAvailable)
+        {
+            var streamed = await _macMedia.ControlAsync(action, ms);
+            _macStreamAvailable = streamed.Available;
+            if (streamed.Available || streamed.Dispatched) return streamed.Ok;
+        }
+        return (runTool ?? Sh.Run)("nowplaying-cli", args) is not null;
+    }
+
     public async Task<bool> Control(string action, long? ms)
     {
         await RefreshIfIdle(); // which player to ask comes from the last reading
         bool ok;
         if (OperatingSystem.IsMacOS())
         {
-            if (_macSystemMedia)
-            {
-                string[]? args = action switch
-                {
-                    "playpause" => ["togglePlayPause"],
-                    "next" => ["next"],
-                    "prev" => ["previous"],
-                    "seek" when ms is { } m => ["seek", (m / 1000.0).ToString(CultureInfo.InvariantCulture)],
-                    _ => null,
-                };
-                ok = args is not null && Sh.Run("nowplaying-cli", args) is not null;
-            }
+            if (_macSystemMedia) ok = await ControlMacSystemMedia(action, ms);
             else
             {
                 var app = _snap?.App ?? "Spotify";
@@ -720,7 +1011,7 @@ public sealed class MediaMonitor(ILogger<MediaMonitor> log) : BackgroundService
         bool ok;
         if (OperatingSystem.IsMacOS())
         {
-            if (_macSystemMedia) ok = Sh.Run("nowplaying-cli", "pause") is not null;
+            if (_macSystemMedia) ok = await ControlMacSystemMedia("pause", null);
             else if (snap.App is "Spotify" or "Music")
                 ok = Sh.Run("osascript", "-e", $"tell application \"{snap.App}\" to pause") is not null;
             else return false;
@@ -728,5 +1019,18 @@ public sealed class MediaMonitor(ILogger<MediaMonitor> log) : BackgroundService
         else ok = Sh.Run("playerctl", PlayerctlArgs(shown.Player, "pause")) is not null;
         try { await Poll(); } catch { }
         return ok;
+    }
+
+    public override async Task StopAsync(CancellationToken ct)
+    {
+        try { await base.StopAsync(ct); }
+        finally { await _macMedia.DisposeAsync(); }
+    }
+
+    public override void Dispose()
+    {
+        _macMedia.Updated -= Wake;
+        _macMedia.Dispose();
+        base.Dispose();
     }
 }

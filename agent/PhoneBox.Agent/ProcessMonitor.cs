@@ -417,6 +417,12 @@ public sealed class ProcessMonitor(ILogger<ProcessMonitor> log, SessionMonitor s
         return png;
     }
 
+    /// <summary>The name people know a process by (its file description on Windows), or the process name.</summary>
+    internal static string Title(int pid, string name)
+    {
+        try { return ReadMeta(pid, name).Title; } catch { return name; }
+    }
+
     private static (string Title, string? Path) ReadMeta(int pid, string name)
     {
 #if !WINDOWS

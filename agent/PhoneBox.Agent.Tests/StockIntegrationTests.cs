@@ -122,12 +122,37 @@ public sealed class StockIntegrationTests : IDisposable
         Assert.NotNull(unavailable.Error);
     }
 
+    [Fact]
+    public async Task UsChartUsesTheFullSessionFeedWithTheProviderTickerCasing()
+    {
+        var store = new ConfigStore(Path.Combine(_root, "config.json"));
+        Assert.Null(store.Save("""{"stocks":["usnvda"]}"""));
+        using var feed = new QuoteFeed
+        {
+            Reply = uri => uri.PathAndQuery.EndsWith("/UsMinute/query?code=usNVDA", StringComparison.Ordinal)
+                ? """{"data":{"usNVDA":{"data":{"date":"20261209","data":["0930 130.92 19150526","0931 131.10 20000000"]},"qt":{"usNVDA":["200","NVIDIA","NVDA","131.10","130.14"]}}}}"""
+                : """{"data":{"usNVDA":{"data":{"date":"","data":["0931 131.10 20000000"]}}}}"""
+        };
+        using var http = new HttpClient(feed);
+        var stocks = new StockService(store, NullLogger<StockService>.Instance, http);
+
+        var minutes = await stocks.MinutesAsync("usnvda");
+
+        Assert.Null(minutes.Error);
+        Assert.Collection(minutes.Points!,
+            point => Assert.Equal(new object[] { "0930", 130.92 }, point),
+            point => Assert.Equal(new object[] { "0931", 131.10 }, point));
+        Assert.Equal("20261209", minutes.Date);
+        Assert.Equal(130.14, minutes.PrevClose);
+    }
+
     private sealed class QuoteFeed : HttpMessageHandler
     {
         public string Body { get; set; } = "";
+        public Func<Uri, string>? Reply { get; set; }
 
         protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancel) =>
-            Task.FromResult(new HttpResponseMessage(System.Net.HttpStatusCode.OK) { Content = new ByteArrayContent(Encoding.GetEncoding("GB18030").GetBytes(Body)) });
+            Task.FromResult(new HttpResponseMessage(System.Net.HttpStatusCode.OK) { Content = new ByteArrayContent(Encoding.GetEncoding("GB18030").GetBytes(Reply?.Invoke(request.RequestUri!) ?? Body)) });
     }
 
     public void Dispose() => Directory.Delete(_root, recursive: true);

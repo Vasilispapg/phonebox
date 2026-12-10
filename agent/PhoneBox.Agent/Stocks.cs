@@ -129,11 +129,14 @@ public sealed partial class StockService(ConfigStore config, ILogger<StockServic
     {
         try
         {
-            // the proxy endpoint also returns the qt block with yesterday's close
-            var url = "https://proxy.finance.qq.com/ifzqgtimg/appstock/app/minute/query?code=" + Sanitize(code);
+            // The general endpoint returns only the most recent minute for US symbols.
+            // Both feeds include the qt block with the previous close.
+            var marketPath = code.StartsWith("us", StringComparison.Ordinal) ? "UsMinute" : "minute";
+            var symbol = Sanitize(code);
+            var url = $"https://proxy.finance.qq.com/ifzqgtimg/appstock/app/{marketPath}/query?code={symbol}";
             var json = await _http.GetStringAsync(url);
             using var doc = System.Text.Json.JsonDocument.Parse(json);
-            var node = doc.RootElement.GetProperty("data").GetProperty(Sanitize(code));
+            var node = doc.RootElement.GetProperty("data").GetProperty(symbol);
             var root = node.GetProperty("data");
             var date = root.TryGetProperty("date", out var dt) ? dt.GetString() ?? "" : "";
             var pts = new List<object[]>();
@@ -148,7 +151,7 @@ public sealed partial class StockService(ConfigStore config, ILogger<StockServic
             if (pts.Count == 0) throw new InvalidDataException("No usable minute prices");
             double prev = 0;
             if (node.TryGetProperty("qt", out var qt) &&
-                qt.TryGetProperty(Sanitize(code), out var qa) && qa.GetArrayLength() > 4 &&
+                qt.TryGetProperty(symbol, out var qa) && qa.GetArrayLength() > 4 &&
                 double.TryParse(qa[4].GetString(), System.Globalization.NumberStyles.Float,
                     System.Globalization.CultureInfo.InvariantCulture, out var pv) && double.IsFinite(pv) && pv > 0)
                 prev = pv;

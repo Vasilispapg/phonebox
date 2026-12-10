@@ -58,8 +58,8 @@ public static class PhoneDeviceSetup
     {
         // the settings as Set up found them: a change made while the download runs (turning the mic off) makes the
         // save below fail with the usual "settings changed" message instead of being overwritten
-        var version = cfg.Version;
-        var c = cfg.Get().PhoneMic;
+        var (initial, version) = cfg.GetLive();
+        var c = initial.PhoneMic;
         var endpoint = string.IsNullOrWhiteSpace(c.Endpoint) ? new PhoneMicConfig().Endpoint : c.Endpoint;
         if (!playbackDevices().Any(d => d.Contains(endpoint, StringComparison.OrdinalIgnoreCase)))
             return new(false, $"No playback device named like \"{endpoint}\". Install a virtual cable such as VB-CABLE ({CableUrl}), restart the computer, then press Set up again.");
@@ -104,8 +104,8 @@ public static class PhoneDeviceSetup
     /// <summary>Saves a change made on a copy, only if the settings are still at <paramref name="version"/>.</summary>
     private static Result Save(ConfigStore cfg, long version, Action<AgentConfig> change, string message)
     {
-        // a copy: cfg.Get() is the shared, cached config, and the save may still refuse
-        var copy = JsonSerializer.Deserialize<AgentConfig>(JsonSerializer.Serialize(cfg.Get(), ConfigStore.WriteOpts), ConfigStore.WriteOpts)!;
+        // a copy: the live config is shared, and the save may still refuse
+        var copy = JsonSerializer.Deserialize<AgentConfig>(JsonSerializer.Serialize(cfg.GetLive().Config, ConfigStore.WriteOpts), ConfigStore.WriteOpts)!;
         change(copy);
         var err = cfg.Save(JsonSerializer.Serialize(copy, ConfigStore.WriteOpts), version, out var saved);
         return err is null ? new(true, message, saved.ToString(CultureInfo.InvariantCulture)) : new(false, err);
